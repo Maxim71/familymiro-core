@@ -1,4 +1,13 @@
 
+def _get_loaded_tomes_for_compass():
+    from storage_control.models import PurchaseRequest
+    DocModel = PurchaseRequest._meta.get_field("document").related_model
+    out = []
+    for d in DocModel.objects.all().order_by("title"):
+        cnt = PurchaseRequest.objects.filter(document=d).count()
+        out.append({"id": d.id, "title": d.title, "count": cnt})
+    return out
+
 def _build_foundation_to_handover_design(q: str, totals_by_unit: dict) -> dict:
     low = (q or "").lower()
     if any(k in low for k in ("трубопров", "эмал", "пф", "гф-021", "антикор")):
@@ -1588,7 +1597,7 @@ def site_compass_view(request):
         {"title": "3. Контуры ОВ и СКС / ЭС", "color": "#34d399", "count": _cnt(("воздуховод", "ркдм", "nd-isr", "кабел", "фланец")), "items_preview": "Воздуховоды, клапаны РКДМ-1040х840, VRF NED, трассы СКС/ЭС", "q": "РКДМ-1040х840"},
         {"title": "4. Финиш: Асфальт, Отмостка и ГП", "color": "#94a3b8", "count": _cnt(("асфальт", "люк", "борт", "гильз")), "items_preview": "Благоустройство ГП, асфальтобетон, люки и вводы сетей", "q": "Асфальт"},
     ]
-    return render(request, "storage_control/site_compass.html", {"zones": zones})
+    return render(request, "storage_control/site_compass.html", {"zones": zones, "loaded_tomes": _get_loaded_tomes_for_compass()})
 
 
 def foreman_lab_view(request):
