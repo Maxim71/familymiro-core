@@ -98,7 +98,7 @@ def _build_system_assembly_info(name: str, zone: str, doc_title: str) -> dict:
     elif "вк" in low_all or "фланец" in low_all or "кран" in low_all or "труб" in low_all:
         sys_label = m_sys.group(0) if m_sys else "Система ВК / Теплоснабжение"
         pnr_label, pnr_unit, pnr_target = "Опрессовка", "бар", 16
-    elif "эс" in low_all or "кабел" in low_all or "лоток" in low_all or "профил" in low_all:
+    elif "эс" in low_all or "кабел" in name_low and "органайз" not in name_low and "dummy" in low_all or "лоток" in low_all or "профил" in low_all:
         sys_label = m_sys.group(0) if m_sys else "Система ЭС / Электроснабжение"
         pnr_label, pnr_unit, pnr_target = "Изоляция", "МОм", 1000
     else:
