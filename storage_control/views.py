@@ -1,4 +1,29 @@
 
+def _turtle_auto_compass():
+    import re
+    from storage_control.models import ParsedPage
+    pages = list(ParsedPage.objects.select_related("document").all()[:400])
+    elevs, axes = [], set()
+    has_basement = has_stairs = has_pv = has_gp = False
+    for pg in pages:
+        txt = (pg.text or "") + " " + (pg.document.title if pg.document else "")
+        low = txt.lower()
+        if "подвал" in low or "кж0" in low or "ар0" in low: has_basement = True
+        if "лестн" in low or "кж8" in low: has_stairs = True
+        if "ду" in low or "дп" in low or "пв" in low or "ов" in low: has_pv = True
+        if "гп" in low or "асфальт" in low: has_gp = True
+        for m in re.findall(r'([+-]\d{1,2}\.\d{3})', txt):
+            v = float(m)
+            if -15.0 <= v <= 120.0:
+                elevs.append(v)
+        for ax in re.findall(r'Ос[ьи]\s*([0-9А-Я–\-]+)', txt):
+            if len(ax) <= 8:
+                axes.add(ax)
+    min_z = f"{min(elevs):+.3f}" if elevs else "-3.600"
+    max_z = f"{max(elevs):+.3f}" if elevs else "+20.070"
+    ax_str = ", ".join(sorted(axes)[:6]) if axes else "1–12 / Б–В, Е–Ж"
+    return {"min_z": min_z, "max_z": max_z, "axes": ax_str, "pages_scanned": len(pages), "has_basement": has_basement, "has_stairs": has_stairs, "has_pv": has_pv, "has_gp": has_gp}
+
 def _get_loaded_tomes_for_compass():
     from storage_control.models import PurchaseRequest
     DocModel = PurchaseRequest._meta.get_field("document").related_model
