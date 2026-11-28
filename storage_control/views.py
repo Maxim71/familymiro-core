@@ -1543,7 +1543,7 @@ def partner_league_view(request):
     default_matrix = [
         {"commodity_class": "Теплоизоляция и ленты (Energoflex / K-Flex)", "partners": "РОЛС Изомаркет, ТеплоКомплект", "discount": "14% B2B", "logistics": "Борт / Самовывоз МО", "payment": "Безнал НДС 20% + УПД"},
         {"commodity_class": "Вентиляция и VRF-системы (NED / Веза / ЛИСАНТ)", "partners": "НЕД-Центр, Веза-Москва, ГалВент", "discount": "18% проект", "logistics": "Доставка на объект", "payment": "Отсрочка / НДС 20%"},
-        {"commodity_class": "Арматура и фланцы (АДЛ / Ридан / LD)", "partners": "АДЛ Продакшн, СТМ-Комплект", "discount": "15% опт", "logistics": "Манипулятор / Сборный", "payment": "Безнал НДС + Паспорт"},
+        {"commodity_class": "Металлопрокат и Арматура А500С (НЛМК / Металлсервис)", "partners": "АДЛ Продакшн, СТМ-Комплект", "discount": "15% опт", "logistics": "Манипулятор / Сборный", "payment": "Безнал НДС + Паспорт"},
     ]
     matrix = json.load(open(m_path, encoding="utf-8")) if os.path.exists(m_path) else default_matrix
     imported_cnt = 0
