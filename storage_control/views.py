@@ -1658,3 +1658,21 @@ def foreman_lab_view(request):
         json.dump(photos, open(meta_p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         return redirect("/foreman-lab/")
     return render(request, "storage_control/foreman_lab.html", {"photos": photos, "items": list(PurchaseRequest.objects.order_by("-id")[:15])})
+
+
+def bronetrain_view(request):
+    from django.shortcuts import render
+    from storage_control.models import PurchaseRequest
+    DocModel = PurchaseRequest._meta.get_field("document").related_model
+    wagons = [
+        {"num": 1, "tag": "ВХОД РД", "color": "#38bdf8", "bg": "#082f49", "title": "Приём проекта (PDF + Фото)", "client": "Загрузка томов АР0, АР1.1, КЖ8, ПВ, ОВ, СКС.", "money": "Экспресс-разбор тяжёлых PDF за 24 часа.", "url": "/", "cta": "Загрузить PDF"},
+        {"num": 2, "tag": "ЧЕРЕПАХА", "color": "#22d3ee", "bg": "#083344", "title": "Авто-Ориентир объекта", "client": "Подвал АР0 → 1–5 эт. АР1.1 → Лестницы КЖ8.", "money": "Наглядное демо на переговорах.", "url": "/site-compass/", "cta": "Открыть Ориентир"},
+        {"num": 3, "tag": "ВЕДОМОСТЬ", "color": "#818cf8", "bg": "#1e1b4b", "title": "Сводная спецификация", "client": "Чистый подсчёт объёмов и дефицита.", "money": "Экономия 3–5 дней работы ПТО.", "url": "/dashboard/", "cta": "Открыть ведомость"},
+        {"num": 4, "tag": "осML", "color": "#c084fc", "bg": "#3b0764", "title": "Аналоги и узлы осML", "client": "Стойка 19-дюйм. СКС, VRF+Energoflex, РКДМ.", "money": "Рост чека за счёт сопутствующих ТМЦ.", "url": "/foreman-lab/", "cta": "База узлов осML"},
+        {"num": 5, "tag": "ДИЛЕРЫ", "color": "#34d399", "bg": "#052e16", "title": "Партнёрская лига и доставка", "client": "Цены поставщиков (Тула · М-2 · Москва).", "money": "Скидка 10–18% и расчёт маржи.", "url": "/partner-league/", "cta": "Подобрать поставщика"},
+        {"num": 6, "tag": "ДЕНЬГИ № 1", "color": "#10b981", "bg": "#064e3b", "title": "Выпуск печатного КП (НДС 20%)", "client": "Готовое предложение за 2 клика.", "money": "Прямая комиссия с комплектации.", "url": "/partner-league/", "cta": "Сформировать КП"},
+        {"num": 7, "tag": "СКЛАД", "color": "#fbbf24", "bg": "#451a03", "title": "Фото-приёмка УПД и 1С", "client": "Распознавание УПД, М-4/М-11 и Excel.", "money": "Внедрение склада без пересортицы.", "url": "/foreman-lab/", "cta": "Принять УПД / Фото"},
+        {"num": 8, "tag": "АОСР", "color": "#a78bfa", "bg": "#2e1065", "title": "Акты АОСР № 344/пр и СТОП-ТОЧКИ", "client": "Печатные акты скрытых работ по РД.", "money": "Платная подготовка ИД под ключ.", "url": "/executive-summary/", "cta": "Выпустить АОСР"},
+        {"num": 9, "tag": "ДЕНЬГИ № 2", "color": "#f59e0b", "bg": "#451a03", "title": "Закрытие форм КС-2 и КС-3", "client": "Акты работ с НДС 20% на оплату.", "money": "Быстрое получение денег от Заказчика.", "url": "/ks2-ks3/", "cta": "Оформить КС-2 / КС-3"},
+    ]
+    return render(request, "storage_control/bronetrain.html", {"wagons": wagons, "docs_cnt": DocModel.objects.count(), "items_cnt": PurchaseRequest.objects.count(), "compass": _turtle_auto_compass()})
