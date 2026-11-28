@@ -1622,7 +1622,7 @@ def site_compass_view(request):
         {"title": "3. Контуры ОВ и СКС / ЭС", "color": "#34d399", "count": _cnt(("воздуховод", "ркдм", "nd-isr", "кабел", "фланец")), "items_preview": "Воздуховоды, клапаны РКДМ-1040х840, VRF NED, трассы СКС/ЭС", "q": "РКДМ-1040х840"},
         {"title": "4. Финиш: Асфальт, Отмостка и ГП", "color": "#94a3b8", "count": _cnt(("асфальт", "люк", "борт", "гильз")), "items_preview": "Благоустройство ГП, асфальтобетон, люки и вводы сетей", "q": "Асфальт"},
     ]
-    return render(request, "storage_control/site_compass.html", {"zones": zones, "loaded_tomes": _get_loaded_tomes_for_compass()})
+    return render(request, "storage_control/site_compass.html", {"zones": zones, "loaded_tomes": _get_loaded_tomes_for_compass(), "compass_auto": _turtle_auto_compass()})
 
 
 def foreman_lab_view(request):
