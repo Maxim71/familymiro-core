@@ -20,6 +20,50 @@
 
 
 <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 14px;margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong style="color:#38bdf8;font-size:13px;">🚂 FAMILYMIRO CORE · Тула / М-2 / Москва</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><a href="/" style="background:#38bdf8;color:#082f49;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:800;text-decoration:none;">🏗️ Штаб ПТО</a><a href="/site-compass/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;text-decoration:none;">🧭 Ориентир объекта</a><a href="/foreman-lab/" style="background:#1e293b;color:#fbbf24;border:1px solid #f59e0b;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;text-decoration:none;">👷 Прораб и Фото (osML)</a><a href="/executive-summary/" style="background:#1e293b;color:#a5b4fc;border:1px solid #6366f1;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;text-decoration:none;">📊 6 Этапов и АОСР</a><a href="/partner-league/" style="background:#1e293b;color:#34d399;border:1px solid #10b981;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;text-decoration:none;">🤝 Партнёрская лига и КП</a><a href="/ks2-ks3/" style="background:#f59e0b;color:#020617;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:800;text-decoration:none;">💰 КС-2 / КС-3</a></div></div>
+
+<div id="hero-site-compass" style="background:linear-gradient(135deg,#0f172a,#0b1120);border:1px solid #38bdf8;border-radius:12px;padding:12px 14px;margin:8px 0;box-shadow:0 6px 24px rgba(0,0,0,.4);">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+    <div>
+      <strong style="color:#38bdf8;font-size:13.5px;">🧭 Ориентир объекта (Проект 24.0454 · Оси 1–12):</strong>
+      <span id="h-status" style="color:#34d399;font-size:12.5px;font-weight:700;margin-left:6px;"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="color:#fbbf24;font-size:12px;font-weight:700;">Горизонт:</span>
+      <input type="range" min="1" max="5" value="5" oninput="moveHeroCompass(this.value)" style="width:130px;">
+      <span id="h-elev" style="color:#38bdf8;font-weight:800;font-size:12px;"></span>
+    </div>
+  </div>
+  <svg viewBox="0 0 960 155" style="width:100%;height:auto;background:#020617;border-radius:8px;border:1px solid #1e293b;">
+    <line x1="20" y1="118" x2="940" y2="118" stroke="#64748b" stroke-width="1.5"/><text x="52" y="114" fill="#94a3b8" font-size="10">0.000 Ур.з.</text>
+    <g id="h-pit"><rect x="110" y="118" width="740" height="30" fill="#451a03" stroke="#d97706"/><text x="480" y="137" fill="#fbbf24" font-size="11" font-weight="bold" text-anchor="middle">-3.600 КОТЛОВАН, ФУНДАМЕНТ И ОБРАТНАЯ ЗАСЫПКА + ПДН</text></g>
+    <g id="h-asph"><rect x="20" y="110" width="90" height="8" fill="#64748b"/><rect x="850" y="110" width="90" height="8" fill="#64748b"/><text x="65" y="105" fill="#e2e8f0" font-size="9.5" text-anchor="middle">Асфальт (Шаг 5)</text><text x="895" y="105" fill="#e2e8f0" font-size="9.5" text-anchor="middle">Асфальт (Шаг 5)</text></g>
+    <g id="h-scaf"><rect x="112" y="26" width="6" height="92" fill="#eab308"/><rect x="842" y="26" width="6" height="92" fill="#eab308"/></g>
+    <g id="h-shell"><rect x="120" y="28" width="720" height="90" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/><text x="122" y="22" fill="#fbbf24" font-size="10" font-weight="bold">◀ Начало фасада (Ось 1)</text><text x="838" y="22" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="end">Конец фасада (Ось 12) ▶</text><polygon points="415,78 545,78 536,88 424,88" fill="#f59e0b"/><text x="480" y="74" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">Козырёк и лестницы</text></g>
+    <g id="h-mep"><rect x="200" y="14" width="16" height="102" fill="#10b981"/><text x="208" y="11" fill="#34d399" font-size="9.5" font-weight="bold" text-anchor="middle">ДУ3..5 (+20.070)</text><rect x="270" y="14" width="16" height="102" fill="#f59e0b"/><text x="278" y="11" fill="#fbbf24" font-size="9.5" font-weight="bold" text-anchor="middle">ДП1..6 (+20.070)</text><rect x="645" y="38" width="165" height="26" rx="4" fill="#1e1b4b" stroke="#818cf8"/><text x="727" y="55" fill="#a5b4fc" font-size="10" font-weight="bold" text-anchor="middle">СКС / ЭС / Отделка RAL</text></g>
+  </svg>
+  <div id="h-stop" style="color:#fbbf24;font-size:11.5px;font-weight:700;margin-top:5px;"></div>
+</div>
+<script>
+function moveHeroCompass(v){
+  v=parseInt(v);
+  document.getElementById('h-shell').style.opacity=(v>=3?'1':'0.15');
+  document.getElementById('h-scaf').style.opacity=((v>=3&&v<=4)?'1':'0');
+  document.getElementById('h-mep').style.opacity=(v>=4?'1':'0.15');
+  document.getElementById('h-asph').style.opacity=(v>=5?'1':'0.12');
+  const D={
+    1:['-3.600 Котлован','1. Отрытие котлована -3.600 и фундамент','🛑 СТОП-ТОЧКА: Акт дна котлована + геодезия основания'],
+    2:['0.000 Засыпка+ПДН','2. Обратная засыпка (Купл≥0,95), сети НВК и временные плиты ПДН','🛑 СТОП-ТОЧКА: Протокол Купл ≥ 0,95 + акт гидроизоляции'],
+    3:['+8.400 Фасад/Леса','3. Коробка, окна, фасад в лесах и козырёк КМ','🛑 СТОП-ТОЧКА: Геодезия осей 1–12 + УЗК швов козырька'],
+    4:['+20.070 ДУ/ДП + ОВ','4. Стволы ДУ3–5 и ДП1–6 (Л.12 ПВ), СКС и отделка RAL 7006','🛑 СТОП-ТОЧКА: Огнезащита ДУ + испытания подпора ДП до зашивки'],
+    5:['Финиш ГП · Асфальт','5. Леса сняты → бортовой камень, отмостка и чистовой асфальт 2 слоя','🛑 СТОП-ТОЧКА: Пролив уклонов + керны асфальта + АОСР + КС-2']
+  };
+  document.getElementById('h-elev').textContent=D[v];
+  document.getElementById('h-status').textContent=D[v];
+  document.getElementById('h-stop').textContent=D[v];
+}
+document.addEventListener('DOMContentLoaded',()=>moveHeroCompass(5));
+</script>
+
 <div id="role-workspace-bar" style="background:#0f172a;border:1px solid #38bdf8;border-radius:10px;padding:10px 14px;margin:8px 0;display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:space-between;">
   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
     <span style="color:#38bdf8;font-weight:800;font-size:12.5px;">👤 Режим человека (сжать экран):</span>
