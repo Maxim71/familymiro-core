@@ -1608,7 +1608,22 @@ def ks2_ks3_view(request):
         if k not in grouped:
             grouped[k] = {"material_name": k, "unit": r.unit or "шт.", "required_qty": 0.0}
         grouped[k]["required_qty"] = round(grouped[k]["required_qty"] + float(r.required_qty or 0), 2)
-    return render(request, "storage_control/ks2_ks3.html", {"items": list(grouped.values())[:25]})
+    def _est_rate(name):
+        n = name.lower()
+        if "стойка 19" in n or "коммутатор" in n: return 34500
+        if "vrf" in n or "кассетн" in n: return 89000
+        if "козыр" in n: return 145000
+        if "колодец" in n: return 28500
+        if "бетон" in n: return 6800
+        if "арматур" in n: return 64000
+        if "керамогранит" in n: return 2450
+        if "патч" in n or "органайз" in n: return 4900
+        return 3200
+    rows_out = []
+    for it_k in list(grouped.values())[:25]:
+        it_k["rate"] = _est_rate(it_k["material_name"])
+        rows_out.append(it_k)
+    return render(request, "storage_control/ks2_ks3.html", {"items": rows_out})
 
 
 def site_compass_view(request):

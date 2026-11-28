@@ -9,11 +9,11 @@
 <div class="card">
   <h3 style="margin-top:0;">АКТ ПРИЁМКИ ВЫПОЛНЕННЫХ РАБОТ (ФОРМА КС-2) · Объект 24.0454</h3>
   <table><thead><tr><th>№</th><th>Наименование работ и материалов (по РД / АОСР)</th><th>Ед.</th><th>Объём</th><th>Расценка за ед. (₽)</th><th>Стоимость (₽)</th></tr></thead>
-  <tbody id="ks-body">{% for r in items %}<tr><td>{{ forloop.counter }}</td><td>{{ r.material_name }}</td><td>{{ r.unit }}</td><td class="ks-q" data-q="{{ r.required_qty }}">{{ r.required_qty }}</td><td><input type="number" class="ks-p" value="0" oninput="calcKS()"></td><td class="ks-sum">0 ₽</td></tr>{% endfor %}</tbody></table>
+  <tbody id="ks-body">{% for r in items %}<tr><td>{{ forloop.counter }}</td><td>{{ r.material_name }}</td><td>{{ r.unit }}</td><td class="ks-q" data-q="{{ r.required_qty }}">{{ r.required_qty }}</td><td><input type="number" class="ks-p" value="{{ r.rate|default:0 }}" oninput="calcKS()"></td><td class="ks-sum">0 ₽</td></tr>{% endfor %}</tbody></table>
   <div style="margin-top:14px;padding:12px;background:#0b1120;border-radius:8px;display:flex;gap:20px;flex-wrap:wrap;font-size:14px;">
     <div>Итого по КС-2 (без НДС): <strong id="ks-base" style="color:#38bdf8;">0 ₽</strong></div>
     <div>НДС 20%: <strong id="ks-nds" style="color:#fbbf24;">0 ₽</strong></div>
     <div>Всего к оплате по Справке КС-3: <strong id="ks-tot" style="color:#34d399;font-size:16px;">0 ₽</strong></div>
   </div>
 </div></div>
-<script>function calcKS(){let base=0;document.querySelectorAll('#ks-body tr').forEach(tr=>{const q=parseFloat((tr.querySelector('.ks-q').dataset.q||'0').replace(',','.'))||0,p=parseFloat(tr.querySelector('.ks-p').value||0),s=Math.round(q*p);tr.querySelector('.ks-sum').textContent=s+' ₽';base+=s;});const nds=Math.round(base*0.20),tot=base+nds;document.getElementById('ks-base').textContent=base+' ₽';document.getElementById('ks-nds').textContent=nds+' ₽';document.getElementById('ks-tot').textContent=tot+' ₽';}</script></body></html>
+<script>function calcKS(){let base=0;document.querySelectorAll('#ks-body tr').forEach(tr=>{const q=parseFloat((tr.querySelector('.ks-q').dataset.q||'0').replace(',','.'))||0,p=parseFloat(tr.querySelector('.ks-p').value||0),s=Math.round(q*p);tr.querySelector('.ks-sum').textContent=s+' ₽';base+=s;});const nds=Math.round(base*0.20),tot=base+nds;document.getElementById('ks-base').textContent=base+' ₽';document.getElementById('ks-nds').textContent=nds+' ₽';document.getElementById('ks-tot').textContent=tot+' ₽';}document.addEventListener("DOMContentLoaded", calcKS);</script></body></html>
