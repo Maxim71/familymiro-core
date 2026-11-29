@@ -7,7 +7,7 @@ def analyze_pdf_vectors(pdf_path: str, page_limit: int = 25) -> dict:
         return {"ok": False, "error": "PDF not found"}
     reader = PdfReader(pdf_path)
     total_pages = len(reader.pages)
-    green_pts = orange_pts = other_pts = 0.0
+    green_pts = orange_pts = red_pts = blue_pts = other_pts = 0.0
     rect_symbols = 0
     scale_denom = 100
     callouts_l, sections_mm, fire_ratings = [], [], set()
@@ -44,7 +44,11 @@ def analyze_pdf_vectors(pdf_path: str, page_limit: int = 25) -> dict:
                     r, g, b = rgb
                     if g > r + 0.12 and g > b + 0.12:
                         green_pts += seg
-                    elif r > 0.6 and g > 0.25 and b < 0.35 and r > g:
+                    elif r > 0.55 and g < 0.22 and b < 0.22:
+                        red_pts += seg
+                    elif b > r + 0.15 and b > g + 0.10:
+                        blue_pts += seg
+                    elif r > 0.6 and g >= 0.22 and b < 0.35 and r > g:
                         orange_pts += seg
                     else:
                         other_pts += seg
@@ -67,7 +71,7 @@ def analyze_pdf_vectors(pdf_path: str, page_limit: int = 25) -> dict:
     return {
         "ok": True, "file": os.path.basename(pdf_path), "pages_analyzed": min(total_pages, page_limit),
         "total_pages": total_pages, "scale": f"1:{scale_denom}", "smoke_m": smoke_m,
-        "press_m": press_m, "other_m": other_m, "valve_symbols": rect_symbols,
+        "press_m": press_m, "supply_m": round(red_pts * k_m, 1), "exhaust_m": round(blue_pts * k_m, 1), "other_m": other_m, "valve_symbols": rect_symbols,
         "avg_perim_m": avg_perim_m, "fire_area_m2": fire_area_m2,
         "fire_ratings": sorted(fire_ratings) or ["EI30", "EI120"],
         "callouts_l_sum_m": round(sum(callouts_l) / 1000.0, 1),
