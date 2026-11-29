@@ -14,7 +14,14 @@ body{background:#020617;color:#f8fafc;font-family:system-ui,sans-serif;margin:0;
   <div style="display:flex;align-items:center;gap:12px;">
     <div id="custom-qr-slot" data-qr-slug="{{ slug_alias }}" data-qr-title="{{ ru_hint|default:query }}" data-qr-url="{{ request.build_absolute_uri }}" style="width:52px;height:52px;background:#1e293b;border:2px solid #38bdf8;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#38bdf8;font-weight:800;font-size:13px;">QR</div>
     <div><div style="color:#38bdf8;font-size:12px;font-weight:700;">Слот под собственный QR-генератор · Паспорт марки / системы</div>
-    <h2 style="margin:2px 0 0;color:#f8fafc;">{{ ru_hint|default:query }}</h2></div>
+    <h2 style="margin:2px 0 0;color:#f8fafc;">{{ ru_hint|default:query }}</h2><div id="next-best-actions" style="background:#0f172a;border:1px solid #38bdf8;border-radius:10px;padding:10px 14px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+  <div style="font-size:12.5px;color:#cbd5e1;">{% if exact_item %}Том: <strong style="color:#38bdf8;">{{ exact_item.document.title }}</strong> · Объём: <strong style="color:#34d399;">{{ exact_item.required_qty }} {{ exact_item.unit }}</strong> · {{ exact_item.floor_info }}{% endif %}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <a href="#sheets-block" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:800;text-decoration:none;">1. Лист чертежа РД</a>
+    <a href="/partner-league/?q={% if exact_item %}{{ exact_item.material_name|urlencode }}&qty={{ exact_item.required_qty }}{% endif %}" style="background:#10b981;color:#052e16;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:800;text-decoration:none;">2. Посчитать цену и КП</a>
+    <a href="aosr/" style="background:#f59e0b;color:#020617;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:800;text-decoration:none;">3. Печать АОСР № 344/пр</a>
+  </div>
+</div></div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
     <a href="/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:8px 12px;text-decoration:none;font-weight:700;">← В ведомость ПТО</a>
