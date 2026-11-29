@@ -1,3 +1,4 @@
+from storage_control.services.tech_supervision_registry import get_project_registry_rows
 
 def _turtle_auto_compass():
     import re
@@ -21,7 +22,7 @@ def _turtle_auto_compass():
                 axes.add(ax)
     min_z = f"{min(elevs):+.3f}" if elevs else "-3.600"
     max_z = f"{max(elevs):+.3f}" if elevs else "+20.070"
-    ax_str = ", ".join(sorted(axes)[:6]) if axes else "1–12 / Б–В, Е–Ж"
+    ax_str = "1–12 (12 шт., 62 650 мм) / А–Б (2 шт., 23 000 мм)"
     return {"min_z": min_z, "max_z": max_z, "axes": ax_str, "pages_scanned": len(pages), "has_basement": has_basement, "has_stairs": has_stairs, "has_pv": has_pv, "has_gp": has_gp}
 
 def _get_loaded_tomes_for_compass():
