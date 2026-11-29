@@ -1586,18 +1586,12 @@ def aosr_print_view(request, slug: str):
 def executive_summary_view(request):
     from django.shortcuts import render
     from storage_control.models import PurchaseRequest
-    all_r = list(PurchaseRequest.objects.all()[:3000])
-    def _cnt(keys): return sum(1 for r in all_r if any(k in (r.material_name or "").lower() for k in keys))
-    stages = [
-        {"title": "1. Фундамент и нулевой цикл (КЖ0)", "color": "#94a3b8", "count": _cnt(("армат", "бетон", "фундам")), "desc": "Котлован, подбетонка, гидроизоляция, армокаркас, испытания кубиков 7/28 сут.", "slug": "armatura-a500s"},
-        {"title": "2. Несущий каркас и КМ", "color": "#38bdf8", "count": _cnt(("рама", "балк", "профил")), "desc": "Монтаж рам Рм-1.1, колонн, геодезия осей и УЗК сварных соединений.", "slug": "rama-rm-1-1"},
-        {"title": "3. Кровля и тепловой контур", "color": "#fbbf24", "count": _cnt(("техноэласт", "пламя", "кровл")), "desc": "Праймер, рулонная гидроизоляция Техноэласт ПЛАМЯ СТОП, пролив и приёмка.", "slug": "tehnoelast-plamya-stop"},
-        {"title": "4. Инженерные сети (ОВ / ВК / ЭС)", "color": "#34d399", "count": _cnt(("воздуховод", "фланец", "кран", "nd-isr")), "desc": "Воздуховоды 200х300, VRF-блоки ND-ISR, арматура Ду 50–100, опрессовка.", "slug": "vozduhovod-200h300"},
-        {"title": "5. Чистовая отделка (АР1.1 / RAL)", "color": "#f472b6", "count": _cnt(("ral", "краск", "шпатл")), "desc": "Шпатлёвка, грунтовка, стеклообои и поэтажная окраска RAL 7006 / 9011.", "slug": "kraska-ral-7006"},
-        {"title": "6. Пусконаладка ПНР и сдача", "color": "#a855f7", "count": _cnt(("пд6", "система")), "desc": "Индивидуальные испытания Системы ПД6 L=16290, В1, К2, паспорта и закрытие АОСР.", "slug": "sistema-pd6-l-16290"},
-    ]
-    return render(request, "storage_control/executive_summary.html", {"stages": stages})
-
+    from storage_control.services.tech_supervision_registry import build_project_id_registry, filter_current_project_docs
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    proj_code, scoped_docs = filter_current_project_docs(request, DocM)
+    comp = _turtle_auto_compass()
+    reg_data = build_project_id_registry(request, DocM, PurchaseRequest, comp)
+    return render(request, "storage_control/executive_summary.html", {"registry": reg_data, "project_code": proj_code, "docs_cnt": scoped_docs.count()})
 
 def ks2_ks3_view(request):
     from django.shortcuts import render
