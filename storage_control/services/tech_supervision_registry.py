@@ -12,7 +12,7 @@ def get_project_registry_rows(project_code: str, compass: dict) -> list[dict]:
     # 1. Изолируем выборку строго по текущему объекту строительства (а не глобально)
     docs_qs = (
         DocModel.objects.filter(title__icontains=project_code)
-        .annotate(items_count=Count("purchaserequest"))
+        .annotate(items_count=Count("purchase_requests"))
         .order_by("title")
     )
 
