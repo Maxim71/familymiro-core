@@ -1570,7 +1570,9 @@ def partner_league_view(request):
         else:
             matrix = [{"commodity_class": f"Профильный подбор по запросу: {q[:45]}", "partners": "Аккредитованные дистрибьюторы и заводы Москвы/МО", "discount": "По прайсу B2B", "logistics": "Доставка / Самовывоз", "payment": "Безнал НДС 20% + УПД"}] + matrix
     matched_price = relay_info["prices"].get(canon_key(q), {}) if q else {}
-    return render(request, "storage_control/partner_league.html", {"matrix": matrix, "query": q, "qty": qty, "relay": relay_info, "matched_price": matched_price, "imported_cnt": imported_cnt})
+    from storage_control.services.price_radar import sync_all_tomes_prices
+    radar = sync_all_tomes_prices(query=request.GET.get("q", ""))
+    return render(request, "storage_control/partner_league.html", {"radar": radar, "matrix": matrix, "query": q, "qty": qty, "relay": relay_info, "matched_price": matched_price, "imported_cnt": imported_cnt})
 
 
 def aosr_print_view(request, slug: str):

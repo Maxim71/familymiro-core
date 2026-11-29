@@ -554,3 +554,15 @@ class TechSupervisionRule(models.Model):
     is_active = models.BooleanField(default=True)
     def __str__(self):
         return self.discipline_name
+
+
+class MaterialPriceCatalog(models.Model):
+    keyword = models.CharField(max_length=120, unique=True)
+    canonical_name = models.CharField(max_length=255)
+    base_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    analog_name = models.CharField(max_length=255, blank=True, default="")
+    analog_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    supplier = models.CharField(max_length=160, default="ЭТМ Тула / Русский Свет")
+    updated_at = models.DateTimeField(auto_now=True)
+    def __str__(self):
+        return f"{self.canonical_name} ({self.base_price} ₽)"

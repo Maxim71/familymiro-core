@@ -104,3 +104,6 @@ class BimCrossLinkAdmin(admin.ModelAdmin):
     list_display = ("bim_tag", "source_discipline", "target_discipline", "link_status", "assigned_to", "created_at")
     list_filter = ("link_status", "source_discipline", "target_discipline")
     search_fields = ("bim_tag", "engineering_note")
+
+from .models import MaterialPriceCatalog
+admin.site.register(MaterialPriceCatalog)
