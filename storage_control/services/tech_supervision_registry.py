@@ -15,6 +15,11 @@ DEFAULT_ID_RULES = {
 }
 
 def load_id_rules() -> dict:
+    from storage_control.models import TechSupervisionRule
+    db_rules = list(TechSupervisionRule.objects.filter(is_active=True))
+    if db_rules:
+        def_r = next((x for x in db_rules if not x.keywords.strip()), db_rules)
+        return {"legal_basis": def_r.legal_basis, "base_exec": def_r.exec_docs, "base_journals": def_r.journals, "fallback_proto": def_r.test_protocols, "disciplines": [{"keys": [k.strip().upper() for k in x.keywords.split(",") if k.strip()], "proto": x.test_protocols} for x in db_rules if x.keywords.strip()]}
     cfg_path = os.path.join(settings.MEDIA_ROOT, "id_rules_override.json")
     if os.path.exists(cfg_path):
         try:

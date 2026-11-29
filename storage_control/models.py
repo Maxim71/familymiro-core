@@ -542,3 +542,15 @@ class StockMovement(models.Model):
 
     def __str__(self):
         return f"#{self.id} [{self.get_movement_kind_display()}] {self.material_name} ({self.qty} {self.unit})"
+
+
+class TechSupervisionRule(models.Model):
+    discipline_name = models.CharField(max_length=120)
+    keywords = models.CharField(max_length=255)
+    legal_basis = models.CharField(max_length=200)
+    exec_docs = models.CharField(max_length=255)
+    test_protocols = models.CharField(max_length=255)
+    journals = models.CharField(max_length=255)
+    is_active = models.BooleanField(default=True)
+    def __str__(self):
+        return self.discipline_name
