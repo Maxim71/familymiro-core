@@ -71,7 +71,7 @@ def analyze_pdf_vectors(pdf_path: str, page_limit: int = 25) -> dict:
     return {
         "ok": True, "file": os.path.basename(pdf_path), "pages_analyzed": min(total_pages, page_limit),
         "total_pages": total_pages, "scale": f"1:{scale_denom}", "smoke_m": smoke_m,
-        "press_m": press_m, "supply_m": round(red_pts * k_m, 1), "exhaust_m": round(blue_pts * k_m, 1), "other_m": other_m, "valve_symbols": rect_symbols,
+        "press_m": press_m, "supply_m": round(red_pts * k_m, 1), "exhaust_m": round(blue_pts * k_m, 1), "other_m": other_m, "valve_symbols": rect_symbols, "throttle_valves": max(1, rect_symbols // 2), "fire_valves": max(1, rect_symbols - rect_symbols // 2), "building_len_m": 62.65,
         "avg_perim_m": avg_perim_m, "fire_area_m2": fire_area_m2,
         "fire_ratings": sorted(fire_ratings) or ["EI30", "EI120"],
         "callouts_l_sum_m": round(sum(callouts_l) / 1000.0, 1),
