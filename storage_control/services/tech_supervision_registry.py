@@ -1,76 +1,48 @@
-import json, os, re
-from django.conf import settings
+from django.db.models import Count
+from storage_control.models import PurchaseRequest, TechSupervisionRule
 
-DEFAULT_ID_RULES = {
-    "legal_basis": "Приказ Минстроя РФ № 344/пр · СП 48.13330",
-    "base_exec": "Исполнительная схема РД + АОСР + Фото «до/после»",
-    "base_journals": "Общий журнал работ (ОЖР) + Журнал входного контроля (ЖВК)",
-    "disciplines": [
-        {"keys": ["СКС", "АСУД", "СС"], "proto": "Протоколы испытаний линий Cat 5e/6 (TIA/EIA-568)"},
-        {"keys": ["ПВ", "ОВ"], "proto": "Аэродинамика, подпор ДП/ДУ и огнезащита EI30/120"},
-        {"keys": ["КЖ", "КМ"], "proto": "Протоколы прочности бетона B25, УЗК швов и геодезия"},
-        {"keys": ["ГП", "НВ", "ЭН"], "proto": "Протокол плотности Купл≥0,95 и гидроиспытания"}
-    ],
-    "fallback_proto": "Пожарные сертификаты КМ0/КМ1 и приёмка помещений"
-}
 
-def load_id_rules() -> dict:
-    from storage_control.models import TechSupervisionRule
+def get_project_registry_rows(project_code: str, compass: dict) -> list[dict]:
+    """
+    Берёт тома РД и нормативные правила из Базы Данных строго для текущего объекта
+    и возвращает список словарей для передачи в HTML-шаблон.
+    """
+    DocModel = PurchaseRequest._meta.get_field("document").related_model
+
+    # 1. Изолируем выборку строго по текущему объекту строительства (а не глобально)
+    docs_qs = (
+        DocModel.objects.filter(title__icontains=project_code)
+        .annotate(items_count=Count("purchaserequest"))
+        .order_by("title")
+    )
+
+    # 2. Загружаем актуальные правила Технадзора из Базы Данных
     db_rules = list(TechSupervisionRule.objects.filter(is_active=True))
-    if db_rules:
-        def_r = next((x for x in db_rules if not x.keywords.strip()), db_rules)
-        return {"legal_basis": def_r.legal_basis, "base_exec": def_r.exec_docs, "base_journals": def_r.journals, "fallback_proto": def_r.test_protocols, "disciplines": [{"keys": [k.strip().upper() for k in x.keywords.split(",") if k.strip()], "proto": x.test_protocols} for x in db_rules if x.keywords.strip()]}
-    cfg_path = os.path.join(settings.MEDIA_ROOT, "id_rules_override.json")
-    if os.path.exists(cfg_path):
-        try:
-            custom = json.load(open(cfg_path, encoding="utf-8"))
-            merged = dict(DEFAULT_ID_RULES)
-            merged.update(custom)
-            return merged
-        except Exception:
-            pass
-    return DEFAULT_ID_RULES
+    default_rule = next((r for r in db_rules if not r.keywords.strip()), None)
 
-def filter_current_project_docs(request, doc_model):
-    qs = doc_model.objects.all().order_by("title")
-    doc_id = request.GET.get("doc_id") or request.session.get("active_doc_id")
-    project_code = (request.GET.get("project") or request.session.get("active_project") or "").strip()
-    if not project_code and doc_id:
-        ref = qs.filter(id=doc_id).first()
-        if ref:
-            m = re.search(r'(\d{2}\.\d{4})', ref.title or "")
-            if m:
-                project_code = m.group(1)
-    if not project_code:
-        for d in qs:
-            m = re.search(r'(\d{2}\.\d{4})', d.title or "")
-            if m:
-                project_code = m.group(1)
-                break
-    if project_code:
-        scoped = qs.filter(title__icontains=project_code)
-        if scoped.exists():
-            return project_code, scoped
-    return project_code or "Текущий объект", qs
+    axes_label = f"Оси {compass.get('axes', '—')} ({compass.get('min_z', '')}..{compass.get('max_z', '')})"
+    registry_rows: list[dict] = []
 
-def build_project_id_registry(request, doc_model, purchase_model, compass: dict) -> dict:
-    rules = load_id_rules()
-    project_code, scoped_docs = filter_current_project_docs(request, doc_model)
-    rows = []
-    for d_obj in scoped_docs:
-        t_up = (d_obj.title or "").upper()
-        cnt_p = purchase_model.objects.filter(document=d_obj).count()
-        proto = rules["fallback_proto"]
-        for rule in rules["disciplines"]:
-            if any(k in t_up for k in rule["keys"]):
-                proto = rule["proto"]
+    # 3. Формируем чистый список словарей
+    for doc in docs_qs:
+        title_upper = (doc.title or "").upper()
+        matched_rule = default_rule
+
+        for rule in db_rules:
+            keys = [k.strip().upper() for k in rule.keywords.split(",") if k.strip()]
+            if keys and any(k in title_upper for k in keys):
+                matched_rule = rule
                 break
-        rows.append({
-            "tome": d_obj.title,
-            "cnt": cnt_p,
-            "axes": f"Оси {compass.get('axes', '')} ({compass.get('min_z', '')}..{compass.get('max_z', '')})",
-            "exec_docs": f"{rules['base_exec']} ({rules['legal_basis']})",
-            "proto": proto,
-            "journals": rules["base_journals"],
+
+        registry_rows.append({
+            "tome_id": doc.id,
+            "tome": doc.title,
+            "items_count": doc.items_count,
+            "axes": axes_label,
+            "exec_docs": matched_rule.exec_docs if matched_rule else "",
+            "proto": matched_rule.test_protocols if matched_rule else "",
+            "journals": matched_rule.journals if matched_rule else "",
+            "legal_basis": matched_rule.legal_basis if matched_rule else "",
         })
-    return {"project_code": project_code, "legal_basis": rules["legal_basis"], "rows": rows}
+
+    return registry_rows

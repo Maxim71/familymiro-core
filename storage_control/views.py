@@ -1711,3 +1711,12 @@ def vector_audit_view(request):
     spec_duct = PurchaseRequest.objects.filter(material_name__icontains="воздуховод").count()
     spec_valve = sum(int(float(r.required_qty or 0)) for r in PurchaseRequest.objects.filter(material_name__icontains="клапан"))
     return render(request, "storage_control/vector_audit.html", {"vec": vec, "spec_duct_qty": spec_duct, "spec_valve_qty": spec_valve})
+def executive_summary_view(request):
+    project_code = request.GET.get("project") or request.session.get("active_project") or "24.0454"
+    compass = _turtle_auto_compass()
+    rows = get_project_registry_rows(project_code=project_code, compass=compass)
+
+    return render(request, "storage_control/executive_summary.html", {
+        "project_code": project_code,
+        "rows": rows,
+    })

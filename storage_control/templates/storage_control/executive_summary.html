@@ -6,6 +6,16 @@
   <div style="color:#94a3b8;font-size:13px;">От закладки фундамента до пусконаладки и сдачи объекта</div></div>
   <div style="display:flex;gap:8px;"><a href="/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:700;">← На главную ПТО</a><a href="/partner-league/" style="background:#10b981;color:#052e16;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:700;">🤝 Партнёрская лига</a></div>
 </div>
+{% for row in rows %}
+<tr>
+  <td><strong>{{ row.tome }}</strong> ({{ row.items_count }} поз.)</td>
+  <td>{{ row.axes }}</td>
+  <td>{{ row.exec_docs }} ({{ row.legal_basis }})</td>
+  <td>{{ row.proto }}</td>
+  <td>{{ row.journals }}</td>
+</tr>
+{% endfor %}
+
 <div class="grid">{% for st in stages %}<div class="card" style="border-left:4px solid {{ st.color }};">
   <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:{{ st.color }};font-size:15px;">{{ st.title }}</strong><span style="background:#1e293b;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;">{{ st.count }} поз. РД</span></div>
   <div style="color:#cbd5e1;font-size:12.5px;margin:8px 0;">{{ st.desc }}</div>

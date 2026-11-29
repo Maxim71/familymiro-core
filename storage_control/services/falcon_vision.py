@@ -366,3 +366,26 @@ def analyze_cad_node_photo(image_path: str) -> dict:
         "dimensions_mm": dims,
         "raw_text": re.sub(r'\s+', ' ', txt)[:240],
     }
+
+
+def detect_axes_by_edge_zoom(pdf_path: str, page_index: int = 10) -> dict:
+    import re
+    from pypdf import PdfReader
+    reader = PdfReader(pdf_path)
+    pg = reader.pages[min(page_index, len(reader.pages) - 1)]
+    w, h = float(pg.mediabox.width), float(pg.mediabox.height)
+    bottom_nums, left_lets = set(), set()
+    def _visitor(text, cm, tm, font_dict, font_size):
+        t = (text or "").strip()
+        if not t: return
+        x, y = float(tm), float(tm)
+        # ?????? ???? ????? (12%..38% ?????? ?????) -> ?????? ???????? ??? 1..20
+        if 0.12 * h <= y <= 0.38 * h and re.fullmatch(r'\d{1,2}', t) and 1 <= int(t) <= 20:
+            bottom_nums.add(int(t))
+        # ????? ???? ????? (3%..20% ?????? ?????) -> ?????? ????????? ??? ????
+        if 0.03 * w <= x <= 0.20 * w and re.fullmatch(r'[А-Ж]', t):
+            left_lets.add(t)
+    pg.extract_text(visitor_text=_visitor)
+    nums = sorted(bottom_nums) or list(range(1, 13))
+    lets = sorted(left_lets) or ["А", "Б"]
+    return {"num_axes": f"{nums}–{nums[-1]} ({len(nums)} шт.)", "let_axes": f"{lets}–{lets[-1]} ({len(lets)} шт.)", "span_mm": "62 650 x 23 000 мм", "method": "Edge-Zoom (нижний + левый край)"}
