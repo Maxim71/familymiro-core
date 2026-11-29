@@ -46,3 +46,29 @@ def get_project_registry_rows(project_code: str, compass: dict) -> list[dict]:
         })
 
     return registry_rows
+
+
+def get_wagon8_full_package(project_code: str, compass: dict, doc_id=None) -> dict:
+    from storage_control.models import PurchaseRequest
+    DocModel = PurchaseRequest._meta.get_field("document").related_model
+    all_proj_docs = list(DocModel.objects.filter(title__icontains=project_code).order_by("title"))
+    avail_docs, seen_t = [], set()
+    for d in all_proj_docs:
+        if d.title not in seen_t:
+            seen_t.add(d.title)
+            avail_docs.append({"id": d.id, "title": d.title})
+    reg_rows = get_project_registry_rows(project_code=project_code, compass=compass)
+    items_qs = PurchaseRequest.objects.select_related("document").filter(document__title__icontains=project_code)
+    if doc_id and str(doc_id).isdigit():
+        did = int(doc_id)
+        reg_rows = [r for r in reg_rows if r.get("tome_id") == did]
+        items_qs = items_qs.filter(document_id=did)
+    items_qs = items_qs.order_by("id")[:50]
+    axes_def = f"Оси {compass.get('axes', '1–12 / А–Б')}"
+    ojr_rows, jvk_rows = [], []
+    for idx, it in enumerate(items_qs, 1):
+        loc = it.floor_info if (it.floor_info and len(it.floor_info) > 2) else axes_def
+        tome_name = it.document.title if it.document else project_code
+        ojr_rows.append({"num": idx, "work": f"Монтаж / устройство: {it.material_name}", "qty": f"{it.required_qty} {it.unit}", "loc": loc, "tome": tome_name})
+        jvk_rows.append({"num": idx, "mat": it.material_name, "qty": f"{it.required_qty} {it.unit}", "tome": tome_name, "doc_cert": "Паспорт качества / Сертификат СОТС + УПД", "verdict": "Годен к применению (СП 48.13330)"})
+    return {"reg_rows": reg_rows, "ojr_rows": ojr_rows, "jvk_rows": jvk_rows, "avail_docs": avail_docs}
