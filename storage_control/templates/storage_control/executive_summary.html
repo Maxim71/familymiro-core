@@ -1,41 +1,38 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>📊 Готовность 6 Этапов Строительства и Реестр АОСР</title>
-<style>body{background:#020617;color:#f8fafc;font-family:system-ui,sans-serif;margin:0;padding:18px}.wrap{max-width:1180px;margin:0 auto}.card{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}</style></head><body><div class="wrap">
-<div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 12px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong style="color:#38bdf8;font-size:13px;">🚂 FAMILYMIRO CORE</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><a href="/" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700;text-decoration:none;">🏗️ Штаб ПТО</a><a href="/site-compass/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700;text-decoration:none;">🧭 Ориентир объекта</a><a href="/executive-summary/" style="background:#1e293b;color:#a5b4fc;border:1px solid #6366f1;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700;text-decoration:none;">📊 6 Этапов и АОСР</a><a href="/partner-league/" style="background:#1e293b;color:#34d399;border:1px solid #10b981;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700;text-decoration:none;">🤝 Партнёрская лига и КП</a><a href="/ks2-ks3/" style="background:#f59e0b;color:#020617;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;text-decoration:none;">💰 КС-2 / КС-3</a></div></div>
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-  <div><h2 style="margin:0;color:#38bdf8;">📊 Штабная сводка: Готовность 6 этапов и Реестр АОСР № 344/пр</h2>
-  <div style="color:#94a3b8;font-size:13px;">От закладки фундамента до пусконаладки и сдачи объекта</div></div>
-  <div style="display:flex;gap:8px;"><a href="/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:700;">← На главную ПТО</a><a href="/partner-league/" style="background:#10b981;color:#052e16;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:700;">🤝 Партнёрская лига</a></div>
-</div>
-{% for row in rows %}
-<tr>
-  <td><strong>{{ row.tome }}</strong> ({{ row.items_count }} поз.)</td>
-  <td>{{ row.axes }}</td>
-  <td>{{ row.exec_docs }} ({{ row.legal_basis }})</td>
-  <td>{{ row.proto }}</td>
-  <td>{{ row.journals }}</td>
-</tr>
-{% endfor %}
-
-<div class="grid">{% for st in stages %}<div class="card" style="border-left:4px solid {{ st.color }};">
-  <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:{{ st.color }};font-size:15px;">{{ st.title }}</strong><span style="background:#1e293b;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;">{{ st.count }} поз. РД</span></div>
-  <div style="color:#cbd5e1;font-size:12.5px;margin:8px 0;">{{ st.desc }}</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-    <a href="/marka/{{ st.slug }}/aosr/" target="_blank" style="background:#38bdf8;color:#082f49;text-decoration:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;">🖨️ Акт АОСР № 344/пр</a>
-    <a href="/marka/{{ st.slug }}/" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;text-decoration:none;border-radius:6px;padding:5px 10px;font-size:12px;">📐 Паспорт этапа →</a>
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>📋 Реестр ИД Технадзора · Объект {{ project_code }}</title>
+<style>
+*{box-sizing:border-box}body{background:#020617;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;margin:0;padding:18px}
+.wrap{max-width:1240px;margin:0 auto}.card{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px}
+th{background:#1e293b;color:#fbbf24;text-align:left;padding:9px 10px;border:1px solid #334155}
+td{padding:8px 10px;border:1px solid #1e293b;vertical-align:top;color:#e2e8f0}
+tr:nth-child(even) td{background:#0b1120}
+@media print{.noprint{display:none!important}body{background:#fff;color:#000}th{background:#f1f5f9;color:#000}td{color:#000;border-color:#cbd5e1}}
+</style></head><body><div class="wrap">
+<div class="noprint" style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 12px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+  <strong style="color:#38bdf8;font-size:13px;">FAMILYMIRO CORE · ВАГОН 8 (ИД И АОСР)</strong>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <a href="/bronetrain/" style="background:#10b981;color:#052e16;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:800;text-decoration:none;">9 Вагонов</a>
+    <a href="/" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;text-decoration:none;">Штаб ПТО</a>
+    <a href="/site-compass/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;text-decoration:none;">Ориентир</a>
+    <a href="/ks2-ks3/" style="background:#f59e0b;color:#020617;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:800;text-decoration:none;">КС-2 / КС-3</a>
   </div>
-</div>{% endfor %}</div><div style="background:#0f172a;border:1px solid #38bdf8;border-radius:12px;padding:16px;margin-top:16px;">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-    <h3 style="margin:0;color:#38bdf8;display:flex;align-items:center;gap:8px;">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-      <span>Реестр обязательных приложений для Технадзора · Объект {{ registry.project_code }}</span>
-    </h3>
-    <button onclick="window.print()" style="background:#10b981;color:#052e16;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+</div>
+<div class="card" style="border-left:4px solid #38bdf8;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div>
+      <h2 style="margin:0;color:#38bdf8;font-size:18px;display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        <span>Реестр обязательных приложений для Технадзора · Объект {{ project_code }}</span>
+      </h2>
+      <div style="color:#94a3b8;font-size:12.5px;margin-top:4px;">Уникальных томов РД в реестре: <strong style="color:#fff;">{{ rows|length }}</strong> · Правила загружены из Базы Данных</div>
+    </div>
+    <button class="noprint" onclick="window.print()" style="background:#10b981;color:#052e16;border:none;border-radius:6px;padding:7px 14px;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
       <span>Печать Реестра ИД (А4)</span>
     </button>
   </div>
-  <table style="width:100%;border-collapse:collapse;font-size:12px;color:#e2e8f0;" border="1" bordercolor="#334155" cellpadding="6">
-    <tr style="background:#1e293b;color:#fbbf24;"><th>Том РД (объект {{ registry.project_code }})</th><th>Привязка (Оси / Отм.)</th><th>Исполнительная документация</th><th>Протоколы испытаний</th><th>Журналы и ЖВК</th></tr>
-    {% for r in registry.rows %}<tr><td><strong>{{ r.tome }}</strong> ({{ r.cnt }} поз.)</td><td>{{ r.axes }}</td><td>{{ r.exec_docs }}</td><td style="color:#34d399;">{{ r.proto }}</td><td>{{ r.journals }}</td></tr>{% endfor %}
+  <table>
+    <thead><tr><th>Том РД (объект {{ project_code }})</th><th>Привязка (Оси / Отм.)</th><th>Исполнительная документация</th><th>Протоколы испытаний</th><th>Журналы и ЖВК</th></tr></thead>
+    <tbody>{% for row in rows %}<tr><td><strong>{{ row.tome }}</strong> ({{ row.items_count }} поз.)</td><td>{{ row.axes }}</td><td>{{ row.exec_docs }} ({{ row.legal_basis }})</td><td style="color:#34d399;">{{ row.proto }}</td><td>{{ row.journals }}</td></tr>{% endfor %}</tbody>
   </table>
 </div></div></body></html>
