@@ -91,4 +91,27 @@ body{background:#020617;color:#f8fafc;font-family:system-ui,sans-serif;margin:0;
 function openTab(id,btn){document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active');}
 function calcShifts(){const q=parseFloat(document.getElementById('w-qty').value||0),n=parseFloat(document.getElementById('w-norm').value||1),s=Math.max(1,Math.ceil(q/n));document.getElementById('w-out').textContent='⏳ Расчётный срок монтажа: '+s+' смен (по 8 ч)';}
 calcShifts();
-</script></body></html>
+</script><div id="fallback-aosr-1c-panel" style="display:none;background:#0f172a;border:1px solid #f59e0b;border-radius:12px;padding:16px;margin-top:12px;">
+  <h3 style="margin:0 0 8px 0;color:#fbbf24;font-size:15px;">📄 АОСР № 344/пр, Приход УПД (М-4) и Выгрузка в 1С</h3>
+  <div style="color:#cbd5e1;font-size:13px;margin-bottom:12px;">Позиция: <strong>{% if exact_item %}{{ exact_item.material_name }} ({{ exact_item.required_qty }} {{ exact_item.unit }}){% else %}{{ mark_name }}{% endif %}</strong></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="aosr/" style="background:#f59e0b;color:#020617;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:800;text-decoration:none;">🖨️ Открыть и распечатать АОСР № 344/пр</a>
+    <a href="/executive-summary/{% if exact_item %}?doc_id={{ exact_item.document.id }}{% endif %}" style="background:#10b981;color:#052e16;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:800;text-decoration:none;">📒 ОЖР и ЖВК по этому тому</a>
+    <a href="/foreman-lab/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:800;text-decoration:none;">📥 Приход УПД (М-4) и 1С</a>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('button,a').forEach(el=>{
+    if((el.textContent||'').includes('АОСР, УПД и 1С')){
+      el.addEventListener('click',e=>{
+        e.preventDefault();
+        document.querySelectorAll('[id*="tab-"],.tab-pane,.tab-content > div').forEach(p=>p.style.display='none');
+        const fp=document.getElementById('fallback-aosr-1c-panel');
+        if(fp) fp.style.display='block';
+      });
+    }
+  });
+});
+</script>
+</body></html>
