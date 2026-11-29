@@ -27,6 +27,7 @@ from .views import (
 app_name = 'storage_control'
 
 urlpatterns = [
+    path("vector-audit/", views.vector_audit_view, name="vector_audit"),
     path("bronetrain/", views.bronetrain_view, name="bronetrain"),
     path("foreman-lab/", views.foreman_lab_view, name="foreman_lab"),
     path("site-compass/", views.site_compass_view, name="site_compass"),

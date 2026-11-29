@@ -1691,3 +1691,29 @@ def bronetrain_view(request):
         {"num": 9, "tag": "ДЕНЬГИ № 2", "color": "#f59e0b", "bg": "#451a03", "title": "Закрытие форм КС-2 и КС-3", "client": "Акты работ с НДС 20% на оплату.", "money": "Быстрое получение денег от Заказчика.", "url": "/ks2-ks3/", "cta": "Оформить КС-2 / КС-3"},
     ]
     return render(request, "storage_control/bronetrain.html", {"wagons": wagons, "docs_cnt": DocModel.objects.count(), "items_cnt": PurchaseRequest.objects.count(), "compass": _turtle_auto_compass()})
+
+
+def vector_audit_view(request):
+    import os
+    from django.conf import settings
+    from django.shortcuts import render
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.vector_scale_engine import analyze_pdf_vectors
+    pdf_path = None
+    for root, _, files in os.walk(settings.MEDIA_ROOT):
+        for fn in files:
+            if fn.lower().endswith(".pdf") and ("пв" in fn.lower() or "ов" in fn.lower()):
+                pdf_path = os.path.join(root, fn)
+                break
+        if pdf_path:
+            break
+    if not pdf_path:
+        for root, _, files in os.walk(settings.MEDIA_ROOT):
+            for fn in files:
+                if fn.lower().endswith(".pdf"):
+                    pdf_path = os.path.join(root, fn)
+                    break
+    vec = analyze_pdf_vectors(pdf_path) if pdf_path else {"ok": False}
+    spec_duct = PurchaseRequest.objects.filter(material_name__icontains="воздуховод").count()
+    spec_valve = sum(int(float(r.required_qty or 0)) for r in PurchaseRequest.objects.filter(material_name__icontains="клапан"))
+    return render(request, "storage_control/vector_audit.html", {"vec": vec, "spec_duct_qty": spec_duct, "spec_valve_qty": spec_valve})
