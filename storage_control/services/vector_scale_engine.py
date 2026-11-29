@@ -10,6 +10,7 @@ def analyze_pdf_vectors(pdf_path: str, page_limit: int = 25) -> dict:
     green_pts = orange_pts = red_pts = blue_pts = other_pts = 0.0
     rect_symbols = 0
     scale_denom = 100
+    marks_found = set()
     callouts_l, sections_mm, fire_ratings = [], [], set()
 
     for idx in range(min(total_pages, page_limit)):
