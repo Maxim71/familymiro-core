@@ -1754,4 +1754,21 @@ def wagon1_view(request):
     from storage_control.services.price_radar import sync_all_tomes_prices
     active_did = next(iter(docs_list)).id if docs_list else None
     fin = sync_all_tomes_prices(doc_id=active_did) if active_did else {"tot_base": 0, "tot_partner": 0, "tot_saving": 0}
-    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview, "fin": fin, "active_did": active_did})
+    from storage_control.services.wagon1_intake_ranker import rank_wagon1_items
+    from storage_control.services.input_calibrator import audit_all_tomes_integrity
+    req_id, ranked_items = rank_wagon1_items(items_preview, session_key=request.session.session_key or "anon")
+    audit_alerts = audit_all_tomes_integrity(DocM, PurchaseRequest)
+    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview, "ranked_items": ranked_items, "request_id": req_id, "audit_alerts": audit_alerts, "fin": fin, "active_did": active_did})
+
+
+def wagon1_click_api(request):
+    import json
+    from django.http import JsonResponse
+    from storage_control.services.wagon1_intake_ranker import log_wagon1_click
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body.decode("utf-8"))
+            log_wagon1_click(str(data.get("request_id", "")), int(data.get("item_id", 0)), int(data.get("position", 1)))
+        except Exception:
+            pass
+    return JsonResponse({"ok": True})

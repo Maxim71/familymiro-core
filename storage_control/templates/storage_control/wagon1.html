@@ -48,6 +48,7 @@
     </div>
   </div>
 </div>{% endif %}
+{% if audit_alerts %}<div class="card" style="border-left:4px solid #ef4444;background:#1f1218;"><strong style="color:#f87171;font-size:13px;">🛡️ КРОСС-АУДИТ НА ВХОДЕ ТОМА:</strong>{% for al in audit_alerts %}<div style="color:#fecaca;font-size:12.5px;margin-top:4px;">{{ al }}</div>{% endfor %}</div>{% endif %}
 <div class="grid">
   <div class="card">
     <h3 style="margin:0 0 10px 0;color:#38bdf8;font-size:16px;">1. Загрузить PDF-том РД (АР, КЖ, ПВ, ОВ, СКС, ИТП)</h3>
@@ -74,4 +75,9 @@
     </div>
   </div>
 </div>{% if items_preview %}<div class="card" style="border-left:4px solid #10b981;"><h3 style="margin:0 0 8px 0;color:#34d399;font-size:15px;">Распознанные позиции загруженного тома ({{ items_preview|length }} поз.)</h3>
-    <div style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;">{% for it in items_preview %}<div style="background:#0b1120;padding:7px 10px;border-radius:7px;border:1px solid #1e293b;display:flex;justify-content:space-between;"><span><strong>{{ it.material_name }}</strong> <span style="color:#94a3b8;">({{ it.document.title }})</span></span><strong style="color:#38bdf8;">{{ it.required_qty }} {{ it.unit }}</strong></div>{% endfor %}</div></div>{% endif %}</div></body></html>
+    <div style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;">{% for r in ranked_items %}{% with it=r.obj %}<div style="background:#0b1120;padding:7px 10px;border-radius:7px;border:1px solid #1e293b;display:flex;justify-content:space-between;"><span><span style="background:#1e293b;color:#38bdf8;padding:1px 6px;border-radius:4px;font-size:11px;margin-right:6px;">#{{ r.position }} · score {{ r.score }}</span><a href="/partner-league/?doc_id={{ it.document.id }}" onclick="sendW1Click({{ it.id }},{{ r.position }})" style="color:#f8fafc;font-weight:700;text-decoration:none;">{{ it.material_name }}</a> <span style="color:#94a3b8;">({{ it.document.title }})</span></span><strong style="color:#38bdf8;">{{ it.required_qty }} {{ it.unit }}</strong></div>{% endwith %}{% endfor %}</div></div>{% endif %}</div><script>
+function sendW1Click(itemId,pos){
+  navigator.sendBeacon('/api/wagon1/click/',JSON.stringify({request_id:'{{ request_id }}',item_id:itemId,position:pos}));
+}
+</script>
+</body></html>
