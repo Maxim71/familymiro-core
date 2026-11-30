@@ -1,83 +1,58 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>🤝 Партнёрская Лига</title>
-<style>body{background:#020617;color:#f8fafc;font-family:system-ui,sans-serif;margin:0;padding:18px}.wrap{max-width:1180px;margin:0 auto}.card{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}input{background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:7px 10px;font-size:13px}.btn{background:#10b981;color:#052e16;border:none;border-radius:6px;padding:8px 14px;font-weight:700;cursor:pointer}.badge{background:#1e293b;border:1px solid #38bdf8;color:#38bdf8;border-radius:6px;padding:2px 8px;font-size:11.5px}</style></head><body><div class="wrap">
-<div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 12px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;"><strong style="color:#38bdf8;font-size:13px;">🚂 FAMILYMIRO CORE</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><a href="/" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700;text-decoration:none;">🏗️ Штаб ПТО</a><a href="/site-compass/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700;text-decoration:none;">🧭 Ориентир объекта</a><a href="/executive-summary/" style="background:#1e293b;color:#a5b4fc;border:1px solid #6366f1;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700;text-decoration:none;">📊 6 Этапов и АОСР</a><a href="/partner-league/" style="background:#1e293b;color:#34d399;border:1px solid #10b981;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:700;text-decoration:none;">🤝 Партнёрская лига и КП</a><a href="/ks2-ks3/" style="background:#f59e0b;color:#020617;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:800;text-decoration:none;">💰 КС-2 / КС-3</a></div></div>
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px"><div><h2 style="margin:0;color:#34d399">🤝 Партнёрская Лига и B2B-Матрица Товаров</h2><div style="color:#94a3b8;font-size:13px">Поиск партнёров по любой спецификации · Расчёт доставки и маржи</div></div><a href="/" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:700">← На главную ПТО</a></div>
-<div class="card" style="border-left:4px solid #a855f7;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong style="color:#e9d5ff;">⚡ Реле-Кроулер Цен и Регрессии (10% базы за такт):</strong> Проходов реле: <strong style="color:#34d399;">{{ relay.passes }}</strong> · Покрытие спецификации: <strong style="color:#38bdf8;">{{ relay.coverage_pct }}%</strong></div><a href="?relay=1&q={{ query|urlencode }}&qty={{ qty|urlencode }}" class="btn" style="background:#a855f7;color:#fff;text-decoration:none;">⚡ Щёлкнуть Реле (+10% цен)</a></div>
-<div class="card" style="border-left:4px solid #34d399;font-size:12.5px;"><strong style="color:#34d399;">⚙️ Формула 4 процентных множителей Реле:</strong> <span class="badge">−12% Скидка Лиги</span> + <span class="badge">+5% ТЗР доставка</span> + <span class="badge">+4% Резерв металл/курс</span> + <span class="badge">+3% Запас СП</span></div>
-<div class="card" style="border-left:4px solid #fbbf24"><strong style="color:#fbbf24;font-size:15px">💰 Калькулятор Сделки, Доставки и Маржи</strong><div style="margin-top:8px;font-size:13.5px">Позиция: <strong style="color:#38bdf8">{{ query|default:"Выберите позицию" }}</strong> | Объём: <strong style="color:#34d399">{{ qty|default:"1 шт." }}</strong></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px"><div><div style="font-size:11px;color:#94a3b8">Смета / Продажа (₽)</div><input type="number" id="m-sell" value="" placeholder="По смете / КП ₽" oninput="calcDeal()"></div><div><div style="font-size:11px;color:#94a3b8">Закупка у Партнёра (₽)</div><input type="number" id="m-buy" value="{{ matched_price.unit_price|default:'' }}" placeholder="Цена поставщика ₽" oninput="calcDeal()"></div><div><div style="font-size:11px;color:#94a3b8">Доставка (₽)</div><input type="number" id="m-ship" value="" placeholder="Факт доставки ₽" oninput="calcDeal()"></div>
-<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:12px;">
-  <button type="button" onclick="document.getElementById('m-ship').value=0;calcDeal();" style="background:#1e293b;color:#34d399;border:1px solid #10b981;border-radius:6px;padding:5px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">🚶 Самовывоз (0 ₽)</button>
-  <button type="button" onclick="document.getElementById('m-ship').value=4500;calcDeal();" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:6px;padding:5px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">🚐 Газель (4 500 ₽)</button>
-  <button type="button" onclick="document.getElementById('m-ship').value=12000;calcDeal();" style="background:#1e293b;color:#fbbf24;border:1px solid #f59e0b;border-radius:6px;padding:5px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">🏗️ Манипулятор 5т (12 000 ₽)</button>
-  <button type="button" onclick="document.getElementById('m-ship').value=24000;calcDeal();" style="background:#1e293b;color:#f87171;border:1px solid #ef4444;border-radius:6px;padding:5px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">🚛 Длинномер 20т (24 000 ₽)</button>
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Вагоны 5–6 · Аналитика цен, аналогов и КП</title>
+<style>
+*{box-sizing:border-box}body{background:#020617;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;margin:0;padding:18px}
+.wrap{max-width:1240px;margin:0 auto}.rail{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:8px 12px;margin-bottom:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;text-decoration:none;background:#1e293b;color:#cbd5e1;border:1px solid #334155}
+.pill.active{background:#10b981;color:#052e16;border-color:#10b981;font-weight:800}
+.card{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#1e293b;color:#fbbf24;text-align:left;padding:8px 10px;border:1px solid #334155}
+td{padding:8px 10px;border:1px solid #1e293b;color:#e2e8f0}input[type=number]{background:#020617;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:5px 8px;width:95px;font-weight:700}
+@media print{.noprint{display:none!important}body{background:#fff;color:#000}th{background:#f1f5f9;color:#000}td{color:#000;border-color:#cbd5e1}input{border:none;color:#000}}
+</style></head><body><div class="wrap">
+<div class="rail noprint">
+  <a href="/bronetrain/" class="pill">Состав 9 Вагонов</a>
+  <a href="/wagon/1/" class="pill">1. Вход РД</a>
+  <a href="/site-compass/" class="pill">2. Ориентир</a>
+  <a href="/dashboard/" class="pill">3. Ведомость</a>
+  <a href="/foreman-lab/" class="pill">4. Узлы осML</a>
+  <a href="/partner-league/" class="pill active">5–6. Дилеры и КП</a>
+  <a href="/executive-summary/" class="pill">8. ИД и ОЖР</a>
+  <a href="/ks2-ks3/" class="pill">9. КС-2 / КС-3</a>
 </div>
-<button type="button" onclick="openPrintKP()" style="background:#38bdf8;color:#082f49;border:none;border-radius:8px;padding:8px 14px;font-weight:800;cursor:pointer;margin-top:8px;">🖨️ Сформировать КП для клиента (Печать / PDF)</button>
-<script>
-function openPrintKP(){
-  const nm="{{ query|default:'Поставка оборудования и ТМЦ по спецификации РД' }}";
-  const qt="{{ qty|default:'1 компл.' }}";
-  const sell=parseFloat(document.getElementById('m-sell').value||0);
-  const ship=parseFloat(document.getElementById('m-ship').value||0);
-  const tot=Math.round(sell+ship);
-  const nds=Math.round(tot*20/120);
-  const w=window.open('','_blank');
-  w.document.write('<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Коммерческое предложение</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#000}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #000;padding:8px;text-align:left}</style></head><body>');
-  w.document.write('<h2>КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ НА ПОСТАВКУ ТМЦ</h2>');
-  w.document.write('<p><strong>Объект:</strong> Проект 24.0454 (Тула · М-2 · Москва / МО) &nbsp;|&nbsp; <strong>Условия:</strong> Безнал НДС 20% + УПД + Паспорт качества</p>');
-  w.document.write('<table><tr><th>№</th><th>Наименование позиции</th><th>Объём</th><th>Стоимость ТМЦ</th><th>Доставка на объект</th><th>Итого с НДС 20%</th></tr>');
-  w.document.write('<tr><td>1</td><td>'+nm+'</td><td>'+qt+'</td><td>'+sell+' ₽</td><td>'+ship+' ₽</td><td><strong>'+tot+' ₽</strong></td></tr></table>');
-  w.document.write('<p><strong>В том числе НДС 20%:</strong> '+nds+' ₽</p><button onclick="window.print()" style="padding:8px 16px;font-weight:bold;">🖨️ Печать / Сохранить PDF</button><div style="background:#0f172a;border:1px solid #38bdf8;border-radius:12px;padding:14px 16px;margin:12px 0;">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-    <strong style="color:#38bdf8;font-size:14px;">📡 Ценовой Радар по всем томам (БД цен + Аналог и сравнение)</strong>
-    <a href="/admin/storage_control/materialpricecatalog/" style="background:#1e293b;color:#fbbf24;border:1px solid #fbbf24;border-radius:6px;padding:4px 10px;font-size:11.5px;font-weight:700;text-decoration:none;">⚙️ Редактировать цены и аналоги в БД</a>
+<div class="card" style="border-left:4px solid #10b981;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+  <div>
+    <div style="color:#34d399;font-size:12px;font-weight:800;">ВАГОНЫ 5–6 · НЕПРЕРЫВНЫЙ АНАЛИТИЧЕСКИЙ РАСЧЁТ КП</div>
+    <h2 style="margin:4px 0;font-size:19px;">Спецификация клиента → Цены дилера → Маржа → КП</h2>
+    <div style="color:#94a3b8;font-size:12.5px;">Оценено из БД: <strong style="color:#fff;">{{ radar.priced_cnt }} из {{ radar.total_cnt }} поз.</strong> · Наценка в КП: <input class="noprint" id="kp-margin" type="number" value="15" oninput="recalcKP()" style="width:62px;"> %</div>
   </div>
-  <table style="width:100%;border-collapse:collapse;font-size:12px;color:#e2e8f0;" border="1" bordercolor="#334155" cellpadding="6">
-    <tr style="background:#1e293b;color:#fbbf24;"><th>Позиция по проекту</th><th>Найдено в томах (объём)</th><th>Цена оригинала</th><th>Аналог для замены</th><th>Цена аналога (Выгода)</th></tr>
-    {% for rw in radar.radar_rows %}<tr><td><strong>{{ rw.cat.canonical_name }}</strong><br><span style="color:#94a3b8;font-size:11px;">{{ rw.cat.supplier }}</span></td><td>{{ rw.tomes_cnt }} том. ({{ rw.total_qty }})</td><td>{{ rw.cat.base_price }} ₽</td><td style="color:#38bdf8;">{{ rw.cat.analog_name }}</td><td style="color:#34d399;"><strong>{{ rw.cat.analog_price }} ₽</strong> (экономия ~{{ rw.saving }} ₽)</td></tr>{% endfor %}
+  <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <select onchange="location.href='?doc_id='+this.value" style="background:#020617;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:7px 10px;font-size:12px;">{% for d in radar.all_docs %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}</select>
+    <button onclick="window.print()" style="background:#10b981;color:#052e16;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:800;cursor:pointer;">Печать КП (А4)</button>
+    <a href="/executive-summary/" style="background:#38bdf8;color:#020617;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:800;text-decoration:none;">Вагон 8: ИД →</a>
+  </div>
+</div>
+<div class="card">
+  <table>
+    <thead><tr><th>№</th><th>Позиция из спецификации</th><th>Кол-во</th><th>Закупка дилера (₽)</th><th>Цена в КП (₽)</th><th>Сумма КП (₽)</th></tr></thead>
+    <tbody>{% for c in radar.cards %}<tr class="kp-row" data-qty="{{ c.qty }}"><td>{{ forloop.counter }}</td><td><strong>{{ c.name }}</strong><br><span style="color:#94a3b8;font-size:11px;">{{ c.supplier }} · {{ c.analog_name }}</span></td><td>{{ c.qty }} {{ c.unit }}</td><td><input type="number" class="in-cost" value="{{ c.analog_price|default:c.base_price }}" oninput="recalcKP()"></td><td class="out-sell">0 ₽</td><td class="out-sum" style="font-weight:800;color:#34d399;">0 ₽</td></tr>{% endfor %}</tbody>
   </table>
-</div>
-<div style="background:#0f172a;border:1px solid #10b981;border-radius:14px;padding:16px;margin:14px 0;">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-    <div>
-      <strong style="color:#34d399;font-size:15px;">🛒 Plug-and-Play Витрина по спецификации клиента (Фото + Цена + Партнёрская выгода)</strong>
-      <div style="color:#cbd5e1;font-size:12.5px;margin-top:3px;">Рынок: <strong>{{ radar.tot_base }} ₽</strong> · Партнёрская цена: <strong style="color:#38bdf8;">{{ radar.tot_partner }} ₽</strong> · <span style="background:#064e3b;color:#34d399;padding:2px 8px;border-radius:12px;font-weight:800;">Ваша выгода: {{ radar.tot_saving }} ₽</span></div>
-    </div>
-    <select onchange="location.href='?doc_id='+this.value" style="background:#020617;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-size:12px;">{% for d in radar.all_docs %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}</select>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;">
-    {% for c in radar.cards %}
-    <div style="background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;">
-      <div>
-        <div style="height:68px;background:#1e293b;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;overflow:hidden;">
-          {% if c.image_url %}<img src="{{ c.image_url }}" style="max-height:100%;max-width:100%;object-fit:contain;">{% else %}<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg>{% endif %}
-        </div>
-        <div style="font-size:12.5px;font-weight:700;color:#f8fafc;margin-bottom:4px;">{{ c.name }}</div>
-        <div style="font-size:11.5px;color:#94a3b8;">Объём: <strong style="color:#fff;">{{ c.qty }} {{ c.unit }}</strong> · {{ c.supplier }}</div>
-      </div>
-      <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;font-size:12px;">
-        <div>Цена: <span style="text-decoration:line-through;color:#94a3b8;">{{ c.base_price }} ₽</span> → <strong style="color:#34d399;font-size:14px;">{{ c.analog_price }} ₽</strong></div>
-        <div style="color:#38bdf8;font-size:11px;">Аналог: {{ c.analog_name }} (выгода ~{{ c.saving }} ₽)</div>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-</div>
-</body></html>');
-  w.document.close();
+  <div style="margin-top:12px;text-align:right;font-size:14px;">Закупка: <strong id="tot-buy">0 ₽</strong> · Ваша маржа: <strong id="tot-prof" style="color:#34d399;">0 ₽</strong> · Итого КП (с НДС 20%): <strong id="tot-kp" style="color:#fbbf24;font-size:16px;">0 ₽</strong></div>
+</div></div>
+<script>
+function recalcKP(){
+  const m=1+(parseFloat(document.getElementById('kp-margin').value)||0)/100;
+  let buy=0,sellTot=0;
+  document.querySelectorAll('.kp-row').forEach(tr=>{
+    const q=parseFloat((tr.dataset.qty||'1').replace(',','.'))||1;
+    const c=parseFloat(tr.querySelector('.in-cost').value)||0;
+    const s=Math.round(c*m);const sm=Math.round(s*q);
+    buy+=c*q;sellTot+=sm;
+    tr.querySelector('.out-sell').textContent=s.toLocaleString('ru-RU')+' ₽';
+    tr.querySelector('.out-sum').textContent=sm.toLocaleString('ru-RU')+' ₽';
+  });
+  document.getElementById('tot-buy').textContent=Math.round(buy).toLocaleString('ru-RU')+' ₽';
+  document.getElementById('tot-prof').textContent=Math.round(sellTot-buy).toLocaleString('ru-RU')+' ₽';
+  document.getElementById('tot-kp').textContent=Math.round(sellTot*1.2).toLocaleString('ru-RU')+' ₽';
 }
-</script>
-
-<div id="m-verdict" style="padding:8px 12px;border-radius:8px;font-weight:700;font-size:13.5px"></div></div></div>
-<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px"><strong style="color:#38bdf8;font-size:15px">📊 Матрица Классов Товаров ({{ matrix|length }})</strong><form method="get" style="display:flex;gap:6px"><input type="text" name="q" value="{{ query }}" placeholder="Поиск по матрице..."><button class="btn" type="submit">Найти</button></form></div><div class="grid">{% for row in matrix %}<div style="background:#0b1120;border:1px solid #334155;border-left:3px solid #10b981;border-radius:8px;padding:10px"><div style="display:flex;justify-content:space-between"><strong style="color:#34d399">{{ row.commodity_class }}</strong><span class="badge">{{ row.discount }}</span></div><div style="color:#e2e8f0;font-size:12.5px;margin:5px 0"><strong>Партнёры:</strong> {{ row.partners }}</div><div style="color:#94a3b8;font-size:11.5px">🚚 {{ row.logistics }} · 💳 {{ row.payment }}</div></div>{% endfor %}</div></div>
-<div class="card" style="border-left:4px solid #38bdf8"><strong style="color:#38bdf8;font-size:15px">🌱 Вырастить базу: добавить класс товаров и поставщика</strong><form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">{% csrf_token %}<input type="text" name="commodity_class" placeholder="Класс товара" required><input type="text" name="partners" placeholder="Заводы / Дилеры" required><input type="text" name="discount" value="12% B2B"><input type="text" name="logistics" value="Борт / Самовывоз"><button class="btn" type="submit">+ Добавить</button></form></div><div class="card" style="border-left:4px solid #f59e0b;">
-  <strong style="color:#fbbf24;font-size:15px;">📥 Импорт прайс-листа дилера (.CSV) с авто-привязкой по canon_key</strong>
-  {% if imported_cnt %}<div style="color:#34d399;font-weight:700;margin-top:6px;">✅ Загружено и привязано позиций из прайса дилера: {{ imported_cnt }}</div>{% endif %}
-  <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
-    {% csrf_token %}
-    <input type="file" name="dealer_csv" accept=".csv,.txt" required>
-    <button class="btn" type="submit" style="background:#f59e0b;color:#451a03;">📂 Загрузить прайс дилера</button>
-    <span style="color:#94a3b8;font-size:12px;">(Формат: Наименование ; Цена ₽ — автоматически применяются 4 множителя Реле)</span>
-  </form>
-</div>
-</div>
-<script>function calcDeal(){const s=parseFloat(document.getElementById('m-sell').value||0),b=parseFloat(document.getElementById('m-buy').value||0),d=parseFloat(document.getElementById('m-ship').value||0),box=document.getElementById('m-verdict');if(!s||!b){box.style.background='#1e293b';box.style.color='#94a3b8';box.textContent='⏳ Цена не подтверждена рынком — загрузите прайс дилера или введите подтверждённое КП';return;}const net=Math.round(s-(b+d));if(net>0){box.style.background='#052e16';box.style.color='#34d399';box.textContent='✅ Подтверждённая выгода (с учётом логистики): +' + net + ' ₽';}else{box.style.background='#450a0a';box.style.color='#fca5a5';box.textContent='⚠️ Логистика перекрывает разницу (' + net + ' ₽) — нужен самовывоз или сборный рейс!';}}calcDeal();</script></body></html>
+document.addEventListener('DOMContentLoaded',recalcKP);
+</script></body></html>
