@@ -1,12 +1,15 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Вагон 1 / 9 · Вход РД (Приём PDF и Фото)</title>
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Вагон 1 / 9 · Приёмный Терминал РД</title>
 <style>
 *{box-sizing:border-box}body{background:#020617;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;margin:0;padding:18px}
-.wrap{max-width:1180px;margin:0 auto}.rail{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:8px 12px;margin-bottom:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wrap{max-width:1220px;margin:0 auto}.rail{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:8px 12px;margin-bottom:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .pill{padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;text-decoration:none;background:#1e293b;color:#cbd5e1;border:1px solid #334155}
 .pill.active{background:#38bdf8;color:#020617;border-color:#38bdf8;font-weight:800}
-.card{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:18px;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
-.drop{border:2px dashed #38bdf8;border-radius:12px;padding:22px;text-align:center;background:#082f49}
+.card{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:16px;margin-bottom:14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
+.step{background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:12px;cursor:pointer}.step.on,.step:hover{border-color:#38bdf8;background:#082f49}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:14px}
+.drop{border:2px dashed #38bdf8;border-radius:12px;padding:20px;text-align:center;background:#082f49;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:800;cursor:pointer;text-decoration:none}
 </style></head><body><div class="wrap">
 <div class="rail">
   <a href="/bronetrain/" class="pill" style="background:#10b981;color:#052e16;border-color:#10b981;">Состав 9 Вагонов</a>
@@ -15,69 +18,55 @@
   <a href="/dashboard/" class="pill">3. Ведомость</a>
   <a href="/foreman-lab/" class="pill">4. Узлы осML</a>
   <a href="/partner-league/" class="pill">5–6. Дилеры и КП</a>
-  <a href="/foreman-lab/" class="pill">7. Склад УПД</a>
   <a href="/executive-summary/" class="pill">8. ИД и ОЖР</a>
   <a href="/ks2-ks3/" class="pill">9. КС-2 / КС-3</a>
 </div>
 <div class="card" style="border-left:4px solid #38bdf8;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
   <div>
-    <div style="color:#38bdf8;font-size:12px;font-weight:800;">ВАГОН 1 / 9 · ПРИЁМ ПРОЕКТА (РД И ФОТО)</div>
-    <h1 style="margin:4px 0;font-size:21px;">Загрузка чертежей PDF по объекту <span style="color:#fbbf24;">{{ project_code }}</span></h1>
-    <div style="color:#94a3b8;font-size:13px;">Ничего лишнего: только выбор объекта, загрузка томов РД и передача в Вагон 2 (Ориентир).</div>
+    <div style="color:#38bdf8;font-size:11.5px;font-weight:800;">ВАГОН 1 / 9 · ПРИЁМНЫЙ ТЕРМИНАЛ РД · REQ {{ request_id|slice:":8" }}</div>
+    <h1 style="margin:4px 0;font-size:20px;">Объект: <span style="color:#fbbf24;">{{ project_code }}</span> {% if client_name %}· Клиент: <span style="color:#34d399;">{{ client_name }}</span>{% endif %}</h1>
   </div>
-  <a href="/site-compass/" style="background:#22d3ee;color:#083344;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:800;text-decoration:none;">Вагон 2: Ориентир объекта →</a>
-</div>
-<div style="background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:12px;">
-  <span style="color:#fbbf24;font-weight:800;">{% if client_name %}Клиент: {{ client_name }} · {% endif %}Ваш маршрут:</span>
-  <span style="color:#38bdf8;"><strong>Шаг 1:</strong> Загрузите PDF</span> →
-  <a href="/site-compass/" style="color:#cbd5e1;text-decoration:none;"><strong>Шаг 2:</strong> Ориентир и Ведомость</a> →
-  <a href="/partner-league/" style="color:#34d399;text-decoration:none;"><strong>Шаг 3:</strong> Цены, Аналоги и КП</a> →
-  <a href="/executive-summary/" style="color:#f59e0b;text-decoration:none;"><strong>Шаг 4:</strong> ИД, ОЖР и КС-2</a>
-</div>
-{% if docs %}<div class="card" style="border-left:4px solid #f59e0b;background:linear-gradient(135deg,#0f172a,#1e1b4b);">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-    <div>
-      <div style="color:#fbbf24;font-size:12px;font-weight:800;">💰 ЧТО ВНУТРИ РАЗДЕЛА И ВАШ ПОТЕНЦИАЛЬНЫЙ ДОХОД</div>
-      <div style="font-size:14px;color:#f8fafc;margin:4px 0;">Спецификация по рынку: <strong>{{ fin.tot_base }} ₽</strong> · Закупка у дилера: <strong style="color:#38bdf8;">{{ fin.tot_partner }} ₽</strong> · <span style="background:#064e3b;color:#34d399;padding:2px 8px;border-radius:10px;font-weight:800;">Ваш доход с поставки: ~{{ fin.tot_saving }} ₽</span></div>
-      <div style="font-size:12px;color:#94a3b8;">Плюс готовый комплект документов для заказчика и Технадзора в 1 клик:</div>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <a href="/partner-league/?doc_id={{ active_did }}" style="background:#10b981;color:#052e16;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:800;text-decoration:none;">1. Цены и КП →</a>
-      <a href="/executive-summary/?doc_id={{ active_did }}" style="background:#38bdf8;color:#020617;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:800;text-decoration:none;">2. ИД, ОЖР и ЖВК →</a>
-      <a href="/ks2-ks3/?doc_id={{ active_did }}" style="background:#f59e0b;color:#020617;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:800;text-decoration:none;">3. Акты КС-2 / КС-3 →</a>
-    </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="/wagon/1/?new_client=1" class="btn" style="background:#f59e0b;color:#020617;">Новый клиент</a>
+    <a href="/wagon/1/?show_all=1" class="btn" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;">Весь архив томов</a>
   </div>
-</div>{% endif %}
-{% if audit_alerts %}<div class="card" style="border-left:4px solid #ef4444;background:#1f1218;"><strong style="color:#f87171;font-size:13px;">🛡️ КРОСС-АУДИТ НА ВХОДЕ ТОМА:</strong>{% for al in audit_alerts %}<div style="color:#fecaca;font-size:12.5px;margin-top:4px;">{{ al }}</div>{% endfor %}</div>{% endif %}
-<div class="grid">
+</div>
+<div class="steps">
+  <div class="step on" onclick="showPane('p-in',this)"><strong style="color:#38bdf8;">Шаг 1. Шлюз приёма PDF</strong><div style="font-size:12px;color:#94a3b8;">Загрузка чертежей РД</div></div>
+  <div class="step" onclick="showPane('p-aud',this)"><strong style="color:#fbbf24;">Шаг 2. Кросс-Аудит ({{ audit_alerts|length }})</strong><div style="font-size:12px;color:#94a3b8;">Проверка титула и листов</div></div>
+  <div class="step" onclick="showPane('p-ltr',this)"><strong style="color:#34d399;">Шаг 3. Позиции ({{ ranked_items|length }})</strong><div style="font-size:12px;color:#94a3b8;">LTR-ранжирование позиций</div></div>
+  <div class="step" onclick="showPane('p-out',this)"><strong style="color:#c084fc;">Шаг 4. Выходы 2–9</strong><div style="font-size:12px;color:#94a3b8;">Ориентир, КП, ИД, КС-2</div></div>
+</div>{% if audit_alerts %}<div id="p-aud" class="card" style="border-left:4px solid #ef4444;background:#1f1218;"><strong style="color:#f87171;">КРОСС-АУДИТ ТОМА:</strong>{% for al in audit_alerts %}<div style="color:#fecaca;font-size:13px;margin-top:4px;">{{ al }}</div>{% endfor %}</div>{% endif %}
+<div id="p-in" class="grid">
   <div class="card">
-    <h3 style="margin:0 0 10px 0;color:#38bdf8;font-size:16px;">1. Загрузить PDF-том РД (АР, КЖ, ПВ, ОВ, СКС, ИТП)</h3>
-    <form action="/" method="post" enctype="multipart/form-data" class="drop">
+    <h3 style="margin:0 0 10px 0;color:#38bdf8;font-size:16px;">Приём PDF-тома РД</h3>
+    <form action="/" method="post" enctype="multipart/form-data" class="drop" onclick="document.getElementById('f-inp').click()">
       {% csrf_token %}<input type="hidden" name="next" value="/wagon/1/">
-      <div style="font-size:13px;color:#e0f2fe;margin-bottom:10px;">Выберите PDF-файл чертежа или спецификации для авто-разбора:</div>
-      <input type="file" name="pdf_file" accept=".pdf" required style="margin-bottom:12px;color:#fff;"><br>
-      <button type="submit" style="background:#10b981;color:#052e16;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:800;cursor:pointer;">Загрузить и разобрать том РД</button>
+      <input id="f-inp" type="file" name="pdf_file" accept=".pdf" required onchange="document.getElementById('f-lbl').textContent=this.files.name" style="display:none;">
+      <div id="f-lbl" style="font-size:13.5px;font-weight:700;color:#e0f2fe;margin-bottom:10px;">Нажмите, чтобы выбрать PDF-чертёж</div>
+      <button type="submit" onclick="event.stopPropagation()" class="btn" style="background:#10b981;color:#052e16;">Запустить разбор и аудит</button>
     </form>
-    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-      <a href="/foreman-lab/" style="background:#1e293b;color:#fbbf24;border:1px solid #fbbf24;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none;">Загрузить фото со стройки / УПД →</a>
-      <form method="get" style="display:flex;gap:6px;"><input name="project" value="{{ project_code }}" placeholder="Шифр объекта" style="background:#020617;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 9px;font-size:12px;width:120px;"><button type="submit" style="background:#38bdf8;color:#020617;border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">Сменить объект</button></form>
-    </div>
   </div>
   <div class="card">
-    <h3 style="margin:0 0 10px 0;color:#34d399;font-size:16px;">2. Принятые тома объекта {{ project_code }} ({{ docs|length }})</h3>
-    <div style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
-      {% for d in docs %}
-      <div style="background:#0b1120;border:1px solid #1e293b;border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
-        <span><strong>{{ d.title }}</strong> <span style="color:#94a3b8;">({{ d.items_count }} поз.)</span></span>
-        <a href="/executive-summary/?doc_id={{ d.id }}" style="color:#38bdf8;font-weight:700;text-decoration:none;">ИД тома →</a>
-      </div>
-      {% empty %}<div style="color:#94a3b8;font-size:13px;">По шифру {{ project_code }} тома ещё не загружены — загрузите первый PDF слева.</div>{% endfor %}
-    </div>
+    <h3 style="margin:0 0 10px 0;color:#34d399;font-size:16px;">Активный том ({{ docs|length }})</h3>
+    {% for d in docs %}<div style="background:#0b1120;border:1px solid #1e293b;border-radius:8px;padding:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><span><strong>{{ d.title }}</strong> ({{ d.items_count }} поз.)</span><a href="/partner-league/?doc_id={{ d.id }}" class="btn" style="background:#38bdf8;color:#020617;padding:5px 10px;">В КП →</a></div>{% empty %}<div style="color:#94a3b8;font-size:13px;">Загрузите PDF слева.</div>{% endfor %}
   </div>
-</div>{% if items_preview %}<div class="card" style="border-left:4px solid #10b981;"><h3 style="margin:0 0 8px 0;color:#34d399;font-size:15px;">Распознанные позиции загруженного тома ({{ items_preview|length }} поз.)</h3>
-    <div style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;">{% for r in ranked_items %}{% with it=r.obj %}<div style="background:#0b1120;padding:7px 10px;border-radius:7px;border:1px solid #1e293b;display:flex;justify-content:space-between;"><span><span style="background:#1e293b;color:#38bdf8;padding:1px 6px;border-radius:4px;font-size:11px;margin-right:6px;">#{{ r.position }} · score {{ r.score }}</span><a href="/partner-league/?doc_id={{ it.document.id }}" onclick="sendW1Click({{ it.id }},{{ r.position }})" style="color:#f8fafc;font-weight:700;text-decoration:none;">{{ it.material_name }}</a> <span style="color:#94a3b8;">({{ it.document.title }})</span></span><strong style="color:#38bdf8;">{{ it.required_qty }} {{ it.unit }}</strong></div>{% endwith %}{% endfor %}</div></div>{% endif %}</div><script>
-function sendW1Click(itemId,pos){
-  navigator.sendBeacon('/api/wagon1/click/',JSON.stringify({request_id:'{{ request_id }}',item_id:itemId,position:pos}));
-}
-</script>
-</body></html>
+</div>
+{% if ranked_items %}<div id="p-ltr" class="card" style="border-left:4px solid #10b981;">
+  <h3 style="margin:0 0 8px 0;color:#34d399;font-size:15.5px;">Позиции тома (умный приоритет LTR)</h3>
+  <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;">{% for r in ranked_items %}{% with it=r.obj %}<div style="background:#0b1120;padding:8px 10px;border-radius:8px;border:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;"><span><span style="background:#1e293b;color:#38bdf8;padding:2px 6px;border-radius:4px;font-size:11px;margin-right:6px;">#{{ r.position }} · {{ r.score }}</span><a href="/partner-league/?doc_id={{ it.document.id }}" onclick="sendW1Click({{ it.id }},{{ r.position }})" style="color:#f8fafc;font-weight:700;text-decoration:none;">{{ it.material_name }}</a></span><strong style="color:#34d399;">{{ it.required_qty }} {{ it.unit }}</strong></div>{% endwith %}{% endfor %}</div>
+</div>{% endif %}
+<div id="p-out" class="card" style="border-left:4px solid #c084fc;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
+  <strong style="color:#e9d5ff;font-size:14px;">Выходы из Вагона 1 в Вагоны 2–9:</strong>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="/site-compass/" class="btn" style="background:#22d3ee;color:#083344;">Вагон 2: Ориентир →</a>
+    <a href="/dashboard/{% if active_did %}?doc_id={{ active_did }}{% endif %}" class="btn" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;">Вагон 3: Ведомость →</a>
+    <a href="/partner-league/{% if active_did %}?doc_id={{ active_did }}{% endif %}" class="btn" style="background:#10b981;color:#052e16;">Вагоны 5–6: Цены и КП →</a>
+    <a href="/executive-summary/{% if active_did %}?doc_id={{ active_did }}{% endif %}" class="btn" style="background:#38bdf8;color:#020617;">Вагон 8: ИД и ОЖР →</a>
+    <a href="/ks2-ks3/{% if active_did %}?doc_id={{ active_did }}{% endif %}" class="btn" style="background:#f59e0b;color:#020617;">Вагон 9: КС-2 / КС-3 →</a>
+  </div>
+</div></div>
+<script>
+function showPane(id,el){document.querySelectorAll('.step').forEach(s=>s.classList.remove('on'));el.classList.add('on');const t=document.getElementById(id);if(t)t.scrollIntoView({behavior:'smooth',block:'center'});}
+function sendW1Click(itemId,pos){navigator.sendBeacon('/api/wagon1/click/',JSON.stringify({request_id:'{{ request_id }}',item_id:itemId,position:pos}));}
+</script></body></html>
