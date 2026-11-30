@@ -78,4 +78,4 @@ def filter_current_project_docs(request, doc_model):
     qs = doc_model.objects.all().order_by("title")
     p = (request.GET.get("project") or request.session.get("active_project") or "24.0454").strip()
     scoped = qs.filter(title__icontains=p)
-    return p, (scoped if scoped.exists() else qs)
+    return p, (scoped if (request.GET.get("project") or scoped.exists()) else qs)

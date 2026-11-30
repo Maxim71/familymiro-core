@@ -1738,4 +1738,5 @@ def wagon1_view(request):
         if d.title in seen: continue
         seen.add(d.title)
         docs_list.append(d)
-    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "docs": docs_list})
+    client_name = (request.GET.get("client") or "").strip()
+    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list})

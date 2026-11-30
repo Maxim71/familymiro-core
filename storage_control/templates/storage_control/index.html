@@ -1039,7 +1039,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">Укажите шифр проекта и название клиента — система переключит все вагоны (Ориентир, КП, ИД и КС-2) на новый объект:</div>
     <input id="nc-client-name" type="text" placeholder="Заказчик (напр. ООО СтройМонтаж Тула)" style="width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;">
     <input id="nc-proj-code" type="text" placeholder="Шифр объекта (напр. 25.0110)" style="width:100%;padding:8px;margin-bottom:12px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;">
-    <button type="button" onclick="const p=document.getElementById('nc-proj-code').value.trim()||'25.0110';location.href='/?project='+encodeURIComponent(p)+'&new_client=1';" style="width:100%;background:#10b981;color:#052e16;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">✅ Создать и перейти к загрузке PDF нового клиента</button>
+    <button type="button" onclick="const p=document.getElementById('nc-proj-code').value.trim()||'25.0110';const c=document.getElementById('nc-client-name').value.trim();location.href='/wagon/1/?project='+encodeURIComponent(p)+'&client='+encodeURIComponent(c)+'&new_client=1';" style="width:100%;background:#10b981;color:#052e16;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:800;cursor:pointer;">✅ Создать и перейти к загрузке PDF нового клиента</button>
   </div>
 </div>
 </body>
