@@ -31,7 +31,7 @@
   <div class="card">
     <h3 style="margin:0 0 10px 0;color:#38bdf8;font-size:16px;">1. Загрузить PDF-том РД (АР, КЖ, ПВ, ОВ, СКС, ИТП)</h3>
     <form action="/" method="post" enctype="multipart/form-data" class="drop">
-      {% csrf_token %}
+      {% csrf_token %}<input type="hidden" name="next" value="/wagon/1/">
       <div style="font-size:13px;color:#e0f2fe;margin-bottom:10px;">Выберите PDF-файл чертежа или спецификации для авто-разбора:</div>
       <input type="file" name="pdf_file" accept=".pdf" required style="margin-bottom:12px;color:#fff;"><br>
       <button type="submit" style="background:#10b981;color:#052e16;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:800;cursor:pointer;">Загрузить и разобрать том РД</button>
