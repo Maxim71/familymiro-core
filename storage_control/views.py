@@ -1737,10 +1737,13 @@ def wagon1_view(request):
         if request.GET.get("project"): request.session["active_project"] = request.GET.get("project").strip()
     proj_code = (request.GET.get("project") or request.session.get("active_project") or "24.0454").strip()
     cids = request.session.get("client_doc_ids")
-    if isinstance(cids, list):
+    if request.GET.get("show_all") == "1":
+        _, scoped = filter_current_project_docs(request, DocM)
+    elif isinstance(cids, list):
         scoped = DocM.objects.filter(id__in=cids)
     else:
-        _, scoped = filter_current_project_docs(request, DocM)
+        last_d = DocM.objects.order_by("-id").first()
+        scoped = DocM.objects.filter(id=last_d.id) if last_d else DocM.objects.none()
     docs_list, seen = [], set()
     for d in scoped.annotate(items_count=Count("purchase_requests")).order_by("-id"):
         if d.title in seen: continue
@@ -1748,4 +1751,7 @@ def wagon1_view(request):
         docs_list.append(d)
     items_preview = list(PurchaseRequest.objects.select_related("document").filter(document__in=docs_list).order_by("id")[:30])
     client_name = (request.GET.get("client") or "").strip()
-    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview})
+    from storage_control.services.price_radar import sync_all_tomes_prices
+    active_did = docs_list.id if docs_list else None
+    fin = sync_all_tomes_prices(doc_id=active_did) if active_did else {"tot_base": 0, "tot_partner": 0, "tot_saving": 0}
+    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview, "fin": fin, "active_did": active_did})
