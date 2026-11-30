@@ -72,3 +72,10 @@ def get_wagon8_full_package(project_code: str, compass: dict, doc_id=None) -> di
         ojr_rows.append({"num": idx, "work": f"Монтаж / устройство: {it.material_name}", "qty": f"{it.required_qty} {it.unit}", "loc": loc, "tome": tome_name})
         jvk_rows.append({"num": idx, "mat": it.material_name, "qty": f"{it.required_qty} {it.unit}", "tome": tome_name, "doc_cert": "Паспорт качества / Сертификат СОТС + УПД", "verdict": "Годен к применению (СП 48.13330)"})
     return {"reg_rows": reg_rows, "ojr_rows": ojr_rows, "jvk_rows": jvk_rows, "avail_docs": avail_docs}
+
+
+def filter_current_project_docs(request, doc_model):
+    qs = doc_model.objects.all().order_by("title")
+    p = (request.GET.get("project") or request.session.get("active_project") or "24.0454").strip()
+    scoped = qs.filter(title__icontains=p)
+    return p, (scoped if scoped.exists() else qs)
