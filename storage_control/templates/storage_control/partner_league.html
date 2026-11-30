@@ -36,6 +36,32 @@ function openPrintKP(){
     {% for rw in radar.radar_rows %}<tr><td><strong>{{ rw.cat.canonical_name }}</strong><br><span style="color:#94a3b8;font-size:11px;">{{ rw.cat.supplier }}</span></td><td>{{ rw.tomes_cnt }} том. ({{ rw.total_qty }})</td><td>{{ rw.cat.base_price }} ₽</td><td style="color:#38bdf8;">{{ rw.cat.analog_name }}</td><td style="color:#34d399;"><strong>{{ rw.cat.analog_price }} ₽</strong> (экономия ~{{ rw.saving }} ₽)</td></tr>{% endfor %}
   </table>
 </div>
+<div style="background:#0f172a;border:1px solid #10b981;border-radius:14px;padding:16px;margin:14px 0;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+    <div>
+      <strong style="color:#34d399;font-size:15px;">🛒 Plug-and-Play Витрина по спецификации клиента (Фото + Цена + Партнёрская выгода)</strong>
+      <div style="color:#cbd5e1;font-size:12.5px;margin-top:3px;">Рынок: <strong>{{ radar.tot_base }} ₽</strong> · Партнёрская цена: <strong style="color:#38bdf8;">{{ radar.tot_partner }} ₽</strong> · <span style="background:#064e3b;color:#34d399;padding:2px 8px;border-radius:12px;font-weight:800;">Ваша выгода: {{ radar.tot_saving }} ₽</span></div>
+    </div>
+    <select onchange="location.href='?doc_id='+this.value" style="background:#020617;color:#fff;border:1px solid #38bdf8;border-radius:6px;padding:6px 10px;font-size:12px;">{% for d in radar.all_docs %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}</select>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;">
+    {% for c in radar.cards %}
+    <div style="background:#0b1120;border:1px solid #1e293b;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div style="height:68px;background:#1e293b;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;overflow:hidden;">
+          {% if c.image_url %}<img src="{{ c.image_url }}" style="max-height:100%;max-width:100%;object-fit:contain;">{% else %}<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg>{% endif %}
+        </div>
+        <div style="font-size:12.5px;font-weight:700;color:#f8fafc;margin-bottom:4px;">{{ c.name }}</div>
+        <div style="font-size:11.5px;color:#94a3b8;">Объём: <strong style="color:#fff;">{{ c.qty }} {{ c.unit }}</strong> · {{ c.supplier }}</div>
+      </div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;font-size:12px;">
+        <div>Цена: <span style="text-decoration:line-through;color:#94a3b8;">{{ c.base_price }} ₽</span> → <strong style="color:#34d399;font-size:14px;">{{ c.analog_price }} ₽</strong></div>
+        <div style="color:#38bdf8;font-size:11px;">Аналог: {{ c.analog_name }} (выгода ~{{ c.saving }} ₽)</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
 </body></html>');
   w.document.close();
 }

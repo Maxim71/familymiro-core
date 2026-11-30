@@ -332,6 +332,7 @@ class BrigadeSafetyPass(models.Model):
 
     # Фотоотчёт с площадки (СИЗ, ограждения, привязи)
     photo_report = models.ImageField("Фотоотчёт ТБ (СИЗ / Ограждения)", upload_to="safety_photos/%Y/%m/", blank=True, null=True)
+    image_url = models.CharField(max_length=500, blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     axes_from_to = models.CharField("Оси / Границы участка (Откуда → Куда)", max_length=120, blank=True)

@@ -1571,7 +1571,8 @@ def partner_league_view(request):
             matrix = [{"commodity_class": f"Профильный подбор по запросу: {q[:45]}", "partners": "Аккредитованные дистрибьюторы и заводы Москвы/МО", "discount": "По прайсу B2B", "logistics": "Доставка / Самовывоз", "payment": "Безнал НДС 20% + УПД"}] + matrix
     matched_price = relay_info["prices"].get(canon_key(q), {}) if q else {}
     from storage_control.services.price_radar import sync_all_tomes_prices
-    radar = sync_all_tomes_prices(query=request.GET.get("q", ""))
+    sel_doc_pl = request.GET.get("doc_id") or ""
+    radar = sync_all_tomes_prices(query=request.GET.get("q", ""), doc_id=sel_doc_pl)
     return render(request, "storage_control/partner_league.html", {"radar": radar, "matrix": matrix, "query": q, "qty": qty, "relay": relay_info, "matched_price": matched_price, "imported_cnt": imported_cnt})
 
 
