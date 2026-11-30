@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Вагон 1 / 9 · Вход РД (Приём PDF и Фото)</title>
+<style>
+*{box-sizing:border-box}body{background:#020617;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;margin:0;padding:18px}
+.wrap{max-width:1180px;margin:0 auto}.rail{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:8px 12px;margin-bottom:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;text-decoration:none;background:#1e293b;color:#cbd5e1;border:1px solid #334155}
+.pill.active{background:#38bdf8;color:#020617;border-color:#38bdf8;font-weight:800}
+.card{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.drop{border:2px dashed #38bdf8;border-radius:12px;padding:22px;text-align:center;background:#082f49}
+</style></head><body><div class="wrap">
+<div class="rail">
+  <a href="/bronetrain/" class="pill" style="background:#10b981;color:#052e16;border-color:#10b981;">Состав 9 Вагонов</a>
+  <a href="/wagon/1/" class="pill active">1. Вход РД</a>
+  <a href="/site-compass/" class="pill">2. Ориентир</a>
+  <a href="/dashboard/" class="pill">3. Ведомость</a>
+  <a href="/foreman-lab/" class="pill">4. Узлы осML</a>
+  <a href="/partner-league/" class="pill">5–6. Дилеры и КП</a>
+  <a href="/foreman-lab/" class="pill">7. Склад УПД</a>
+  <a href="/executive-summary/" class="pill">8. ИД и ОЖР</a>
+  <a href="/ks2-ks3/" class="pill">9. КС-2 / КС-3</a>
+</div>
+<div class="card" style="border-left:4px solid #38bdf8;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+  <div>
+    <div style="color:#38bdf8;font-size:12px;font-weight:800;">ВАГОН 1 / 9 · ПРИЁМ ПРОЕКТА (РД И ФОТО)</div>
+    <h1 style="margin:4px 0;font-size:21px;">Загрузка чертежей PDF по объекту <span style="color:#fbbf24;">{{ project_code }}</span></h1>
+    <div style="color:#94a3b8;font-size:13px;">Ничего лишнего: только выбор объекта, загрузка томов РД и передача в Вагон 2 (Ориентир).</div>
+  </div>
+  <a href="/site-compass/" style="background:#22d3ee;color:#083344;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:800;text-decoration:none;">Вагон 2: Ориентир объекта →</a>
+</div>
+<div class="grid">
+  <div class="card">
+    <h3 style="margin:0 0 10px 0;color:#38bdf8;font-size:16px;">1. Загрузить PDF-том РД (АР, КЖ, ПВ, ОВ, СКС, ИТП)</h3>
+    <form action="/" method="post" enctype="multipart/form-data" class="drop">
+      {% csrf_token %}
+      <div style="font-size:13px;color:#e0f2fe;margin-bottom:10px;">Выберите PDF-файл чертежа или спецификации для авто-разбора:</div>
+      <input type="file" name="pdf_file" accept=".pdf" required style="margin-bottom:12px;color:#fff;"><br>
+      <button type="submit" style="background:#10b981;color:#052e16;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:800;cursor:pointer;">Загрузить и разобрать том РД</button>
+    </form>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="/foreman-lab/" style="background:#1e293b;color:#fbbf24;border:1px solid #fbbf24;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;text-decoration:none;">Загрузить фото со стройки / УПД →</a>
+      <form method="get" style="display:flex;gap:6px;"><input name="project" value="{{ project_code }}" placeholder="Шифр объекта" style="background:#020617;color:#fff;border:1px solid #475569;border-radius:6px;padding:6px 9px;font-size:12px;width:120px;"><button type="submit" style="background:#38bdf8;color:#020617;border:none;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">Сменить объект</button></form>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 10px 0;color:#34d399;font-size:16px;">2. Принятые тома объекта {{ project_code }} ({{ docs|length }})</h3>
+    <div style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+      {% for d in docs %}
+      <div style="background:#0b1120;border:1px solid #1e293b;border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
+        <span><strong>{{ d.title }}</strong> <span style="color:#94a3b8;">({{ d.items_count }} поз.)</span></span>
+        <a href="/executive-summary/?doc_id={{ d.id }}" style="color:#38bdf8;font-weight:700;text-decoration:none;">ИД тома →</a>
+      </div>
+      {% empty %}<div style="color:#94a3b8;font-size:13px;">По шифру {{ project_code }} тома ещё не загружены — загрузите первый PDF слева.</div>{% endfor %}
+    </div>
+  </div>
+</div></div></body></html>

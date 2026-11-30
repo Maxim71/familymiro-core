@@ -1678,7 +1678,7 @@ def bronetrain_view(request):
     from storage_control.models import PurchaseRequest
     DocModel = PurchaseRequest._meta.get_field("document").related_model
     wagons = [
-        {"num": 1, "tag": "ВХОД РД", "color": "#38bdf8", "bg": "#082f49", "title": "Приём проекта (PDF + Фото)", "client": "Загрузка томов АР0, АР1.1, КЖ8, ПВ, ОВ, СКС.", "money": "Экспресс-разбор тяжёлых PDF за 24 часа.", "url": "/", "cta": "Загрузить PDF"},
+        {"num": 1, "tag": "ВХОД РД", "color": "#38bdf8", "bg": "#082f49", "title": "Приём проекта (PDF + Фото)", "client": "Загрузка томов АР0, АР1.1, КЖ8, ПВ, ОВ, СКС.", "money": "Экспресс-разбор тяжёлых PDF за 24 часа.", "url": "/wagon/1/", "cta": "Открыть Вагон 1"},
         {"num": 2, "tag": "ЧЕРЕПАХА", "color": "#22d3ee", "bg": "#083344", "title": "Авто-Ориентир объекта", "client": "Подвал АР0 → 1–5 эт. АР1.1 → Лестницы КЖ8.", "money": "Наглядное демо на переговорах.", "url": "/site-compass/", "cta": "Открыть Ориентир"},
         {"num": 3, "tag": "ВЕДОМОСТЬ", "color": "#818cf8", "bg": "#1e1b4b", "title": "Сводная спецификация", "client": "Чистый подсчёт объёмов и дефицита.", "money": "Экономия 3–5 дней работы ПТО.", "url": "/dashboard/", "cta": "Открыть ведомость"},
         {"num": 4, "tag": "осML", "color": "#c084fc", "bg": "#3b0764", "title": "Аналоги и узлы осML", "client": "Стойка 19-дюйм. СКС, VRF+Energoflex, РКДМ.", "money": "Рост чека за счёт сопутствующих ТМЦ.", "url": "/foreman-lab/", "cta": "База узлов осML"},
@@ -1724,3 +1724,18 @@ def executive_summary_view(request):
         "project_code": project_code,
         "rows": rows,
     })
+
+
+def wagon1_view(request):
+    from django.db.models import Count
+    from django.shortcuts import render
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.tech_supervision_registry import filter_current_project_docs
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    proj_code, scoped = filter_current_project_docs(request, DocM)
+    docs_list, seen = [], set()
+    for d in scoped.annotate(items_count=Count("purchase_requests")).order_by("-id"):
+        if d.title in seen: continue
+        seen.add(d.title)
+        docs_list.append(d)
+    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "docs": docs_list})
