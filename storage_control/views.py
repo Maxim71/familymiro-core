@@ -1732,11 +1732,20 @@ def wagon1_view(request):
     from storage_control.models import PurchaseRequest
     from storage_control.services.tech_supervision_registry import filter_current_project_docs
     DocM = PurchaseRequest._meta.get_field("document").related_model
-    proj_code, scoped = filter_current_project_docs(request, DocM)
+    if request.GET.get("new_client") == "1":
+        request.session["client_doc_ids"] = []
+        if request.GET.get("project"): request.session["active_project"] = request.GET.get("project").strip()
+    proj_code = (request.GET.get("project") or request.session.get("active_project") or "24.0454").strip()
+    cids = request.session.get("client_doc_ids")
+    if isinstance(cids, list):
+        scoped = DocM.objects.filter(id__in=cids)
+    else:
+        _, scoped = filter_current_project_docs(request, DocM)
     docs_list, seen = [], set()
     for d in scoped.annotate(items_count=Count("purchase_requests")).order_by("-id"):
         if d.title in seen: continue
         seen.add(d.title)
         docs_list.append(d)
+    items_preview = list(PurchaseRequest.objects.select_related("document").filter(document__in=docs_list).order_by("id")[:30])
     client_name = (request.GET.get("client") or "").strip()
-    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list})
+    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview})
