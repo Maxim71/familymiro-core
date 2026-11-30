@@ -27,7 +27,7 @@
     <h1 style="margin:4px 0;font-size:20px;">Объект: <span style="color:#fbbf24;">{{ project_code }}</span> {% if client_name %}· Клиент: <span style="color:#34d399;">{{ client_name }}</span>{% endif %}</h1>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-    <a href="/wagon/1/?new_client=1" class="btn" style="background:#f59e0b;color:#020617;">Новый клиент</a>
+    <a href="#" onclick="event.preventDefault();document.getElementById('w1-nc-modal').style.display='flex'" class="btn" style="background:#f59e0b;color:#020617;">Новый клиент</a>
     <a href="/wagon/1/?show_all=1" class="btn" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;">Весь архив томов</a>
   </div>
 </div>
@@ -42,9 +42,9 @@
     <h3 style="margin:0 0 10px 0;color:#38bdf8;font-size:16px;">Приём PDF-тома РД</h3>
     <form action="/" method="post" enctype="multipart/form-data" class="drop" onclick="document.getElementById('f-inp').click()">
       {% csrf_token %}<input type="hidden" name="next" value="/wagon/1/">
-      <input id="f-inp" type="file" name="pdf_file" accept=".pdf" required onchange="document.getElementById('f-lbl').textContent=this.files.name" style="display:none;">
+      <input id="f-inp" type="file" name="pdf_file" accept=".pdf" onchange="if(this.files.length)document.getElementById('f-lbl').textContent='✅ '+this.files[0].name" style="opacity:0;position:absolute;width:1px;height:1px;">
       <div id="f-lbl" style="font-size:13.5px;font-weight:700;color:#e0f2fe;margin-bottom:10px;">Нажмите, чтобы выбрать PDF-чертёж</div>
-      <button type="submit" onclick="event.stopPropagation()" class="btn" style="background:#10b981;color:#052e16;">Запустить разбор и аудит</button>
+      <button type="submit" onclick="event.stopPropagation();const f=document.getElementById('f-inp');if(!f.files.length){f.click();return false;}" class="btn" style="background:#10b981;color:#052e16;">Запустить разбор и аудит</button>
     </form>
   </div>
   <div class="card">
@@ -69,4 +69,15 @@
 <script>
 function showPane(id,el){document.querySelectorAll('.step').forEach(s=>s.classList.remove('on'));el.classList.add('on');const t=document.getElementById(id);if(t)t.scrollIntoView({behavior:'smooth',block:'center'});}
 function sendW1Click(itemId,pos){navigator.sendBeacon('/api/wagon1/click/',JSON.stringify({request_id:'{{ request_id }}',item_id:itemId,position:pos}));}
-</script></body></html>
+</script><div id="w1-nc-modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,.85);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#0f172a;border:2px solid #f59e0b;border-radius:14px;padding:20px;max-width:420px;width:92%;color:#f8fafc;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:#fbbf24;font-size:15px;">Новый клиент / Новый объект</strong>
+      <button type="button" onclick="document.getElementById('w1-nc-modal').style.display='none'" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <input id="w1-cl" type="text" placeholder="Заказчик (напр. ООО КЛТ Тула)" style="width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;">
+    <input id="w1-pr" type="text" placeholder="Шифр объекта (напр. 25.0110)" style="width:100%;padding:8px;margin-bottom:12px;border-radius:6px;border:1px solid #334155;background:#020617;color:#fff;">
+    <button type="button" onclick="const p=document.getElementById('w1-pr').value.trim()||'25.0110';const c=document.getElementById('w1-cl').value.trim();location.href='/wagon/1/?new_client=1&project='+encodeURIComponent(p)+'&client='+encodeURIComponent(c);" style="width:100%;background:#10b981;color:#052e16;border:none;border-radius:8px;padding:10px;font-weight:800;cursor:pointer;">Создать и очистить Вагон 1</button>
+  </div>
+</div>
+</body></html>
