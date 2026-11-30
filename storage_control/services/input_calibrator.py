@@ -231,3 +231,15 @@ def parse_grouped_gost_spec(text: str, page_num: int) -> list[dict]:
                 "page": page_num,
             })
     return results
+
+
+def audit_all_tomes_integrity(doc_model, purchase_model) -> list[str]:
+    import re
+    alerts = []
+    for d in doc_model.objects.all():
+        pages_txt = "\n".join((p.text or "") for p in d.pages.all()[:25])
+        m_grp = re.search(r'Количество\s+лифтов\s+в\s+группе\s*(\d+)', pages_txt, re.I)
+        m_ord = re.search(r'Число\s+заказываемых\s+лифтов[^\d]{0,40}(\d+)', pages_txt, re.I)
+        if m_grp and m_ord and int(m_grp.group(1)) > int(m_ord.group(1)):
+            alerts.append(f"[{d.title}] ТРЕБУЕТ АУДИТА: в группе {m_grp.group(1)} лифта, в томе заказан {m_ord.group(1)} (проверить второй том!)")
+    return alerts
