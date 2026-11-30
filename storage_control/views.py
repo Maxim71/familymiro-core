@@ -1752,6 +1752,6 @@ def wagon1_view(request):
     items_preview = list(PurchaseRequest.objects.select_related("document").filter(document__in=docs_list).order_by("id")[:30])
     client_name = (request.GET.get("client") or "").strip()
     from storage_control.services.price_radar import sync_all_tomes_prices
-    active_did = docs_list.id if docs_list else None
+    active_did = next(iter(docs_list)).id if docs_list else None
     fin = sync_all_tomes_prices(doc_id=active_did) if active_did else {"tot_base": 0, "tot_partner": 0, "tot_saving": 0}
     return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview, "fin": fin, "active_did": active_did})
