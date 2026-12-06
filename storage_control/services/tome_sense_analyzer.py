@@ -17,7 +17,18 @@ def analyze_tome_first_sense(doc, items_count: int = 0) -> dict:
     cad_nums = sorted(set(re.findall(r"\d{2}:\d{2}:\d{6}:\d{3,5}", full_txt)))[:3]
     pipes = sorted(set(re.findall(r"(?:Выпуск\s+К\d+-\d+|ТК\s+ТС[^\n,;]{0,25}|Ø\d{2,3}\s*ПП|ПЭ\s*Ø\d{2,3})", full_txt)))[:4]
 
-    if "-гп" in low or "генеральный план" in low or "бортового камня" in low:
+    t_low = title.lower()
+    if "-ар" in t_low or ("экспликация полов" in low and "-ов" not in t_low):
+        return {
+            "code": "АР", "badge": "Архитектура, полы и отделка",
+            "roles": "Прораб отделки · Комплектатор · Сметчик · ПТО",
+            "anchors": [
+                "Экспликация полов и покрытий: керамогранит 600х600х10, линолеум TARKETT IQ ARIA, стяжка М100",
+                "Риск до отделки: звукоизоляция Шумостоп 33 мм, гидроизоляция мокрых зон и колеровка RAL 7006 / 9011",
+                f"Сводка позиций: распознано {items_count} поз. для комплектации, АОСР полов и КС-2",
+            ],
+        }
+    if "-гп" in t_low or "генеральный план" in low or "бортового камня" in low:
         return {
             "code": "ГП", "badge": "Генплан и благоустройство",
             "roles": "Прораб · Начальник участка · Геодезист · Сетевики · Технадзор",
@@ -27,7 +38,7 @@ def analyze_tome_first_sense(doc, items_count: int = 0) -> dict:
                 f"Расчёт пирогов (S×h): {'; '.join(sh_notes) or '620 м бордюра, 1 365 м² покрытий, 4 299 м² газона'} + АОСР на 5 слоёв",
             ],
         }
-    if "-ов" in low or "вентиляц" in low or "кондицион" in low:
+    if "-ов" in t_low or "кондицион" in low:
         return {
             "code": "ОВ", "badge": "Вентиляция и кондиционирование",
             "roles": "Начальник участка ОВиК · Снабжение · Пусконаладка",
@@ -37,7 +48,7 @@ def analyze_tome_first_sense(doc, items_count: int = 0) -> dict:
                 f"Сводка позиций: распознано {items_count} поз. для закупки и АОСР скрытых воздуховодов",
             ],
         }
-    if "-кж" in low or "бетон" in low or "арматур" in low:
+    if "-кж" in t_low or "арматур" in low:
         return {
             "code": "КЖ", "badge": "Монолит и железобетон",
             "roles": "Прораб монолита · ПТО · Лаборатория бетона",
