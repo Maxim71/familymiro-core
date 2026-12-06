@@ -1660,45 +1660,65 @@ def executive_summary_view(request):
 
 
 def wagon1_view(request):
-    if request.method == "POST" and (request.FILES.get("pdf_file") or request.FILES.get("document")):
-        from django.shortcuts import redirect
-        post_copy = request.POST.copy()
-        post_copy["next"] = "/wagon/1/"
-        request.POST = post_copy
-        AdvancedConstructionControlView.as_view()(request)
-        return redirect("/wagon/1/")
     from django.db.models import Count
-    from django.shortcuts import render
+    from django.shortcuts import redirect, render
     from storage_control.models import PurchaseRequest
-    from storage_control.services.tech_supervision_registry import filter_current_project_docs
+    from storage_control.services.wagon1_intake_ranker import collect_wagon1_signals
     DocM = PurchaseRequest._meta.get_field("document").related_model
+
+    if request.method == "POST" and (request.FILES.get("pdf_file") or request.FILES.get("document")):
+        up = request.FILES.get("pdf_file") or request.FILES.get("document")
+        try:
+            AdvancedConstructionControlView().post(request)
+        except Exception:
+            doc_obj = DocM.objects.create(title=up.name, file=up)
+            cids = request.session.get("client_doc_ids", [])
+            if doc_obj.id not in cids:
+                cids.append(doc_obj.id)
+            request.session["client_doc_ids"] = cids
+        last_uploaded = DocM.objects.order_by("-id").first()
+        if last_uploaded:
+            cids = request.session.get("client_doc_ids", [])
+            if last_uploaded.id not in cids:
+                cids.append(last_uploaded.id)
+            request.session["client_doc_ids"] = cids
+        return redirect("/wagon/1/")
+
     if request.GET.get("new_client") == "1":
         request.session["client_doc_ids"] = []
-        if request.GET.get("project"): request.session["active_project"] = request.GET.get("project").strip()
+        if request.GET.get("project"):
+            request.session["active_project"] = request.GET.get("project").strip()
+        if request.GET.get("client"):
+            request.session["active_client"] = request.GET.get("client").strip()
+
     proj_code = (request.GET.get("project") or request.session.get("active_project") or "24.0454").strip()
+    client_name = (request.GET.get("client") or request.session.get("active_client") or "").strip()
     cids = request.session.get("client_doc_ids")
+
     if request.GET.get("show_all") == "1":
-        _, scoped = filter_current_project_docs(request, DocM)
+        scoped = DocM.objects.all().order_by("-id")
     elif isinstance(cids, list):
-        scoped = DocM.objects.filter(id__in=cids)
+        scoped = DocM.objects.filter(id__in=cids).order_by("-id")
     else:
         last_d = DocM.objects.order_by("-id").first()
         scoped = DocM.objects.filter(id=last_d.id) if last_d else DocM.objects.none()
+
     docs_list, seen = [], set()
     for d in scoped.annotate(items_count=Count("purchase_requests")).order_by("-id"):
-        if d.title in seen: continue
+        if d.title in seen:
+            continue
         seen.add(d.title)
         docs_list.append(d)
-    items_preview = list(PurchaseRequest.objects.select_related("document").filter(document__in=docs_list).order_by("id")[:30])
-    client_name = (request.GET.get("client") or "").strip()
-    from storage_control.services.price_radar import sync_all_tomes_prices
-    active_did = next(iter(docs_list)).id if docs_list else None
-    fin = sync_all_tomes_prices(doc_id=active_did) if active_did else {"tot_base": 0, "tot_partner": 0, "tot_saving": 0}
-    from storage_control.services.wagon1_intake_ranker import collect_wagon1_signals
-    sig_pack = collect_wagon1_signals(DocM, PurchaseRequest, items_preview, session_key=request.session.session_key or "anon")
-    req_id, ranked_items, audit_alerts, signals_status = sig_pack["request_id"], sig_pack["ranked_items"], sig_pack["audit_alerts"], sig_pack["signals_status"]
-    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview, "ranked_items": ranked_items, "request_id": req_id, "audit_alerts": audit_alerts, "signals_status": signals_status, "fin": fin, "active_did": active_did})
 
+    active_did = next(iter(docs_list)).id if docs_list else None
+    items_preview = list(PurchaseRequest.objects.select_related("document").filter(document__in=docs_list).order_by("id")[:40])
+    sig_pack = collect_wagon1_signals(DocM, PurchaseRequest, items_preview, session_key=request.session.session_key or "anon")
+    return render(request, "storage_control/wagon1.html", {
+        "project_code": proj_code, "client_name": client_name, "docs": docs_list,
+        "ranked_items": sig_pack["ranked_items"], "request_id": sig_pack["request_id"],
+        "audit_alerts": sig_pack["audit_alerts"], "signals_status": sig_pack["signals_status"],
+        "active_did": active_did,
+    })
 
 def wagon1_click_api(request):
     import json
