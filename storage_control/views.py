@@ -1691,6 +1691,7 @@ def wagon1_view(request):
 
     if request.GET.get("new_client") == "1":
         request.session["client_doc_ids"] = []
+        request.session["client_avatar_url"] = ""
         if request.GET.get("project"):
             request.session["active_project"] = request.GET.get("project").strip()
         if request.GET.get("client"):
@@ -1719,7 +1720,7 @@ def wagon1_view(request):
     items_preview = list(PurchaseRequest.objects.select_related("document").filter(document__in=docs_list).order_by("id")[:40])
     sig_pack = collect_wagon1_signals(DocM, PurchaseRequest, items_preview, session_key=request.session.session_key or "anon")
     return render(request, "storage_control/wagon1.html", {
-        "project_code": proj_code, "client_name": client_name, "docs": docs_list,
+        "project_code": proj_code, "client_name": client_name, "client_avatar_url": request.session.get("client_avatar_url", ""), "docs": docs_list,
         "ranked_items": sig_pack["ranked_items"], "request_id": sig_pack["request_id"],
         "audit_alerts": sig_pack["audit_alerts"], "signals_status": sig_pack["signals_status"],
         "active_did": active_did,
@@ -1747,6 +1748,10 @@ def wagon1_upload_sse_api(request):
     up = request.FILES.get("pdf_file") or request.FILES.get("document")
     up_name = up.name if up else ""
     if up:
+        if not request.session.get("client_avatar_url"):
+            av_url = _render_first_pdf_avatar(up, request.session.session_key or "anon")
+            if av_url:
+                request.session["client_avatar_url"] = av_url
         try:
             AdvancedConstructionControlView().post(request)
         except Exception:
@@ -1778,3 +1783,39 @@ def wagon1_upload_sse_api(request):
     resp = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
     resp["Cache-Control"] = "no-cache"
     return resp
+
+
+def _render_first_pdf_avatar(pdf_file, session_key: str) -> str:
+    import os
+    from django.conf import settings
+    try:
+        import pypdfium2 as pdfium
+        pdf_file.seek(0)
+        doc = pdfium.PdfDocument(pdf_file.read())
+        if len(doc) > 0:
+            os.makedirs(os.path.join(settings.MEDIA_ROOT, "avatars"), exist_ok=True)
+            fname = f"av_{abs(hash(session_key))}.png"
+            out_path = os.path.join(settings.MEDIA_ROOT, "avatars", fname)
+            bmp = doc[0].render(scale=0.6)
+            bmp.to_pil().save(out_path)
+            pdf_file.seek(0)
+            return f"{settings.MEDIA_URL}avatars/{fname}"
+    except Exception:
+        pass
+    return ""
+
+def wagon1_avatar_api(request):
+    import os
+    from django.conf import settings
+    from django.shortcuts import redirect
+    img = request.FILES.get("avatar_file")
+    if request.method == "POST" and img:
+        os.makedirs(os.path.join(settings.MEDIA_ROOT, "avatars"), exist_ok=True)
+        ext = os.path.splitext(img.name)[1].lower() or ".png"
+        fname = f"custom_{abs(hash(request.session.session_key or 'anon'))}{ext}"
+        with open(os.path.join(settings.MEDIA_ROOT, "avatars", fname), "wb") as f:
+            for ch in img.chunks():
+                f.write(ch)
+        request.session["client_avatar_url"] = f"{settings.MEDIA_URL}avatars/{fname}"
+        request.session.modified = True
+    return redirect("/wagon/1/")

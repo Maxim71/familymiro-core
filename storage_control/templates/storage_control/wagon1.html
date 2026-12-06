@@ -12,6 +12,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#0b152c
 <div class="bar">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
     <a href="/bronetrain/" class="btn" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;">← 9 Вагонов</a>
+    <form action="/api/wagon1/avatar/" method="post" enctype="multipart/form-data" style="display:inline-flex;align-items:center;">{% csrf_token %}<input id="w1-av-inp" type="file" name="avatar_file" accept="image/*" onchange="if(this.files.length)this.form.submit()" style="position:absolute;left:-9999px;"><label for="w1-av-inp" title="Нажмите +, чтобы поставить аватарку / фото объекта" style="width:38px;height:38px;border-radius:10px;border:1.5px dashed #38bdf8;background:#0b1120;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;position:relative;">{% if client_avatar_url %}<img src="{{ client_avatar_url }}" style="width:100%;height:100%;object-fit:cover;">{% else %}<span style="color:#38bdf8;font-size:18px;font-weight:900;">+</span>{% endif %}</label></form>
     <span style="background:#fbbf24;color:#020617;padding:3px 9px;border-radius:6px;font-weight:900;font-size:12px;">ВАГОН 1 / 9</span>
     <span style="color:#cbd5e1;font-size:13px;">Объект: <strong style="color:#fff;">{{ project_code }}</strong></span>
   </div>
