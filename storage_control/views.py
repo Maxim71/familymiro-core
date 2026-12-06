@@ -1727,12 +1727,16 @@ def wagon1_view(request):
     if active_doc_obj:
         active_did = active_doc_obj.id
     tome_sense = analyze_tome_first_sense(active_doc_obj, len(items_preview))
+    from storage_control.services.spec_grouper import deep_scan_missed_pages, group_ranked_items
+    if active_doc_obj:
+        deep_scan_missed_pages(active_doc_obj)
+    items_preview = list(PurchaseRequest.objects.select_related("document").filter(document__in=docs_list).order_by("id")[:120])
     sig_pack = collect_wagon1_signals(DocM, PurchaseRequest, items_preview, session_key=request.session.session_key or "anon")
     return render(request, "storage_control/wagon1.html", {
         "project_code": proj_code, "client_name": client_name, "client_avatar_url": request.session.get("client_avatar_url", ""), "docs": docs_list,
         "ranked_items": sig_pack["ranked_items"], "request_id": sig_pack["request_id"],
         "audit_alerts": sig_pack["audit_alerts"], "signals_status": sig_pack["signals_status"],
-        "active_did": active_did, "tome_sense": tome_sense,
+        "active_did": active_did, "tome_sense": tome_sense, "grouped_specs": group_ranked_items(sig_pack["ranked_items"]),
     })
 
 def wagon1_click_api(request):
