@@ -107,3 +107,7 @@ class BimCrossLinkAdmin(admin.ModelAdmin):
 
 from .models import MaterialPriceCatalog
 admin.site.register(MaterialPriceCatalog)
+
+from .models import KeyAliasRegistry, KeyChangeAuditLog
+admin.site.register(KeyAliasRegistry)
+admin.site.register(KeyChangeAuditLog)

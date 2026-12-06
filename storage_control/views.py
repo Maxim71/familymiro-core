@@ -50,7 +50,7 @@ def _build_foundation_to_handover_design(q: str, totals_by_unit: dict) -> dict:
 
 def _detranslit_mark_slug(slug: str) -> str:
     import re
-    s = re.sub(r'^\d+[\-_]\d+[\-_]', '', (slug or '')).replace('-', ' ').strip()
+    s = re.sub(r"[^a-z0-9]+", " ", slug.lower()).strip()
     s = re.sub(r'h$', '', s)
     pairs = [
         ("shch", "щ"), ("sh", "ш"), ("ch", "ч"), ("zh", "ж"), ("yu", "ю"), ("ya", "я"),
@@ -127,7 +127,7 @@ def _build_item_tech_passport(name: str) -> dict:
         analog = f"\u0424\u043b\u0430\u043d\u0435\u0446 \u0441\u0442\u0430\u043b\u044c\u043d\u043e\u0439 \u043f\u043b\u043e\u0441\u043a\u0438\u0439 {du_val} {ru_val} \u0413\u041e\u0421\u0422 33259-2015 (\u0421\u044220, \u0410\u0414\u041b / \u0421\u0422\u041c)"
         specs = f"\u0414\u0438\u0430\u043c\u0435\u0442\u0440: {du_val} | \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435: {ru_val} | \u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442: \u0413\u041e\u0421\u0422 33259-2015 | \u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b: \u0421\u0442\u0430\u043b\u044c 20"
     elif "\u043a\u0440\u0430\u043d" in low:
-        analog = f"\u041a\u0440\u0430\u043d \u0448\u0430\u0440\u043e\u0432\u043e\u0439 \u043f\u043e\u043b\u043d\u043e\u043f\u0440\u043e\u0445\u043e\u0434\u043d\u043e\u0439 {du_val} {ru_val} (\u0410\u0414\u041b \u0411\u0438\u0432\u0430\u043b / LD / Giacomini)"
+        analog = f"\u041a\u0440\u0430\u043d \u0448\u0430\u0440\u043e\u0432\u043e\u0439 \u043f\u043e\u043b\u043d\u043e\u043f\u0440\u043e\u0445\u043eдн\u043e\u0439 {du_val} {ru_val} (\u0410\u0414\u041b \u0411\u0438\u0432\u0430\u043b / LD / Giacomini)"
         specs = f"\u0414\u0438\u0430\u043c\u0435\u0442\u0440: {du_val} | \u0414\u0430\u0432\u043b\u0435\u043d\u0438\u0435: {ru_val} | \u041f\u0440\u043e\u0445\u043e\u0434: \u043f\u043e\u043b\u043d\u044b\u0439 | \u041a\u043b\u0430\u0441\u0441 \u0433\u0435\u0440\u043c\u0435\u0442\u0438\u0447\u043d\u043e\u0441\u0442\u0438: \u0410"
     elif "\u0442\u0435\u0445\u043d\u043e\u044d\u043b\u0430\u0441\u0442" in low or "\u043f\u043b\u0430\u043c\u044f" in low:
         analog = "\u0422\u0435\u0445\u043d\u043e\u044d\u043b\u0430\u0441\u0442 \u042d\u041a\u041f / \u0423\u043d\u0438\u0444\u043b\u0435\u043a\u0441 \u042d\u041a\u041f \u0420\u041f1 (\u0413\u041e\u0421\u0422 32805-2014, \u0432\u0435\u0440\u0445\u043d\u0438\u0439 \u0441\u043b\u043e\u0439)"
@@ -144,7 +144,6 @@ from storage_control.services.input_calibrator import classify_pdf_line_at_gate,
 
 def _extract_mark_search_tokens(q: str) -> list[str]:
     import re
-    clean = re.sub(r'^\d+(?:\.\d+)+\s*', '', (q or '').strip())
     tokens = []
     # ??????? (???????? 35064)
     for art in re.findall(r'\b\d{4,7}\b', clean):
@@ -273,8 +272,7 @@ class AdvancedConstructionControlView(View):
                     m1 = CODE_RE.match(line.strip())
                     if m1:
                         c = m1.group(1).strip()
-                        n = re.sub(r'[.\s_]{3,}', ' ', m1.group(2).strip())
-                        if len(n) > 3:
+                        if len("\n") > 3:
                             if section_filter and section_filter not in c.upper() and section_filter not in n.upper():
                                 continue
                             decoded = resolve_section_and_brigade(c)
@@ -307,7 +305,7 @@ class AdvancedConstructionControlView(View):
                     "group_num": len(brigade_groups) + 1,
                     "leader": lead_label,
                     "team_size": team_size,
-                    "items": [],
+                    "items": [], "blocked_items": [],
                 }
             brigade_groups[b_name]["items"].append(item)
 
@@ -556,7 +554,6 @@ class PurchaseRequestAPIView(View):
                 m = spec_re.search(line.strip())
                 if not m:
                     continue
-                name = re.sub(r'\s+', ' ', m.group(1)).strip()
                 unit = m.group(2).strip()
                 qty = Decimal(m.group(3).replace(',', '.'))
 
@@ -755,7 +752,7 @@ def mark_passport_view(request):
 
     milled_cuts = []
     selected_doc_id = (request.GET.get("doc_id") or "").strip()
-    clean_q = _re.sub(r'\s*[Ll]\s*=.*$', '', q).strip()
+    clean_q = locals().get("clean_q") or (request.GET.get("q") or request.path.strip("/").split("/")[-1]).replace("-", " ").strip()
     q_compact = clean_q.replace(" ", "")
 
     pages_qs = ParsedPage.objects.select_related("document").all()
@@ -922,7 +919,6 @@ def mark_passport_seo_alias_view(request, slug: str):
             seen_p.add(pg.id)
             txt = fix_autocad_mojibake(pg.text or "")
             m = re.search(re.escape(term), txt, re.I)
-            snip = re.sub(r'\s+', ' ', txt[max(0, m.start()-40):m.end()+120]).strip() if m else txt[:150]
             img_url = pg.image.url if getattr(pg, "image", None) and pg.image else ""
             matched_pages.append({"doc": pg.document.title if pg.document else "РД", "page": pg.page_number, "snippet": snip, "img_url": img_url})
 
@@ -1269,7 +1265,6 @@ def new_client_wizard_view(request):
                 s_u16 = re.findall(r'[\u0410-\u044f\u0401\u0451A-Za-z0-9\s\-\.,\(\)\u2116\u00d8]{6,80}', raw.decode("utf-16le", errors="ignore"))
                 uniq_lines = []
                 for cand in (s_u16 + s_cp):
-                    cl = re.sub(r'\s+', ' ', cand).strip()
                     if len(cl) >= 6 and sum("\u0410" <= ch <= "\u044f" or ch in "\u0401\u0451" for ch in cl) >= 4 and cl not in uniq_lines:
                         uniq_lines.append(cl)
                     if len(uniq_lines) >= 14:
@@ -1328,118 +1323,56 @@ def _suggest_analog_for_material(name: str) -> str:
 
 
 def project_totals_and_analogs_api(request):
-    import re, functools
+    import re
+    from collections import defaultdict
     from django.http import JsonResponse
-    from django.db.models import Q
-    from storage_control.models import PurchaseRequest, ParsedPage
-    from storage_control.services.building_twin import fix_autocad_mojibake
-    from storage_control.services.input_calibrator import classify_pdf_line_at_gate, normalize_unit_and_name
+    from storage_control.models import PurchaseRequest
 
-    def _clean_zone(z_raw: str) -> str:
-        z = (z_raw or "").strip()
-        if not z or re.match(r'^24\.045', z) or re.match(r'^[+\-]?0?\d\.\d{3}$', z) or "??" in z:
-            return "По плану РД"
-        return z
+    def _norm(s: str) -> str:
+        tr = str.maketrans("xXaAcCeEoOpPyYkKmMhHbBtT", "ххаассееооррууккммннввтт")
+        s = (s or "").translate(tr).lower()
+        s = re.sub(r"(?:dn|du|дн|ду)\s*(\d+)", r"ду\1", s)
+        s = re.sub(r'["«»()\[\],;:\-]', ' ', s)
+        return " ".join(s.split())
 
-    q = (request.GET.get("q") or "").strip()
-    if not q:
-        return JsonResponse({"ok": True, "items": [], "totals_by_unit": {}, "blocked_items": [], "pdf_mentions": []})
+    raw_q = (request.GET.get("q") or "").strip()
+    toks = [t for t in _norm(raw_q).split() if len(t) >= 2]
+    if not toks:
+        return JsonResponse({"ok": True, "query": raw_q, "items": [], "totals_by_unit": {}, "total_required": 0, "total_deficit": 0, "breakdown": [], "by_tome": []})
 
-    is_du_query = q.lower() in ("ду", "dn")
-    if is_du_query:
-        return JsonResponse({
-            "ok": True,
-            "query": q,
-            "clarify_prompt": "Диаметр Ду указывается для конкретного изделия. Выберите \u043dоменклатуру из проекта:",
-            "suggestions": ["Кран шаро\u0432ой", "Клапан балансировочный", "Труба", "Фланец", "Задвижка"],
-            "totals_by_unit": {},
-            "items": [],
-            "blocked_items": [],
-            "pdf_mentions": [],
-        })
-    variants = _norm_x_variants(q)
-    m_du_q = re.match(r'^(?:ду|dn)\s*(\d{2,4})$', q, re.I)
-    if m_du_q:
-        d_num = m_du_q.group(1)
-        variants.extend([f"Ду {d_num}", f"Ду{d_num}", f"DN{d_num}", f"DN {d_num}"])
-    stem = q[:max(4, len(q) - 2)] if len(q) >= 5 else q
-    for sc in (stem, stem.lower(), stem.capitalize(), q.lower(), q.capitalize()):
-        if sc and sc not in variants:
-            variants.append(sc)
-    if "армат" in q.lower():
-        variants.extend(["А500С", "А240", "34028"])
+    merged, by_brand, by_tome, unit_totals, totals_by_unit = {}, defaultdict(float), defaultdict(float), defaultdict(float), defaultdict(float)
 
-    q_words = [w.strip() for w in q.split() if len(w.strip()) >= 4]
-    if len(q_words) >= 2 and not is_du_query:
-        cond = functools.reduce(lambda a, b: a & b, [Q(material_name__icontains=w) | Q(material_name__icontains=w.capitalize()) | Q(material_name__icontains=w.upper()) for w in q_words])
-    else:
-        cond = functools.reduce(lambda a, b: a | b, [Q(material_name__icontains=v) for v in variants])
+    blocked_items = []
+    q_has_du = bool(re.search(r'ду\d+', _norm(raw_q)))
+    for r in PurchaseRequest.objects.select_related("document").all():
+        nm_norm = _norm(r.material_name)
+        if all(t in nm_norm for t in toks):
+            if (not q_has_du) and (not re.search(r'ду\d+', nm_norm)) and any(w in nm_norm for w in ("фланец", "кран", "отвод", "клапан")):
+                blocked_items.append({"name": r.material_name, "reason": "Не указан диаметр Ду/DN"})
+                continue
+            qty = float(r.required_qty or 0)
+            u = (r.unit or "шт.").strip()
+            mkey = (nm_norm, u.rstrip(".").lower())
+            if mkey not in merged:
+                merged[mkey] = {"name": r.material_name, "mark_name": r.material_name, "qty": 0.0, "unit": u}
+            merged[mkey]["qty"] = round(merged[mkey]["qty"] + qty, 4)
+            by_brand[f"{r.material_name} ({u})"] += qty
+            by_tome[f"{r.document.title if r.document else 'Объект'} ({u})"] += qty
+            unit_totals[u] += qty
+            u_low = u.rstrip(".").lower()
+            if u_low == "т":
+                totals_by_unit["т (тонн)"] = round(totals_by_unit["т (тонн)"] + qty, 4)
+            elif u_low == "кг":
+                totals_by_unit["т (тонн)"] = round(totals_by_unit["т (тонн)"] + qty / 1000.0, 4)
+            else:
+                totals_by_unit[u] = round(totals_by_unit[u] + qty, 4)
 
-    canon_q_tokens = [tk for tk in canonicalize_spec_text(q).split() if len(tk) >= 2]
-    all_reqs = list(PurchaseRequest.objects.select_related("document").order_by("id")[:1500])
-    reqs = [r for r in all_reqs if all(tk in canonicalize_spec_text(r.material_name or "") for tk in canon_q_tokens)][:200]
-    if not reqs and len(q) >= 3:
-        from storage_control.services.quantum_normalizer import canon_key
-        ck_q = canon_key(q)
-        q_stem = q.split() if " " in q else q
-        for pg in ParsedPage.objects.select_related("document").filter(text__icontains=q_stem[:6])[:15]:
-            lines = [re.sub(r'\s+', ' ', l).strip() for l in fix_autocad_mojibake(pg.text or "").splitlines() if l.strip()]
-            for idx_l, raw_ln in enumerate(lines):
-                pair_ln = raw_ln + " " + (lines[idx_l + 1] if idx_l + 1 < len(lines) else "")
-                if ck_q in canon_key(pair_ln):
-                    m_q = re.search(r'(?:\u0448\u0442|\u043a\u043e\u043c\u043f\u043b|\u043f\.\u043c|\u043c2|\u043c\u00b2|\u043a\u0433|\u043c)\.?\s+(\d+(?:[\.,]\d+)?)\b', pair_ln, re.I)
-                    qty_val = float(m_q.group(1).replace(",", ".")) if m_q else 1.0
-                    if not PurchaseRequest.objects.filter(document=pg.document, material_name__iexact=raw_ln[:150], floor_info__contains=f"\u2116{pg.page_number}").exists():
-                        pr_new = PurchaseRequest.objects.create(document=pg.document, material_name=raw_ln[:150], required_qty=qty_val, deficit_qty=qty_val, unit="\u0448\u0442.", floor_info=f"\u0421истема ПВ/ОВ · Лист \u2116{pg.page_number}")
-                        reqs.append(pr_new)
-                    break
-    grouped, totals_by_unit, blocked_items = {}, {}, []
-    for r in reqs:
-        raw_nm = (r.material_name or "").strip()
-        if classify_pdf_line_at_gate(raw_nm) != "SPEC_ITEM":
-            continue
-        if is_du_query and not re.search(r'(?:\bДу|\bDN|Фланец)', raw_nm, re.I):
-            continue
-        clean_nm, u, needs_du = normalize_unit_and_name(raw_nm, r.unit or "шт.")
-        qty = float(r.required_qty or 0)
-        if needs_du:
-            blocked_items.append({"req_num": f"ЗМ-{r.id:04d}", "mark_name": f"{clean_nm} [⛔ БЛОК ЗАКАЗА: требуется уточнение Ду]", "qty": qty, "unit": u, "work_cascade": build_work_sequence_cascade(clean_nm), **_build_item_tech_passport(clean_nm), **_build_system_assembly_info(clean_nm, _clean_zone(r.floor_info), r.document.title if r.document else "РД"), "analog_item": _suggest_analog_for_material(clean_nm), "doc_title": r.document.title if r.document else "РД"})
-            continue
-
-        merge_key = f"{clean_nm.lower()} | {u}"
-        totals_by_unit[u] = round(totals_by_unit.get(u, 0.0) + qty, 2)
-        entry = grouped.setdefault(merge_key, {
-            "req_num": f"ЗМ-{r.id:04d}",
-            "mark_name": clean_nm,
-            "floor_or_zone": _clean_zone(r.floor_info),
-            "doc_title": r.document.title if r.document else "РД",
-            "qty": 0.0,
-            "unit": u,
-        })
-        entry["qty"] = round(entry["qty"] + qty, 2)
-
-    pdf_mentions, seen_snips = [], set()
-    p_cond = functools.reduce(lambda a, b: a | b, [Q(text__icontains=v) for v in variants[:6]])
-    for pg in ParsedPage.objects.select_related("document").filter(p_cond)[:25]:
-        txt = fix_autocad_mojibake(pg.text or "")
-        txt = re.sub(r'(?:\b\d{2}\.\d{2}\b\s*){2,}', ' ', txt)
-        txt = re.sub(r'(?:\b\d\b\s*){4,}', ' ', txt)
-        m = re.search(r'(?:\bДу|\bDN)\s*\d{2,4}', txt) if is_du_query else re.search("|".join(re.escape(v) for v in variants[:6] if v), txt, re.I)
-        if not m:
-            continue
-        snip = re.sub(r'\s+', ' ', txt[max(0, m.start() - 30): m.end() + 95]).strip()
-        norm_key = re.sub(r'\W+', '', snip[:55].lower())
-        if norm_key in seen_snips:
-            continue
-        seen_snips.add(norm_key)
-        pdf_mentions.append({"doc": pg.document.title if pg.document else "РД", "page": pg.page_number, "snippet": snip})
-        if len(pdf_mentions) >= 8:
-            break
-
-    if "кг" in totals_by_unit:
-        totals_by_unit["т (тонн)"] = round(totals_by_unit["кг"] / 1000.0, 3)
-    return JsonResponse({"ok": True, "query": q, "totals_by_unit": totals_by_unit, "items": sorted(grouped.values(), key=_engineering_sort_key), "blocked_items": blocked_items, "pdf_mentions": pdf_mentions, "general_analog": _suggest_analog_for_material(q), "lifecycle": _build_foundation_to_handover_design(q, totals_by_unit)})
-
+    items_out = list(merged.values())
+    tot_str = " + ".join(f"{round(v, 2):g} {u}" for u, v in unit_totals.items()) or "0"
+    brand_lines = [f"• {k}: {round(v, 2):g}" for k, v in sorted(by_brand.items(), key=lambda x: -x[1])[:12]]
+    tome_lines = [f"• {k}: {round(v, 2):g}" for k, v in sorted(by_tome.items(), key=lambda x: -x[1])[:12]]
+    summary_text = tot_str + (" || По маркам: " + "; ".join(brand_lines[:5]) if brand_lines else "")
+    return JsonResponse({"ok": True, "query": raw_q, "items": items_out, "blocked_items": blocked_items, "totals_by_unit": dict(totals_by_unit), "total_required": summary_text, "total_deficit": tot_str, "breakdown": brand_lines, "by_tome": tome_lines})
 
 def inventory_foreman_api(request):
     import os, json
@@ -1484,7 +1417,7 @@ def room_cascade_dynamics_api(request):
             if len(finishing) < 5: finishing.append(row)
         elif any(k in low for k in ("\u043a\u0430\u0431\u0435\u043b", "\u043b\u043e\u0442\u043e\u043a", "\u043b\u043e\u0442\u043a", "\u043f\u0440\u043e\u0432\u043e\u0434", "\u0431\u044d", "\u0449\u0438\u0442", "\u0440\u043e\u0437\u0435\u0442")):
             if len(cables_trays) < 5: cables_trays.append(row)
-        elif any(k in low for k in ("\u0442\u0440\u0443\u0431", "\u0432\u043e\u0437\u0434\u0443\u0445", "\u0442\u0440\u0430\u043f", "\u043a\u043b\u0430\u043f\u0430\u043d", "\u043d\u0430\u0441\u043e\u0441")):
+        elif any(k in low for k in ("\u0442\u0440\u0443\u0431", "\u0432\u043e\u0437ду\u0445", "\u0442\u0440\u0430\u043f", "\u043a\u043b\u0430\u043f\u0430\u043d", "\u043d\u0430\u0441\u043e\u0441")):
             if len(pipes_mep) < 5: pipes_mep.append(row)
 
     # ?????????? ???? ?????? ????? ?????????
@@ -1727,6 +1660,13 @@ def executive_summary_view(request):
 
 
 def wagon1_view(request):
+    if request.method == "POST" and (request.FILES.get("pdf_file") or request.FILES.get("document")):
+        from django.shortcuts import redirect
+        post_copy = request.POST.copy()
+        post_copy["next"] = "/wagon/1/"
+        request.POST = post_copy
+        AdvancedConstructionControlView.as_view()(request)
+        return redirect("/wagon/1/")
     from django.db.models import Count
     from django.shortcuts import render
     from storage_control.models import PurchaseRequest
@@ -1754,11 +1694,10 @@ def wagon1_view(request):
     from storage_control.services.price_radar import sync_all_tomes_prices
     active_did = next(iter(docs_list)).id if docs_list else None
     fin = sync_all_tomes_prices(doc_id=active_did) if active_did else {"tot_base": 0, "tot_partner": 0, "tot_saving": 0}
-    from storage_control.services.wagon1_intake_ranker import rank_wagon1_items
-    from storage_control.services.input_calibrator import audit_all_tomes_integrity
-    req_id, ranked_items = rank_wagon1_items(items_preview, session_key=request.session.session_key or "anon")
-    audit_alerts = audit_all_tomes_integrity(DocM, PurchaseRequest)
-    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview, "ranked_items": ranked_items, "request_id": req_id, "audit_alerts": audit_alerts, "fin": fin, "active_did": active_did})
+    from storage_control.services.wagon1_intake_ranker import collect_wagon1_signals
+    sig_pack = collect_wagon1_signals(DocM, PurchaseRequest, items_preview, session_key=request.session.session_key or "anon")
+    req_id, ranked_items, audit_alerts, signals_status = sig_pack["request_id"], sig_pack["ranked_items"], sig_pack["audit_alerts"], sig_pack["signals_status"]
+    return render(request, "storage_control/wagon1.html", {"project_code": proj_code, "client_name": client_name, "docs": docs_list, "items_preview": items_preview, "ranked_items": ranked_items, "request_id": req_id, "audit_alerts": audit_alerts, "signals_status": signals_status, "fin": fin, "active_did": active_did})
 
 
 def wagon1_click_api(request):

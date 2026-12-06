@@ -56,3 +56,21 @@ def log_wagon1_click(request_id: str, item_id: int, position: int) -> None:
             f.write(json.dumps({"event": "click", "request_id": request_id, "item_id": item_id, "position": position, "ts": datetime.now(timezone.utc).isoformat()}, ensure_ascii=False) + "\n")
     except Exception:
         pass
+
+
+def collect_wagon1_signals(doc_model, purchase_model, items_preview: list, session_key: str = "anon") -> dict:
+    from storage_control.services.input_calibrator import audit_all_tomes_integrity
+    signals_status = []
+    try:
+        req_id, ranked = rank_wagon1_items(items_preview, session_key=session_key)
+        signals_status.append({"code": "SIG-LTR", "label": "Ранжирование позиций", "ok": True, "count": len(ranked)})
+    except Exception as exc:
+        req_id, ranked = "fallback-0000", []
+        signals_status.append({"code": "SIG-LTR", "label": "Ранжирование позиций", "ok": False, "err": str(exc)[:80]})
+    try:
+        alerts = audit_all_tomes_integrity(doc_model, purchase_model)
+        signals_status.append({"code": "SIG-AUD", "label": "Кросс-аудит титула", "ok": True, "count": len(alerts)})
+    except Exception as exc:
+        alerts = []
+        signals_status.append({"code": "SIG-AUD", "label": "Кросс-аудит титула", "ok": False, "err": str(exc)[:80]})
+    return {"request_id": req_id, "ranked_items": ranked, "audit_alerts": alerts, "signals_status": signals_status}

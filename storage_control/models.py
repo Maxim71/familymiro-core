@@ -567,3 +567,25 @@ class MaterialPriceCatalog(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     def __str__(self):
         return f"{self.canonical_name} ({self.base_price} ₽)"
+
+
+class KeyAliasRegistry(models.Model):
+    scope = models.CharField(max_length=40, default="api")
+    canonical_key = models.CharField(max_length=120)
+    alias_key = models.CharField(max_length=120)
+    is_active = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    class Meta:
+        unique_together = ("scope", "canonical_key", "alias_key")
+    def __str__(self):
+        return f"[{self.scope}] {self.canonical_key} <-> {self.alias_key}"
+
+class KeyChangeAuditLog(models.Model):
+    action = models.CharField(max_length=32)
+    scope = models.CharField(max_length=40, default="api")
+    canonical_key = models.CharField(max_length=120)
+    old_alias = models.CharField(max_length=120, blank=True, default="")
+    new_alias = models.CharField(max_length=120, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M:%S} | {self.action} | {self.canonical_key}: {self.old_alias} -> {self.new_alias}"
