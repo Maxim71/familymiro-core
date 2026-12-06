@@ -1,7 +1,47 @@
+from collections import defaultdict
 import re
 from django.core.cache import cache
 from storage_control.models import PurchaseRequest
 from storage_control.services.canonical_spec_sanitizer import sanitize_spec_item
+
+def reconcile_pdf_pages_volumes(doc_id: int) -> list[tuple[str, float, str]]:
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc = DocM.objects.filter(id=doc_id).first()
+    if not doc:
+        return []
+    full_txt = "\n".join((p.text or "") for p in doc.pages.all().order_by("page_number"))
+    if not full_txt.strip():
+        return []
+    found = defaultdict(float)
+    patterns = [
+        (r"(Плит[аы]\s+керамогранитн[аые]+[^\n]{0,60})", "м2"),
+        (r"(Шумостоп[^\n]{0,60})", "м2"),
+        (r"(Линолеум[^\n]{0,70})", "м2"),
+        (r"(Стяжка\s+полусухая[^\n]{0,60})", "м2"),
+        (r"(Обмазочная\s+гидроизоляция[^\n]{0,50})", "м2"),
+        (r"(Блоки\s+газобетонные[^\n]{0,60})", "м3"),
+        (r"(Кирпич[^\n]{0,60})", "м3"),
+        (r"(Перемычк[аи][^\n]{0,50})", "шт."),
+        (r"(Двер[ьи][^\n]{0,60})", "шт."),
+    ]
+    for block in full_txt.split("\n\n"):
+        areas = [float(a.replace(",", ".")) for a in re.findall(r"(\d{1,5}[.,]\d{1,2})\s*(?:м2|м²|м3|м³)", block)]
+        areas = [a for a in areas if a != 45.0 and a > 0.5]
+        if not areas:
+            continue
+        vol = max(areas)
+        for pat, unit in patterns:
+            m = re.search(pat, block, re.I)
+            if m:
+                ok, c_nm, _, _ = sanitize_spec_item(m.group(1), vol, unit)
+                if ok:
+                    found[(c_nm[:85], unit)] += vol
+    out = []
+    for (nm, u), tot in sorted(found.items(), key=lambda x: -x[1]):
+        q_val = round(tot, 2)
+        PurchaseRequest.objects.update_or_create(document=doc, material_name=nm, defaults={"required_qty": q_val, "deficit_qty": q_val, "unit": u})
+        out.append((nm, q_val, u))
+    return out
 
 def auto_heal_document(doc_id: int | None, force: bool = False) -> int:
     if not doc_id:
@@ -32,5 +72,6 @@ def auto_heal_document(doc_id: int | None, force: bool = False) -> int:
             r.material_name, r.required_qty, r.deficit_qty, r.unit = c_nm, c_q, c_q, c_u
             r.save()
             healed_changes += 1
+    reconcile_pdf_pages_volumes(doc_id)
     cache.set(ckey, True, 3600)
     return healed_changes
