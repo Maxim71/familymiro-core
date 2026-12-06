@@ -1,3 +1,4 @@
+from storage_control.services.canonical_spec_sanitizer import sanitize_spec_item
 import json, os
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -29,7 +30,11 @@ def rank_wagon1_items(items: list, session_key: str = "anon") -> tuple[str, list
     boosts = _load_item_boosts()
     scored = []
     for it in items:
-        nm = (it.material_name or "").lower()
+        ok_s, clean_nm, clean_q, clean_u = sanitize_spec_item(it.material_name, float(it.required_qty or 1.0), it.unit)
+        if not ok_s:
+            continue
+        it.material_name, it.required_qty, it.unit = clean_nm, clean_q, clean_u
+        nm = clean_nm.lower()
         base_score = 1.0
         if any(k in nm for k in ("лифт", "щит", "клапан", "реле", "кабел")):
             base_score += 2.5

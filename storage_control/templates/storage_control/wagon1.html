@@ -15,7 +15,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}th{background:#0b152c
     <span style="background:#fbbf24;color:#020617;padding:3px 9px;border-radius:6px;font-weight:900;font-size:12px;">ВАГОН 1 / 9</span>
     <span style="color:#cbd5e1;font-size:13px;">Объект: <strong style="color:#fff;">{{ project_code }}</strong></span>
   </div>
-  <div style="display:flex;gap:8px;"><button type="button" onclick="document.getElementById('w1-nc').style.display='flex'" class="btn" style="background:#f59e0b;color:#020617;">+ Новый клиент</button><a href="/wagon/1/?show_all=1" class="btn" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;">Все тома</a></div>
+  <div style="display:flex;gap:8px;"><button type="button" onclick="document.getElementById('w1-nc').style.display='flex'" class="btn" style="background:#f59e0b;color:#020617;">+ Новый клиент</button>{% if request.GET.staff == "1" %}<a href="/wagon/1/?staff=1" class="btn" style="background:#1e293b;color:#cbd5e1;border:1px solid #475569;">Все тома</a>{% endif %}</div>
 </div><div class="lobby">
   <div class="card">
     <form action="/wagon/1/" method="post" enctype="multipart/form-data">{% csrf_token %}<input id="w1-file" type="file" name="pdf_file" accept=".pdf" onchange="if(this.files.length)uploadWagon1SSE(this.form)" style="position:absolute;left:-9999px;"><label for="w1-file" class="drop" style="display:block;">
