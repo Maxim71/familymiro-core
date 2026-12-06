@@ -10,32 +10,22 @@ def reconcile_pdf_pages_volumes(doc_id: int) -> list[tuple[str, float, str]]:
     if not doc:
         return []
     full_txt = "\n".join((p.text or "") for p in doc.pages.all().order_by("page_number"))
-    if not full_txt.strip():
-        return []
     found = defaultdict(float)
-    patterns = [
-        (r"(Плит[аы]\s+керамогранитн[аые]+[^\n]{0,60})", "м2"),
-        (r"(Шумостоп[^\n]{0,60})", "м2"),
-        (r"(Линолеум[^\n]{0,70})", "м2"),
-        (r"(Стяжка\s+полусухая[^\n]{0,60})", "м2"),
-        (r"(Обмазочная\s+гидроизоляция[^\n]{0,50})", "м2"),
-        (r"(Блоки\s+газобетонные[^\n]{0,60})", "м3"),
-        (r"(Кирпич[^\n]{0,60})", "м3"),
-        (r"(Перемычк[аи][^\n]{0,50})", "шт."),
-        (r"(Двер[ьи][^\n]{0,60})", "шт."),
+    line_rules = [
+        (r"(Плит[аы]\s+керамогранитн[аые]+[^\n]{5,65}?)\s+(\d{1,4}[.,]\d{1,2})\s*(?:м2|м²)", "м2"),
+        (r"(Шумостоп[^\n]{5,65}?)\s+(\d{1,4}[.,]\d{1,2})\s*(?:м2|м²)", "м2"),
+        (r"(Линолеум[^\n]{5,75}?)\s+(\d{1,4}[.,]\d{1,2})\s*(?:м2|м²)", "м2"),
+        (r"(Стяжка\s+полусухая[^\n]{5,65}?)\s+(\d{1,4}[.,]\d{1,2})\s*(?:м2|м²)", "м2"),
+        (r"(Обмазочная\s+гидроизоляция[^\n]{5,60}?)\s+(\d{1,4}[.,]\d{1,2})\s*(?:м2|м²)", "м2"),
     ]
-    for block in full_txt.split("\n\n"):
-        areas = [float(a.replace(",", ".")) for a in re.findall(r"(\d{1,5}[.,]\d{1,2})\s*(?:м2|м²|м3|м³)", block)]
-        areas = [a for a in areas if a != 45.0 and a > 0.5]
-        if not areas:
-            continue
-        vol = max(areas)
-        for pat, unit in patterns:
-            m = re.search(pat, block, re.I)
-            if m:
-                ok, c_nm, _, _ = sanitize_spec_item(m.group(1), vol, unit)
-                if ok:
-                    found[(c_nm[:85], unit)] += vol
+    for pat, unit in line_rules:
+        for m in re.finditer(pat, full_txt, re.I):
+            vol = float(m.group(2).replace(",", "."))
+            if vol == 45.0 or vol <= 0.5:
+                continue
+            ok, c_nm, _, _ = sanitize_spec_item(m.group(1), vol, unit)
+            if ok and len(c_nm.split()) >= 2:
+                found[(c_nm[:85], unit)] += vol
     out = []
     for (nm, u), tot in sorted(found.items(), key=lambda x: -x[1]):
         q_val = round(tot, 2)
@@ -53,7 +43,7 @@ def auto_heal_document(doc_id: int | None, force: bool = False) -> int:
     healed_changes = 0
     for r in PurchaseRequest.objects.filter(document_id=doc_id).order_by("id"):
         raw_nm = (r.material_name or "").strip()
-        if raw_nm.endswith("/") or "(RAL 7006)" in raw_nm or "RAL 7006/RAL 9011)(" in raw_nm:
+        if raw_nm.endswith("/") or "(RAL 7006)" in raw_nm or "RAL 7006/RAL 9011)(" in raw_nm or len(raw_nm.split()) < 2:
             r.delete()
             healed_changes += 1
             continue
