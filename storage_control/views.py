@@ -1676,7 +1676,9 @@ def wagon1_view(request):
             if doc_obj.id not in cids:
                 cids.append(doc_obj.id)
             request.session["client_doc_ids"] = cids
-        last_uploaded = DocM.objects.order_by("-id").first()
+        import os
+        stem = os.path.splitext(up.name)[0]
+        last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first() or DocM.objects.order_by("-id").first()
         if last_uploaded:
             cids = request.session.get("client_doc_ids", [])
             if last_uploaded.id not in cids:
@@ -1753,7 +1755,9 @@ def wagon1_upload_sse_api(request):
         except Exception:
             DocM.objects.create(title=up.name, file=up)
         yield msg(80, "Очистка санитайзером и кросс-аудит БД...")
-        last_uploaded = DocM.objects.order_by("-id").first()
+        import os
+        stem = os.path.splitext(up.name)[0]
+        last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first() or DocM.objects.order_by("-id").first()
         if last_uploaded:
             cids = request.session.get("client_doc_ids", [])
             if last_uploaded.id not in cids:
