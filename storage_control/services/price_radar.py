@@ -1,3 +1,4 @@
+from storage_control.services.canonical_spec_sanitizer import sanitize_spec_item
 from storage_control.models import MaterialPriceCatalog, PurchaseRequest
 
 def sync_all_tomes_prices(query: str = "", doc_id=None, allowed_doc_ids=None) -> dict:
@@ -13,9 +14,11 @@ def sync_all_tomes_prices(query: str = "", doc_id=None, allowed_doc_ids=None) ->
     reqs = list(reqs_qs.order_by("id")[:40])
     cards, tot_base, tot_partner, priced_cnt = [], 0.0, 0.0, 0
     for r in reqs:
-        nm = (r.material_name or "").strip()
+        ok_s, nm, qty_s, u_s = sanitize_spec_item(r.material_name, float(r.required_qty or 1.0), r.unit)
+        if not ok_s:
+            continue
         low = nm.lower()
-        qty = float(r.required_qty or 1.0)
+        qty = qty_s
         hit = next((c for c in catalog if c.keyword in low), None)
         bp = float(hit.base_price) if hit else 0.0
         ap = float(hit.analog_price) if hit else 0.0
@@ -25,7 +28,7 @@ def sync_all_tomes_prices(query: str = "", doc_id=None, allowed_doc_ids=None) ->
         tot_base += s_b
         tot_partner += s_p
         cards.append({
-            "name": nm, "qty": r.required_qty, "unit": r.unit,
+            "name": nm, "qty": qty_s, "unit": u_s,
             "base_price": int(bp), "analog_name": hit.analog_name if hit else "Подбор аналога по прайсу",
             "analog_price": int(ap), "saving": int(max(0, s_b - s_p)),
             "supplier": hit.supplier if hit else "Запрос дилеру (Тула / МО)",

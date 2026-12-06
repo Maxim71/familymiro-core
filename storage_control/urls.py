@@ -27,6 +27,7 @@ from .views import (
 app_name = 'storage_control'
 
 urlpatterns = [
+    path("api/wagon1/upload-sse/", views.wagon1_upload_sse_api, name="wagon1_upload_sse_api"),
     path("api/wagon1/click/", views.wagon1_click_api, name="wagon1_click_api"),
     path("wagon/1/", views.wagon1_view, name="wagon1"),
     path("vector-audit/", views.vector_audit_view, name="vector_audit"),

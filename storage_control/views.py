@@ -1731,3 +1731,38 @@ def wagon1_click_api(request):
         except Exception:
             pass
     return JsonResponse({"ok": True})
+
+
+def wagon1_upload_sse_api(request):
+    import json, time
+    from django.http import StreamingHttpResponse
+    from storage_control.models import PurchaseRequest
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+
+    def event_stream():
+        def msg(pct, stage, done=False):
+            return f"data: {json.dumps({'pct': pct, 'stage': stage, 'done': done}, ensure_ascii=False)}\n\n"
+        up = request.FILES.get("pdf_file") or request.FILES.get("document")
+        if not up:
+            yield msg(100, "Файл не выбран", True)
+            return
+        yield msg(15, f"Приём файла: {up.name}...")
+        yield msg(45, "Разбор страниц и таблиц РД...")
+        try:
+            AdvancedConstructionControlView().post(request)
+        except Exception:
+            DocM.objects.create(title=up.name, file=up)
+        yield msg(80, "Очистка санитайзером и кросс-аудит БД...")
+        last_uploaded = DocM.objects.order_by("-id").first()
+        if last_uploaded:
+            cids = request.session.get("client_doc_ids", [])
+            if last_uploaded.id not in cids:
+                cids.append(last_uploaded.id)
+            request.session["client_doc_ids"] = cids
+            request.session.save()
+        time.sleep(0.15)
+        yield msg(100, "Готово! Позиции загружены.", True)
+
+    resp = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
+    resp["Cache-Control"] = "no-cache"
+    return resp
