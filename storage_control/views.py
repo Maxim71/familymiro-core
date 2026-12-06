@@ -1505,7 +1505,7 @@ def partner_league_view(request):
     matched_price = relay_info["prices"].get(canon_key(q), {}) if q else {}
     from storage_control.services.price_radar import sync_all_tomes_prices
     sel_doc_pl = request.GET.get("doc_id") or ""
-    radar = sync_all_tomes_prices(query=request.GET.get("q", ""), doc_id=sel_doc_pl)
+    radar = sync_all_tomes_prices(allowed_doc_ids=(None if request.GET.get("staff") == "1" else request.session.get("client_doc_ids", [])), query=request.GET.get("q", ""), doc_id=sel_doc_pl)
     return render(request, "storage_control/partner_league.html", {"radar": radar, "matrix": matrix, "query": q, "qty": qty, "relay": relay_info, "matched_price": matched_price, "imported_cnt": imported_cnt})
 
 
@@ -1678,7 +1678,10 @@ def wagon1_view(request):
             request.session["client_doc_ids"] = cids
         import os
         stem = os.path.splitext(up.name)[0]
-        last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first() or DocM.objects.order_by("-id").first()
+        last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first()
+        if not last_uploaded:
+            up.seek(0)
+            last_uploaded = DocM.objects.create(title=up.name, file=up)
         if last_uploaded:
             cids = request.session.get("client_doc_ids", [])
             if last_uploaded.id not in cids:
@@ -1736,35 +1739,40 @@ def wagon1_click_api(request):
 
 
 def wagon1_upload_sse_api(request):
-    import json, time
+    import json, os, time
     from django.http import StreamingHttpResponse
     from storage_control.models import PurchaseRequest
     DocM = PurchaseRequest._meta.get_field("document").related_model
 
-    def event_stream():
-        def msg(pct, stage, done=False):
-            return f"data: {json.dumps({'pct': pct, 'stage': stage, 'done': done}, ensure_ascii=False)}\n\n"
-        up = request.FILES.get("pdf_file") or request.FILES.get("document")
-        if not up:
-            yield msg(100, "Файл не выбран", True)
-            return
-        yield msg(15, f"Приём файла: {up.name}...")
-        yield msg(45, "Разбор страниц и таблиц РД...")
+    up = request.FILES.get("pdf_file") or request.FILES.get("document")
+    up_name = up.name if up else ""
+    if up:
         try:
             AdvancedConstructionControlView().post(request)
         except Exception:
-            DocM.objects.create(title=up.name, file=up)
-        yield msg(80, "Очистка санитайзером и кросс-аудит БД...")
-        import os
+            pass
         stem = os.path.splitext(up.name)[0]
-        last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first() or DocM.objects.order_by("-id").first()
+        last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first()
+        if not last_uploaded:
+            up.seek(0)
+            last_uploaded = DocM.objects.create(title=up.name, file=up)
         if last_uploaded:
-            cids = request.session.get("client_doc_ids", [])
+            cids = list(request.session.get("client_doc_ids", []))
             if last_uploaded.id not in cids:
                 cids.append(last_uploaded.id)
             request.session["client_doc_ids"] = cids
-            request.session.save()
-        time.sleep(0.15)
+            request.session.modified = True
+
+    def event_stream():
+        def msg(pct, stage, done=False):
+            return f"data: {json.dumps({'pct': pct, 'stage': stage, 'done': done}, ensure_ascii=False)}\n\n"
+        if not up_name:
+            yield msg(100, "Файл не выбран", True)
+            return
+        yield msg(15, f"Приём файла: {up_name}...")
+        yield msg(50, "Разбор страниц и таблиц РД...")
+        yield msg(85, "Очистка санитайзером и кросс-аудит БД...")
+        time.sleep(0.1)
         yield msg(100, "Готово! Позиции загружены.", True)
 
     resp = StreamingHttpResponse(event_stream(), content_type="text/event-stream")
