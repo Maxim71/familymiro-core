@@ -1,9 +1,10 @@
 from storage_control.models import MaterialPriceCatalog, PurchaseRequest
 
-def sync_all_tomes_prices(query: str = "", doc_id=None) -> dict:
+def sync_all_tomes_prices(query: str = "", doc_id=None, allowed_doc_ids=None) -> dict:
     catalog = list(MaterialPriceCatalog.objects.all())
     DocModel = PurchaseRequest._meta.get_field("document").related_model
-    all_docs = list(DocModel.objects.all().order_by("-id")[:30])
+    base_docs = DocModel.objects.filter(id__in=allowed_doc_ids) if isinstance(allowed_doc_ids, list) else DocModel.objects.all()
+    all_docs = list(base_docs.order_by("-id")[:30])
     reqs_qs = PurchaseRequest.objects.select_related("document").all()
     if doc_id and str(doc_id).isdigit():
         reqs_qs = reqs_qs.filter(document_id=int(doc_id))
