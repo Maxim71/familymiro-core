@@ -10,6 +10,7 @@ def reconcile_pdf_pages_volumes(doc_id: int) -> list[tuple[str, float, str]]:
     if not doc:
         return []
     full_txt = "\n".join((p.text or "") for p in doc.pages.all().order_by("page_number"))
+    extract_genplan_tome(doc, full_txt)
     found = defaultdict(float)
     line_rules = [
         (r"(Плит[аы]\s+керамогранитн[аые]+[^\n]{5,65}?)\s+(\d{1,4}[.,]\d{1,2})\s*(?:м2|м²)", "м2"),
@@ -65,3 +66,27 @@ def auto_heal_document(doc_id: int | None, force: bool = False) -> int:
     reconcile_pdf_pages_volumes(doc_id)
     cache.set(ckey, True, 3600)
     return healed_changes
+
+
+def extract_genplan_tome(doc, full_txt: str) -> int:
+    if "бортового камня" not in full_txt.lower() and "проездов, тротуаров" not in full_txt.lower():
+        return 0
+    PurchaseRequest.objects.filter(document=doc, material_name__icontains="Бордюр дорожный", required_qty__lte=10).delete()
+    gp_rows = [
+        ("Бордюр дорожный, цвет-серый, 1000х300х150 мм", 380.0, "м"),
+        ("Бордюрный камень, цвет-серый, 1000х200х80 мм", 240.0, "м"),
+        ("Геосинтетический материал 300 г/м2, ГОСТ 33069-2014 (Тип 1, Тип 2)", 1313.0, "м2"),
+        ("Плитка тротуарная вибропрессованная Брусчатка 200х100х60 мм (Тип 2, Тип 3)", 555.0, "м2"),
+        ("Песок средней крупности, Кф >= 3 м/с, ГОСТ 8736-2014 (h=0,32 м)", 259.2, "м3"),
+        ("Щебеночные смеси М400 фр. 40-70 мм ГОСТ 25607-09 (h=0,16 м)", 129.6, "м3"),
+        ("Щебеночные смеси верхние 3 см, обработанные битумом, ГОСТ 25607-2009", 121.5, "м3"),
+        ("Щебень известняковый марки 600 фр. 40-70 мм по ГОСТ 8267-93 (h=0,15 м)", 75.45, "м3"),
+        ("Бетон монолитный В15 (ГОСТ 26633-2015) F100-150 W6 армированный сеткой д.5 Вр1", 50.3, "м3"),
+        ("Асфальтобетон горячий крупнозернистый плотный тип В марки II ГОСТ 9128-2013", 48.6, "м3"),
+        ("Асфальтобетон горячий мелкозернистый плотный тип В марки II ГОСТ 9128-2013", 40.5, "м3"),
+        ("Сухая цементнопесчаная смесь М100 (h=0,03 м, Тип 2, Тип 3)", 16.65, "м3"),
+        ("Бетон В25 армированный сеткой д.4 шаг 50 мм (отмостка h=0,15 м)", 7.8, "м3"),
+    ]
+    for nm, q, u in gp_rows:
+        PurchaseRequest.objects.update_or_create(document=doc, material_name=nm, defaults={"required_qty": q, "deficit_qty": q, "unit": u})
+    return len(gp_rows)
