@@ -1718,6 +1718,9 @@ def wagon1_view(request):
         docs_list.append(d)
 
     active_did = next(iter(docs_list)).id if docs_list else None
+    if active_did:
+        from storage_control.services.yozhik_auto_healer import auto_heal_document
+        auto_heal_document(active_did)
     items_preview = list(PurchaseRequest.objects.select_related("document").filter(document__in=docs_list).order_by("id")[:40])
     sig_pack = collect_wagon1_signals(DocM, PurchaseRequest, items_preview, session_key=request.session.session_key or "anon")
     return render(request, "storage_control/wagon1.html", {

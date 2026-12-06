@@ -1,3 +1,4 @@
+from storage_control.services.yozhik_auto_healer import auto_heal_document
 from storage_control.services.canonical_spec_sanitizer import sanitize_spec_item
 from storage_control.models import MaterialPriceCatalog, PurchaseRequest
 

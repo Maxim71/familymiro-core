@@ -1,0 +1,36 @@
+import re
+from django.core.cache import cache
+from storage_control.models import PurchaseRequest
+from storage_control.services.canonical_spec_sanitizer import sanitize_spec_item
+
+def auto_heal_document(doc_id: int | None, force: bool = False) -> int:
+    if not doc_id:
+        return 0
+    ckey = f"yozhik_healed_doc_{doc_id}"
+    if not force and cache.get(ckey):
+        return 0
+    seen_norm = {}
+    healed_changes = 0
+    for r in PurchaseRequest.objects.filter(document_id=doc_id).order_by("id"):
+        raw_nm = (r.material_name or "").strip()
+        if raw_nm.endswith("/") or "(RAL 7006)" in raw_nm or "RAL 7006/RAL 9011)(" in raw_nm:
+            r.delete()
+            healed_changes += 1
+            continue
+        ok, c_nm, c_q, c_u = sanitize_spec_item(raw_nm, float(r.required_qty or 1.0), r.unit)
+        if not ok:
+            r.delete()
+            healed_changes += 1
+            continue
+        norm_key = (re.sub(r"[^a-zа-я0-9]+", "", c_nm.lower()), c_u.rstrip(".").lower())
+        if norm_key in seen_norm:
+            r.delete()
+            healed_changes += 1
+            continue
+        seen_norm[norm_key] = r.id
+        if c_nm != r.material_name or float(c_q) != float(r.required_qty or 0) or c_u != r.unit:
+            r.material_name, r.required_qty, r.deficit_qty, r.unit = c_nm, c_q, c_q, c_u
+            r.save()
+            healed_changes += 1
+    cache.set(ckey, True, 3600)
+    return healed_changes

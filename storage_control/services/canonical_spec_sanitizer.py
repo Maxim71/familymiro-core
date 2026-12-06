@@ -12,7 +12,7 @@ def sanitize_spec_item(raw_name: str, qty: float, unit: str) -> tuple[bool, str,
     q = float(qty or 0.0)
     if not nm or nm.lower() in BARE_UNITS or JUNK_PATTERNS.search(nm):
         return False, "", 0.0, u
-    if nm.endswith(" 0,") or re.match(r"^[0-9]+-[0-9]+-[0-9]+[^0-9\s]", nm):
+    if nm.endswith(" 0,") or nm.endswith("/") or re.match(r"^[0-9]+-[0-9]+-[0-9]+[^0-9\s]", nm):
         return False, "", 0.0, u
     if "диапазон измерения" in nm.lower():
         return False, "", 0.0, u
