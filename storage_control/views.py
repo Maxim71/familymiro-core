@@ -2433,6 +2433,7 @@ def construction_nodes_view(request):
     return HttpResponse(html)
 
 
+
 def commercial_conjuncture_view(request):
     import csv, io
     from django.http import HttpResponse, JsonResponse
@@ -2448,9 +2449,9 @@ def commercial_conjuncture_view(request):
     if fmt == "csv":
         buf = io.StringIO()
         w = csv.writer(buf, delimiter=";")
-        w.writerow(["???????", "???-??", "??.", "??? ????? / ???????", "??????? ???.", "??????????? 3 ??????", "???? ??", "????? ??"])
+        w.writerow(["\u041f\u043e\u0437\u0438\u0446\u0438\u044f", "\u041a\u043e\u043b-\u0432\u043e", "\u0415\u0434.", "\u0422\u0438\u043f \u0440\u0430\u0431\u043e\u0442", "\u0417\u0430\u043a\u0443\u043f\u043a\u0430", "\u041a\u043e\u043d\u044a\u044e\u043d\u043a\u0442\u0443\u0440\u0430", "\u0426\u0435\u043d\u0430 \u041a\u041f", "\u0421\u0443\u043c\u043c\u0430 \u041a\u041f"])
         for r in rows:
-            w.writerow([r["material"], r["qty"], r["unit"], f"{r['work_type']} ({r['brigade_norm']})", r["buy_price"], "/".join(map(str, r["conjuncture_quotes"])), r["kp_unit_price"], r["kp_total"]])
+            w.writerow([r["material"], r["qty"], r["unit"], r["work_type"], r["buy_price"], "/".join(map(str, r["conjuncture_quotes"])), r["kp_unit_price"], r["kp_total"]])
         resp = HttpResponse(buf.getvalue().encode("utf-8-sig"), content_type="text/csv; charset=utf-8")
         resp["Content-Disposition"] = 'attachment; filename="Conjuncture_KP_Matrix.csv"'
         return resp
@@ -2463,21 +2464,21 @@ def commercial_conjuncture_view(request):
         f"<td style='padding:8px;color:#34d399;font-weight:700;'>{r['kp_total']:,.2f} &#8381;</td></tr>"
         for r in rows
     )
-    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>????????????? ?????? ? ??</title></head>
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>\u041a\u043e\u043d\u044a\u044e\u043d\u043a\u0442\u0443\u0440\u043d\u044b\u0439 \u0430\u043d\u0430\u043b\u0438\u0437 \u0438 \u041a\u041f</title></head>
     <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1180px;margin:auto;'>
       <div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
-        <div><h2 style='margin:0;color:#38bdf8;'>????????????? ?????? (3 ??????), ????? ?????? ? ??</h2><small style='color:#94a3b8;'>????? ?? ?? ???????: <b style='color:#34d399;font-size:15px;'>{total_kp:,.2f} &#8381;</b></small></div>
+        <div><h2 style='margin:0;color:#38bdf8;'>\u041a\u043e\u043d\u044a\u044e\u043d\u043a\u0442\u0443\u0440\u043d\u044b\u0439 \u0430\u043d\u0430\u043b\u0438\u0437 (3 \u0434\u0438\u043b\u0435\u0440\u0430), \u041d\u043e\u0440\u043c\u044b \u0431\u0440\u0438\u0433\u0430\u0434 \u0438 \u041a\u041f</h2><small style='color:#94a3b8;'>\u0418\u0442\u043e\u0433\u043e \u041a\u041f: <b style='color:#34d399;font-size:15px;'>{total_kp:,.2f} &#8381;</b></small></div>
         <div style='display:flex;gap:8px;flex-wrap:wrap;'>
-          <a href='/commercial/?region=msk' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>?????? (1.15)</a>
-          <a href='/commercial/?region=mo' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>?? (1.08)</a>
-          <a href='/commercial/?region=reg' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>??????? (1.0)</a>
+          <a href='/commercial/?region=msk' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>\u041c\u043e\u0441\u043a\u0432\u0430 (1.15)</a>
+          <a href='/commercial/?region=mo' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>\u041c\u041e (1.08)</a>
+          <a href='/commercial/?region=reg' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>\u0420\u0435\u0433\u0438\u043e\u043d\u044b (1.0)</a>
           <a href='/commercial/?region={reg}&format=csv' style='padding:6px 12px;border-radius:8px;background:#10b981;color:#020617;font-weight:700;text-decoration:none;font-size:12px;'>&#11015; CSV / Excel</a>
           <a href='/commercial/?region={reg}&format=json' style='padding:6px 12px;border-radius:8px;border:1px solid #fbbf24;color:#fbbf24;text-decoration:none;font-size:12px;'>API JSON</a>
-          <a href='/' style='padding:6px 10px;color:#94a3b8;text-decoration:none;font-size:12px;'>?? ???????</a>
+          <a href='/' style='padding:6px 10px;color:#94a3b8;text-decoration:none;font-size:12px;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a>
         </div>
       </div>
       <table style='width:100%;border-collapse:collapse;background:#0f172a;border-radius:12px;overflow:hidden;font-size:13px;margin-top:16px;'>
-        <thead><tr style='background:#1e293b;text-align:left;'><th style='padding:8px;'>??????? / ??? ????? ? ???????</th><th style='padding:8px;'>???-??</th><th style='padding:8px;'>??????? + ??????????? 3 ??????</th><th style='padding:8px;'>???? ??</th><th style='padding:8px;'>????? ??</th></tr></thead>
+        <thead><tr style='background:#1e293b;text-align:left;'><th style='padding:8px;'>\u041f\u043e\u0437\u0438\u0446\u0438\u044f / \u0412\u0438\u0434 \u0440\u0430\u0431\u043e\u0442</th><th style='padding:8px;'>\u041a\u043e\u043b-\u0432\u043e</th><th style='padding:8px;'>\u0417\u0430\u043a\u0443\u043f\u043a\u0430 + 3 \u0434\u0438\u043b\u0435\u0440\u0430</th><th style='padding:8px;'>\u0426\u0435\u043d\u0430 \u041a\u041f</th><th style='padding:8px;'>\u0421\u0443\u043c\u043c\u0430 \u041a\u041f</th></tr></thead>
         <tbody>{tr}</tbody>
       </table>
     </body></html>"""
