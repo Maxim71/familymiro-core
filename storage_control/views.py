@@ -2382,7 +2382,7 @@ def construction_journals_view(request):
         <a href='/' style='color:#34d399;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a>
       </div>
       <div style='background:#064e3b33;border:1px solid #10b981;border-radius:12px;padding:12px 16px;margin:14px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;'>
-        <div><b>\u0421\u044d\u043a\u043e\u043d\u043e\u043c\u043b\u0435\u043d\u043e \u043e\u0442 \u0440\u0443\u0442\u0438\u043d\u043d\u043e\u0439 \u043f\u0438\u0441\u0430\u043d\u0438\u043d\u044b:</b> <span style='color:#34d399;font-size:18px;font-weight:800;'>{data['routine_saved_hours']} \u0447.</span></div>
+        <div><b>\u0427\u0438\u0441\u0442\u043e\u0442\u0430 \u041f\u0430\u0440\u0441\u0435\u0440\u0430 \u0421\u043e\u043a\u043e\u043b:</b> <span style='color:#34d399;font-size:18px;font-weight:800;'>{data['quality']['clean_pct']}%</span> &nbsp;|&nbsp; <b>\u0428\u0443\u043c/\u043a\u0430\u0437\u0443\u0441\u044b:</b> <span style='color:#fbbf24;font-weight:800;'>{data['quality']['noise_pct']}%</span> &nbsp;|&nbsp; <b>\u042d\u043a\u043e\u043d\u043e\u043c\u0438\u044f:</b> <span style='color:#38bdf8;font-weight:800;'>{data['routine_saved_hours']} \u0447.</span></div>
         <form method='get' style='display:flex;gap:8px;align-items:center;font-size:13px;'>
           \u041c\u043e\u0442\u043e\u0447\u0430\u0441\u044b: <input name='mh' value='{mh}' style='width:55px;padding:4px;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:6px;'>
           \u0411\u0435\u0442\u043e\u043d (\u043c3): <input name='m3' value='{m3}' style='width:65px;padding:4px;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:6px;'>
