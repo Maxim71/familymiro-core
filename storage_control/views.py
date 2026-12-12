@@ -2582,3 +2582,40 @@ def builder_assistant_ui(request):
       </div>
     </body></html>"""
     return HttpResponse(html)
+
+
+def fm_projection_set_view(request):
+    from django.http import HttpResponse, JsonResponse
+    from storage_control.services.portal_set_unifier import build_fm_projection_set
+    data = build_fm_projection_set()
+    if request.GET.get("format") in ("json", "jsonld"):
+        return JsonResponse(data, content_type="application/ld+json; charset=utf-8", json_dumps_params={"ensure_ascii": False, "indent": 2})
+    cards = ""
+    for ob in data["orbits"]:
+        t_badges = " ".join(f"<span style='background:#1e293b;color:#38bdf8;padding:3px 8px;border-radius:6px;font-size:11px;font-family:monospace;'>{t}</span>" for t in ob["templates"]) or "<span style='color:#64748b;font-size:11px;'>\u0421\u0435\u0440\u0432\u0438\u0441\u043d\u044b\u0439 \u043a\u043e\u043d\u0442\u0443\u0440</span>"
+        s_badges = " ".join(f"<span style='background:#064e3b66;color:#34d399;padding:3px 8px;border-radius:6px;font-size:11px;font-family:monospace;'>{s}</span>" for s in ob["services"])
+        cards += f"""<div style='background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;'>
+          <div style='display:flex;justify-content:space-between;align-items:center;'>
+            <span style='color:#d4af37;font-family:monospace;font-weight:800;'>{ob['orbit']}</span>
+            <span style='font-size:12px;color:#94a3b8;'>\u042d\u043b\u0435\u043c\u0435\u043d\u0442\u043e\u0432: <b>{ob['cardinality']}</b></span>
+          </div>
+          <h3 style='margin:6px 0 10px;font-size:16px;color:#fff;'>{ob['title']}</h3>
+          <div style='margin-bottom:8px;display:flex;flex-wrap:wrap;gap:5px;'>{t_badges}</div>
+          <div style='display:flex;flex-wrap:wrap;gap:5px;'>{s_badges}</div>
+        </div>"""
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>fm: [p] \u2014 \u041e\u0431\u044a\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u0435 \u043c\u043d\u043e\u0436\u0435\u0441\u0442\u0432 \u041f\u043e\u0440\u0442\u0430\u043b\u0430</title></head>
+    <body style='background:#050505;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1180px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d4af3766;padding-bottom:12px;margin-bottom:16px;'>
+        <div>
+          <h2 style='margin:0;color:#d4af37;'>fm: [p] &middot; \u041e\u0431\u044a\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u0435 \u043c\u043d\u043e\u0436\u0435\u0441\u0442\u0432 ({data['total_templates']} HTML &cup; {data['total_services']} \u0441\u0435\u0440\u0432\u0438\u0441\u043e\u0432)</h2>
+          <small style='color:#94a3b8;font-family:monospace;'>{data['formula']}</small>
+        </div>
+        <div style='display:flex;gap:10px;'>
+          <a href='/fm/p/?format=jsonld' style='padding:7px 12px;border-radius:8px;border:1px solid #d4af37;color:#d4af37;text-decoration:none;font-size:12px;font-weight:700;'>JSON-LD fm:[p]</a>
+          <a href='/assistant/' style='padding:7px 12px;border-radius:8px;background:#0ea5e9;color:#020617;text-decoration:none;font-size:12px;font-weight:700;'>\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a</a>
+          <a href='/' style='padding:7px 10px;color:#94a3b8;text-decoration:none;font-size:12px;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a>
+        </div>
+      </div>
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px;'>{cards}</div>
+    </body></html>"""
+    return HttpResponse(html)
