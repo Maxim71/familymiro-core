@@ -2619,3 +2619,17 @@ def fm_projection_set_view(request):
       <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px;'>{cards}</div>
     </body></html>"""
     return HttpResponse(html)
+
+
+def api_integration_packet(request):
+    from django.http import HttpResponse, JsonResponse
+    from storage_control.services.integration_gateway import build_1c_bitrix_packet, render_packet_xml
+    fmt = request.GET.get("format", "json")
+    approve = request.GET.get("approve") == "1"
+    reg = request.GET.get("region", "msk")
+    pkt = build_1c_bitrix_packet(None, approve=approve, region=reg)
+    if fmt == "xml":
+        resp = HttpResponse(render_packet_xml(pkt), content_type="application/xml; charset=utf-8")
+        resp["Content-Disposition"] = 'attachment; filename="FamilyMiro_1C_Exchange.xml"'
+        return resp
+    return JsonResponse(pkt, json_dumps_params={"ensure_ascii": False, "indent": 2})
