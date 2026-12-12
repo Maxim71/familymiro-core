@@ -2526,3 +2526,47 @@ def bot_photo_stream_view(request):
       </div>
     </body></html>"""
     return HttpResponse(html)
+
+
+def builder_assistant_ui(request):
+    from django.http import HttpResponse
+    from storage_control.services.assistant_copilot import ask_builder_copilot
+    q = request.GET.get("q", "")
+    ctx = ask_builder_copilot(None, q)
+    did = ctx["did"]
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>FamilyMiro AI \u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0421\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044f</title></head>
+    <body style='background:#050914;color:#e2e8f0;font-family:system-ui;margin:0;padding:20px;'>
+      <div style='max-width:1280px;margin:auto;'>
+        <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px;'>
+          <div><span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>COPILOT 2.0</span> <b style='font-size:18px;margin-left:8px;'>\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0421\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044f (\u0413\u043b\u0430\u0437\u0430 Telegram &middot; \u041c\u043e\u0437\u0433 \u0401\u0436\u0438\u043a &middot; \u0420\u0443\u043a\u0438 \u041f\u0422\u041e)</b></div>
+          <a href='/' style='color:#94a3b8;text-decoration:none;font-size:13px;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a>
+        </div>
+        <div style='display:grid;grid-template-columns:280px 1fr 290px;gap:16px;'>
+          <div style='background:#0b1222;border:1px solid #1e293b;border-radius:16px;padding:16px;'>
+            <div style='color:#38bdf8;font-weight:800;font-size:13px;margin-bottom:10px;'>1. \u0413\u041b\u0410\u0417\u0410 (Telegram \u0411\u043e\u0442)</div>
+            <p style='font-size:12px;color:#94a3b8;'>\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0444\u043e\u0442\u043e \u0441\u043e \u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0438 \u0443\u0437\u043b\u043e\u0432 \u0441\u0434\u0430\u0447\u0438:</p>
+            <a href='/assistant/?q=%D1%84%D0%BE%D1%82%D0%BE%20%D1%83%D0%B7%D0%BB%D0%B0' style='display:block;padding:9px 12px;background:#10b98122;border:1px solid #10b981;color:#34d399;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700;margin-bottom:8px;'>&#128247; \u041f\u0440\u0438\u043d\u044f\u0442\u044c \u0444\u043e\u0442\u043e \u0443\u0437\u043b\u0430 \u0438\u0437 TG</a>
+            <a href='/assistant/?q=%D1%81%D1%82%D0%B0%D1%80%D0%BE%D0%B5%20%D1%84%D0%BE%D1%82%D0%BE' style='display:block;padding:9px 12px;background:#ef444422;border:1px solid #ef4444;color:#f87171;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700;margin-bottom:8px;'>&#128683; \u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u00ab\u043d\u0435 \u0442\u043e \u0444\u043e\u0442\u043e\u00bb</a>
+            <a href='/bot/photo-stream/' style='display:block;padding:8px 12px;border:1px solid #334155;color:#cbd5e1;border-radius:10px;text-decoration:none;font-size:12px;'>\u0410\u0440\u0445\u0438\u0432 \u043f\u043e \u0434\u043d\u044f\u043c \u0438 \u043d\u0435\u0434\u0435\u043b\u044f\u043c &rarr;</a>
+          </div>
+          <div style='background:#0b1222;border:1px solid #0ea5e9;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;min-height:360px;'>
+            <div>
+              <div style='color:#38bdf8;font-weight:800;font-size:13px;margin-bottom:12px;'>2. \u041c\u041e\u0417\u0413 (\u0414\u0438\u0430\u043b\u043e\u0433 \u0441 \u0401\u0436\u0438\u043a\u043e\u043c &middot; {ctx['title']})</div>
+              <div style='background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:14px;font-size:14px;line-height:1.5;color:#f8fafc;'>{ctx['reply']}</div>
+            </div>
+            <form method='get' style='display:flex;gap:8px;margin-top:16px;'>
+              <input type='text' name='q' value='{q}' placeholder='\u0421\u043f\u0440\u043e\u0441\u0438\u0442\u0435 \u0401\u0436\u0438\u043a\u0430: \u0441\u043c\u0435\u0442\u0430 \u041a\u041f, \u0444\u043e\u0442\u043e \u0443\u0437\u043b\u0430, \u0430\u043a\u0442\u044b \u0410\u041e\u0421\u0420...' style='flex:1;padding:11px 14px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:13px;'>
+              <button type='submit' style='padding:11px 18px;border-radius:10px;border:none;background:#0ea5e9;color:#020617;font-weight:800;cursor:pointer;'>\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c</button>
+            </form>
+          </div>
+          <div style='background:#0b1222;border:1px solid #1e293b;border-radius:16px;padding:16px;'>
+            <div style='color:#34d399;font-weight:800;font-size:13px;margin-bottom:10px;'>3. \u0420\u0423\u041a\u0418 (1-\u043a\u043b\u0438\u043a \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u044b)</div>
+            <a href='/commercial/?format=csv' style='display:block;padding:9px 12px;background:#1e293b;color:#34d399;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700;margin-bottom:8px;'>&#11015; \u0421\u043c\u0435\u0442\u0430 \u041a\u041f + 3 \u0434\u0438\u043b\u0435\u0440\u0430 (.csv)</a>
+            <a href='/tasks/grid/?doc_id={did}&format=docx' style='display:block;padding:9px 12px;background:#1e293b;color:#38bdf8;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700;margin-bottom:8px;'>&#11015; \u0413\u0440\u0430\u0444\u0438\u043a \u0434\u0435\u0434\u043b\u0430\u0439\u043d\u043e\u0432 (.docx)</a>
+            <a href='/wagon/2/?doc_id={did}' style='display:block;padding:9px 12px;background:#1e293b;color:#fbbf24;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700;margin-bottom:8px;'>&#9989; \u041f\u0440\u0438\u0451\u043c\u043a\u0430 \u0441\u043a\u043b\u0430\u0434\u0430 (\u0412\u0430\u0433\u043e\u043d 2)</a>
+            <a href='/journals/' style='display:block;padding:9px 12px;background:#1e293b;color:#c084fc;border-radius:10px;text-decoration:none;font-size:12px;font-weight:700;'>&#128214; 4 \u0410\u0432\u0442\u043e-\u0416\u0443\u0440\u043d\u0430\u043b\u0430 \u0441\u0442\u0440\u043e\u0439\u043a\u0438</a>
+          </div>
+        </div>
+      </div>
+    </body></html>"""
+    return HttpResponse(html)
