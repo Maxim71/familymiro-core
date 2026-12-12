@@ -34,6 +34,7 @@ urlpatterns = [
     path("tenant/funnel/", views.tenant_funnel_cockpit, name="tenant_funnel"),
     path("api/yozhik/check/", views.api_yozhik_check, name="api_yozhik_check"),
     path("tasks/grid/", views.task_grid_view, name="task_grid"),
+    path("api/v1/integration/packet/", views.api_integration_packet, name="api_integration_packet"),
     path("assistant/", views.builder_assistant_ui, name="builder_assistant"),
     path("", views.clean_home_entry, name="clean_home"),
     path("classic/", AdvancedConstructionControlView.as_view, name="classic_index"),
