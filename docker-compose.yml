@@ -1,0 +1,30 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: familymiro-broker
+    restart: unless-stopped
+
+  web:
+    build: .
+    container_name: familymiro-fm-cube
+    ports:
+      - "8080:8080"
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+    volumes:
+      - ./db.sqlite3:/app/db.sqlite3
+    restart: unless-stopped
+
+  worker-prep:
+    build: .
+    container_name: familymiro-prep-worker
+    command: celery -A core worker -l info -Q prep,default
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+    volumes:
+      - ./db.sqlite3:/app/db.sqlite3
+    restart: unless-stopped

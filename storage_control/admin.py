@@ -111,3 +111,6 @@ admin.site.register(MaterialPriceCatalog)
 from .models import KeyAliasRegistry, KeyChangeAuditLog
 admin.site.register(KeyAliasRegistry)
 admin.site.register(KeyChangeAuditLog)
+
+from storage_control.models import JsonLdConfig
+admin.site.register(JsonLdConfig)

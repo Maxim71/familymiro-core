@@ -1832,3 +1832,427 @@ def wagon1_avatar_api(request):
         request.session["client_avatar_url"] = f"{settings.MEDIA_URL}avatars/{fname}"
         request.session.modified = True
     return redirect("/wagon/1/")
+
+
+def wagon1_jsonld_api(request):
+    from django.http import JsonResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.jsonld_finishing_processor import build_finishing_jsonld_package
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    did = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=did).first() if did else DocM.objects.order_by("-id").first()
+    return JsonResponse(build_finishing_jsonld_package(doc), json_dumps_params={"ensure_ascii": False, "indent": 2})
+
+
+def wagon1_assistant_api(request):
+    from django.http import JsonResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.jsonld_finishing_processor import query_assistant_bot
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    did = request.GET.get("doc_id")
+    q = request.GET.get("q", "")
+    doc = DocM.objects.filter(id=did).first() if did else DocM.objects.order_by("-id").first()
+    return JsonResponse(query_assistant_bot(doc, q), json_dumps_params={"ensure_ascii": False, "indent": 2})
+
+
+def wagon2_fact_delta_api(request):
+    from decimal import Decimal
+    from django.shortcuts import redirect
+    from storage_control.models import PurchaseRequest
+    if request.method == "POST":
+        iid = request.POST.get("item_id")
+        fval = (request.POST.get("fact_qty") or "").replace(",", ".").strip()
+        reason = (request.POST.get("delta_reason") or "").strip()
+        approve = request.POST.get("is_approved") == "1"
+        it = PurchaseRequest.objects.filter(id=iid).first()
+        if it and fval:
+            fq = Decimal(fval)
+            it.fact_qty = fq
+            it.delta_reason = reason
+            it.is_approved = approve
+            if fq != it.required_qty:
+                it.revision = "v1.1"
+                delta = fq - (it.required_qty or Decimal("0"))
+                if delta > 0:
+                    it.deficit_qty = (it.deficit_qty or Decimal("0")) + delta
+            it.save()
+    return redirect("/wagon/2/")
+
+
+def wagon2(request):
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.canonical_spec_sanitizer import is_prose_or_fragment
+    from storage_control.services.jsonld_finishing_processor import build_finishing_jsonld_package
+    from storage_control.services.turtle_ninja_tracer import trace_turtle_ninja_pools
+    from storage_control.services.cold_gaze_inspector import build_cold_gaze_card
+    from storage_control.services.live_pipeline import refresh_document_pipeline
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    docs = list(DocM.objects.order_by("-id")[:15])
+    did = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=did).first() if did else (docs[0] if docs else None)
+    if request.GET.get("recalc") == "1" and doc:
+        refresh_document_pipeline(doc)
+    raw_items = list(PurchaseRequest.objects.filter(document=doc).order_by("id")) if doc else []
+    items = [it for it in raw_items if not is_prose_or_fragment(it.material_name)]
+    pkg = build_finishing_jsonld_package(doc) if doc else {}
+    qc_map = {x["db_id"]: x["qc_rule"] for x in pkg.get("fm:wagon2QcChecklist", [])}
+    pool_map = {p["item_id"]: p for p in trace_turtle_ninja_pools(items)}
+    rows = [{"obj": it, "qc": qc_map.get(it.id, "Wagon 2 QC"), "pool": pool_map.get(it.id, {}), "gaze": build_cold_gaze_card(it.material_name)} for it in items]
+    delta_count = sum(1 for it in items if it.fact_qty is not None and it.delta_qty != 0)
+    return render(request, "storage_control/wagon2.html", {
+        "docs": docs,
+        "active_doc": doc,
+        "items": items,
+        "rows": rows,
+        "delta_count": delta_count,
+        "qc_count": len(qc_map),
+        "filtered_noise": len(raw_items) - len(items),
+    })
+
+
+
+def fm_standard_docs(request, field_name=None):
+    from django.http import HttpResponse
+    from storage_control.services.jsonld_finishing_processor import FM_SCHEMA_DOCS
+    from storage_control.services.cascade_cube_engine import CUBE_FACES, YAML_RULES_SPEC
+    active = field_name if field_name in FM_SCHEMA_DOCS else "cube"
+    face = request.GET.get("face", "face1")
+    if face not in CUBE_FACES:
+        face = "face1"
+    f_obj = CUBE_FACES[face]
+    spec = FM_SCHEMA_DOCS[active]
+    nav = " ".join(
+        f"<a href='/docs/fm/{k}/?face={face}' style='padding:6px 12px;border-radius:8px;text-decoration:none;border:1px solid #38bdf8;color:{'#020617' if k==active else '#38bdf8'};background:{'#38bdf8' if k==active else 'transparent'};font-weight:700;'>fm:{k}</a>"
+        for k in FM_SCHEMA_DOCS
+    )
+    face_btns = " ".join(
+        f"<a href='/docs/fm/{active}/?face={fk}' style='padding:5px 10px;border-radius:6px;text-decoration:none;font-size:12px;border:1px solid #10b981;color:{'#020617' if fk==face else '#34d399'};background:{'#10b981' if fk==face else 'transparent'};font-weight:700;'>{fv['title']}</a>"
+        for fk, fv in CUBE_FACES.items()
+    )
+    attrs_html = " ".join(f"<code style='background:#1e293b;padding:2px 8px;border-radius:6px;color:#38bdf8;'>{a}</code>" for a in f_obj["attrs"])
+    safe_type = spec["type"].replace("<", "&lt;").replace(">", "&gt;")
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>FamilyMiro [fm:] Standard Docs (MIT)</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:960px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>FamilyMiro Open Construction Standard [fm:] - MIT License</h2>
+        <span style='background:#064e3b;color:#34d399;padding:4px 10px;border-radius:999px;font-size:12px;'>CI/CD Contract: VERIFIED</span>
+      </div>
+      <div style='display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;'>{nav}</div>
+      <div style='background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:20px;'>
+        <div style='color:#38bdf8;font-size:13px;'>{spec['uri']} - Type: <code>{safe_type}</code></div>
+        <h3 style='margin:6px 0 10px;'>{spec['title']}</h3>
+        <p style='color:#cbd5e1;'>{spec['desc']}</p>
+        <div style='display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;'>{face_btns}</div>
+        <div style='display:flex;gap:18px;align-items:center;background:#020617;border:1px solid #0ea5e9;border-radius:12px;padding:16px;margin:12px 0;'>
+          <svg width='110' height='110' viewBox='0 0 120 120'>
+            <polygon points='60,12 106,36 60,60 14,36' fill='#38bdf822' stroke='#38bdf8' stroke-width='2'/>
+            <polygon points='14,36 60,60 60,108 14,84' fill='#0ea5e918' stroke='#38bdf8' stroke-width='2'/>
+            <polygon points='106,36 60,60 60,108 106,84' fill='#10b98118' stroke='#34d399' stroke-width='2'/>
+            <circle cx='60' cy='60' r='5' fill='#38bdf8'/>
+          </svg>
+          <div style='font-size:13px;line-height:1.6;'>
+            <b style='color:#34d399;'>{f_obj['title']}</b><br>
+            <span>{f_obj['desc']}</span><br>
+            <div style='margin-top:6px;'>Атрибуты: {attrs_html}</div>
+          </div>
+        </div>
+        <pre style='background:#020617;padding:14px;border-radius:10px;color:#34d399;overflow:auto;'>{spec['example']}</pre>
+        <div style='font-size:12px;color:#94a3b8;margin-top:10px;'>YAML Registry: Alias -&gt; Rule -&gt; Category -&gt; Cascade Multilabel</div>
+        <pre style='background:#020617;padding:14px;border-radius:10px;color:#38bdf8;overflow:auto;'>{YAML_RULES_SPEC}</pre>
+      </div>
+    </body></html>"""
+    return HttpResponse(html)
+
+
+def wagon3_foreman_pies(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.wall_pie_types import WALL_PIE_CATALOG, resolve_wall_pie
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc_id = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+    try:
+        area = float(request.GET.get("area", 120) or 120)
+    except ValueError:
+        area = 120.0
+    cards_html = ""
+    for grp, info in WALL_PIE_CATALOG.items():
+        pie = resolve_wall_pie(grp, area)
+        layers_li = "".join(
+            f"<li style='margin:4px 0;display:flex;justify-content:space-between;'><span>{l['name']}</span><b style='color:#34d399;'>{l['total']} {l['unit']}</b></li>"
+            for l in pie["layers"]
+        )
+        cards_html += f"""
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;'>
+          <div style='display:flex;justify-content:space-between;align-items:center;'>
+            <span style='background:#0284c733;color:#38bdf8;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;'>{info['code']}</span>
+            <span style='font-size:11px;color:#94a3b8;'>{info['gost']}</span>
+          </div>
+          <h3 style='margin:8px 0 6px;font-size:16px;color:#f8fafc;'>{info['base']}</h3>
+          <div style='font-size:12px;color:#38bdf8;margin-bottom:8px;'>Расчёт на площадь: <b>{area} м²</b></div>
+          <ul style='list-style:none;padding:0;margin:0;font-size:13px;border-top:1px solid #1e293b;padding-top:8px;'>{layers_li}</ul>
+        </div>"""
+    did = getattr(doc, "id", 67)
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>Вагон 3 - Кабинет прораба (Пироги 1-5)</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1120px;margin:auto;'>
+      <div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #1e293b;padding-bottom:14px;'>
+        <div>
+          <h2 style='margin:0;color:#38bdf8;'>Вагон 3 · Кабинет прораба: Пироги стен (Типы 1-5)</h2>
+          <div style='font-size:12px;color:#94a3b8;margin-top:4px;'>
+            <a href='/wagon/2/?doc_id={did}' style='color:#38bdf8;'>← Вагон 2 (Склад)</a> |
+            <a href='/docs/fm/cube/' style='color:#34d399;'>Прозрачный Куб [fm:]</a>
+          </div>
+        </div>
+        <form method='get' style='display:flex;gap:8px;align-items:center;'>
+          <input type='hidden' name='doc_id' value='{did}'>
+          <label style='font-size:13px;'>Площадь этажа (м²):</label>
+          <input type='number' step='1' name='area' value='{int(area)}' style='width:90px;padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-weight:700;'>
+          <button type='submit' style='padding:7px 14px;border-radius:8px;border:none;background:#0ea5e9;color:#020617;font-weight:700;cursor:pointer;'>Рассчитать наряд</button>
+        </form>
+      </div>
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-top:18px;'>{cards_html}</div>
+    </body></html>"""
+    return HttpResponse(html)
+
+
+def wagon2_ttn_reconcile(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.ttn_reconciler import reconcile_ttn_lines
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc_id = request.GET.get("doc_id") or request.POST.get("doc_id")
+    doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+    did = getattr(doc, "id", 67)
+    sample = "\u0414\u0432\u0435\u0440\u044c \u043f\u0440\u043e\u0442\u0438\u0432\u043e\u043f\u043e\u0436\u0430\u0440\u043d\u0430\u044f \u0414-4 2100x900 EI60 - 2\n\u041f\u0435\u0440\u0435\u043c\u044b\u0447\u043a\u0430 \u0441\u0442\u0430\u043b\u044c\u043d\u0430\u044f \u041f\u0420-16 - 5\n\u041d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u044b\u0439 \u043a\u0440\u0430\u043d \u0448\u0430\u0440\u043e\u0432\u044b\u0439 DN50 - 10"
+    raw_ttn = request.POST.get("ttn_text", sample)
+    rows = reconcile_ttn_lines(doc, raw_ttn)
+    tr_html = "".join(
+        f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:8px;'>{r['ttn_line']}<br><small style='color:#94a3b8;'>{r['coarse']}</small></td><td style='padding:8px;'><b>{r['ttn_qty']}</b></td><td style='padding:8px;color:#38bdf8;'>{r['matched_name']}</td><td style='padding:8px;'>{r['plan_qty']}</td><td style='padding:8px;color:{'#34d399' if r['status']=='OK' else '#f87171'};font-weight:700;'>{r['status']} ({r['delta']:+g})</td></tr>"
+        for r in rows
+    )
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>Умная сверка ТТН (Reranker)</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1080px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>Вагон 2 · Умная сверка ТТН поставщика (Cascade Reranker)</h2>
+        <div><a href='/wagon/2/?doc_id={did}' style='color:#38bdf8;'>← Склад</a> | <a href='/wagon/3/?doc_id={did}' style='color:#34d399;'>Вагон 3 (Пироги) →</a></div>
+      </div>
+      <form method='post' style='margin:16px 0;'>
+        <input type='hidden' name='doc_id' value='{did}'>
+        <textarea name='ttn_text' rows='4' style='width:100%;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:10px;padding:10px;font-family:monospace;'>{raw_ttn}</textarea>
+        <button type='submit' style='margin-top:8px;padding:8px 16px;border-radius:8px;border:none;background:#0ea5e9;color:#020617;font-weight:700;cursor:pointer;'>Сверить ТТН с проектом</button>
+      </form>
+      <table style='width:100%;border-collapse:collapse;background:#0f172a;border-radius:12px;overflow:hidden;font-size:13px;'>
+        <thead><tr style='background:#1e293b;text-align:left;'><th style='padding:8px;'>Строка ТТН</th><th style='padding:8px;'>ТТН</th><th style='padding:8px;'>Проект (Top-1 Reranker)</th><th style='padding:8px;'>Проект</th><th style='padding:8px;'>Вердикт</th></tr></thead>
+        <tbody>{tr_html}</tbody>
+      </table>
+    </body></html>"""
+    return HttpResponse(html)
+
+
+def api_prep_pipeline(request):
+    import json
+    from django.http import JsonResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.celery_prep_pipeline import run_independent_prep_pipeline
+    src = request.GET.get("source", "PDF")
+    sample = "\u0414-4 \u0414\u0432\u0435\u0440\u044c \u043f\u0440\u043e\u0442\u0438\u0432\u043e\u043f\u043e\u0436\u0430\u0440\u043d\u0430\u044f 2100x900 EI60 2\n\u041d\u0435\u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u044b\u0439 \u0443\u0437\u0435\u043b \u043f\u0440\u0438\u043c\u044b\u043a\u0430\u043d\u0438\u044f 14"
+    payload = request.POST.get("payload") or request.GET.get("payload") or sample
+    catalog = [{"name": r.material_name, "qty": float(r.required_qty or 0)} for r in PurchaseRequest.objects.all()[:50]]
+    out = run_independent_prep_pipeline(src, payload, catalog=catalog)
+    return JsonResponse(out, json_dumps_params={"ensure_ascii": False, "indent": 2})
+
+
+def market_hub_seo_generator(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.seo_market_generator import generate_seo_product_card, SEO_CATEGORIES
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc_id = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+    cat_filter = request.GET.get("cat", "")
+    items = list(PurchaseRequest.objects.filter(document=doc).order_by("id")[:24]) if doc else []
+    cards = [generate_seo_product_card(it.material_name, float(it.required_qty or 1), it.unit or "\u0448\u0442.") for it in items]
+    if cat_filter:
+        cards = [c for c in cards if c["category_slug"] == cat_filter]
+    cat_pills = "<a href='/market-hub/seo/' style='padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>\u0412\u0441\u0435 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438</a> " + " ".join(
+        f"<a href='/market-hub/seo/?cat={v['slug']}' style='padding:6px 12px;border-radius:8px;border:1px solid #10b981;color:#34d399;text-decoration:none;font-size:12px;'>{v['title']}</a>"
+        for v in SEO_CATEGORIES.values()
+    )
+    cards_html = ""
+    for c in cards[:12]:
+        f_tags = " ".join(f"<span style='background:#1e293b;padding:2px 8px;border-radius:6px;font-size:11px;color:#38bdf8;'>{f}</span>" for f in c["filters"])
+        rec_tags = " &bull; ".join(c["recommendations"])
+        cards_html += f"""
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;'>
+          <div style='font-size:11px;color:#34d399;font-weight:700;'>{c['category_title']}</div>
+          <h3 style='margin:6px 0;font-size:15px;color:#f8fafc;'>{c['title']}</h3>
+          <div style='font-size:12px;color:#94a3b8;margin-bottom:8px;'><b>SEO Title:</b> {c['seo_meta']['title']}</div>
+          <div style='font-size:12px;color:#cbd5e1;margin-bottom:8px;'>{c['seo_meta']['description']}</div>
+          <div style='margin-bottom:8px;'>Фильтры: {f_tags}</div>
+          <div style='font-size:12px;color:#fbbf24;border-top:1px solid #1e293b;padding-top:6px;'><b>С этим берут:</b> {rec_tags}</div>
+        </div>"""
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>Market Hub SEO &amp; B2B Catalog Generator</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1160px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>Market Hub &middot; Авто-генерация SEO-карточек, фильтров и рекомендаций</h2>
+        <a href='/docs/fm/' style='color:#34d399;'>Стандарт [fm:] (MIT)</a>
+      </div>
+      <div style='display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;'>{cat_pills}</div>
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;'>{cards_html}</div>
+    </body></html>"""
+    return HttpResponse(html)
+
+
+def wagon9_aosr_pto(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.aosr_generator import build_aosr_acts_for_document
+    from storage_control.services.pipeline_gatekeeper import evaluate_wagon_gates
+    from storage_control.services.fact_cross_linker import build_cross_fact_chain
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc_id = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+    did = getattr(doc, "id", 75)
+    gates = evaluate_wagon_gates(doc)
+    if not gates["aosr_unlocked"]:
+        return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><title>\u0412\u0430\u0433\u043e\u043d 9 \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d</title></head>
+        <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:40px;max-width:760px;margin:auto;'>
+          <div style='background:#1e1b18;border:2px solid #f59e0b;border-radius:16px;padding:24px;'>
+            <div style='color:#fbbf24;font-weight:700;font-size:13px;'>\u041f\u041e\u0420\u042f\u0414\u041e\u041a \u0412\u0410\u0413\u041e\u041d\u041e\u0412: 1 (\u041f\u0440\u043e\u0435\u043a\u0442) &rarr; 2 (\u0421\u043a\u043b\u0430\u0434) &rarr; 3 (\u0421\u043e\u043a\u043e\u043b) &rarr; 9 (\u0410\u043a\u0442\u044b \u0410\u041e\u0421\u0420)</div>
+            <h2 style='margin:10px 0;color:#fff;'>{gates['blocker_title']}</h2>
+            <p style='color:#cbd5e1;line-height:1.5;'>{gates['blocker_reason']}</p>
+            <a href='{gates['next_url']}' style='display:inline-block;margin-top:10px;padding:10px 18px;border-radius:10px;background:#0ea5e9;color:#020617;font-weight:700;text-decoration:none;'>{gates['next_label']}</a>
+          </div>
+        </body></html>""")
+    acts = build_aosr_acts_for_document(doc)
+    chains = {c["item_id"]: c for c in build_cross_fact_chain(doc)}
+    rows_html = "".join(
+        f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:8px;color:#38bdf8;font-weight:700;'>{a['act_number']}</td><td style='padding:8px;'>{a['date']}</td><td style='padding:8px;'>{a['work_name']}</td><td style='padding:8px;'>{a['fact_qty']} / {a['plan_qty']} {a['unit']}</td><td style='padding:8px;color:{'#34d399' if a['is_ok'] else '#f87171'};font-weight:700;'>{a['status']}</td></tr>"
+        for a in acts
+    )
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>Вагон 9 - АОСР ПТО</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1120px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>Вагон 9 · Исполнительная документация ПТО (АОСР)</h2>
+        <div><a href='/wagon/3/?doc_id={did}' style='color:#38bdf8;'>← Вагон 3</a> | <a href='/wagon/9/export-344pr/?doc_id={did}' style='color:#fbbf24;font-weight:700;'>⬇ Скачать Реестр 344/пр (.xlsx)</a> | <a href='/api/fm/cube/?doc_id={did}' style='color:#34d399;'>JSON-LD Cube API</a></div>
+      </div>
+      <table style='width:100%;border-collapse:collapse;background:#0f172a;border-radius:12px;overflow:hidden;font-size:13px;margin-top:16px;'>
+        <thead><tr style='background:#1e293b;text-align:left;'><th style='padding:8px;'>№ Акта</th><th style='padding:8px;'>Дата</th><th style='padding:8px;'>Освидетельствуемые работы</th><th style='padding:8px;'>Факт / План</th><th style='padding:8px;'>Заключение Технадзора</th></tr></thead>
+        <tbody>{rows_html}</tbody>
+      </table>
+    </body></html>"""
+    return HttpResponse(html)
+
+def api_fm_cube(request):
+    from django.http import JsonResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.aosr_generator import build_full_cube_api_payload
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc_id = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+    return JsonResponse(build_full_cube_api_payload(doc), json_dumps_params={"ensure_ascii": False, "indent": 2})
+
+
+def unified_control_hub(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.celery_prep_pipeline import hybrid_e5_tfidf_search
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc = DocM.objects.order_by("-id").first()
+    did = getattr(doc, "id", 75)
+    q = request.GET.get("q", "").strip()
+    corpus = [{"name": r.material_name, "qty": float(r.required_qty or 0), "unit": r.unit or "\u0448\u0442."} for r in PurchaseRequest.objects.all()[:150]]
+    hits = hybrid_e5_tfidf_search(q, corpus, top_k=6) if q else corpus[:6]
+    hits_html = "".join(
+        f"<div style='padding:8px 12px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;'><span>{h['name']}</span><b style='color:#34d399;'>{h['qty']} {h['unit']}</b></div>"
+        for h in hits
+    )
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>Единый Пульт Бронепоезда FamilyMiro</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1140px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>БРОНЕПОЕЗД 2.0 · Единый Пульт Управления</h2>
+        <span style='background:#064e3b;color:#34d399;padding:4px 12px;border-radius:999px;font-size:12px;'>Docker Cube + Celery DAG + [fm:] MIT</span>
+      </div>
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0;'>
+        <a href='/wagon/2/?doc_id={did}' style='background:#0f172a;border:1px solid #0ea5e9;border-radius:12px;padding:14px;text-decoration:none;color:#f8fafc;'><b style='color:#38bdf8;'>Вагон 2 · Склад</b><br><small style='color:#94a3b8;'>Холодный взор + Бот поступления</small></a>
+        <a href='/wagon/2/ttn/?doc_id={did}' style='background:#0f172a;border:1px solid #0ea5e9;border-radius:12px;padding:14px;text-decoration:none;color:#f8fafc;'><b style='color:#38bdf8;'>Сверка ТТН (Reranker)</b><br><small style='color:#94a3b8;'>Проверка накладных и пересорта</small></a>
+        <a href='/wagon/3/?doc_id={did}&area=120' style='background:#0f172a;border:1px solid #10b981;border-radius:12px;padding:14px;text-decoration:none;color:#f8fafc;'><b style='color:#34d399;'>Вагон 3 · Прораб</b><br><small style='color:#94a3b8;'>Пироги стен (Типы 1-5) на м²</small></a>
+        <a href='/wagon/9/aosr/?doc_id={did}' style='background:#0f172a;border:1px solid #10b981;border-radius:12px;padding:14px;text-decoration:none;color:#f8fafc;'><b style='color:#34d399;'>Вагон 9 · АОСР ПТО</b><br><small style='color:#94a3b8;'>Акты скрытых работ + Технадзор</small></a>
+        <a href='/docs/fm/cube/' style='background:#0f172a;border:1px solid #a855f7;border-radius:12px;padding:14px;text-decoration:none;color:#f8fafc;'><b style='color:#c084fc;'>Прозрачный Куб [fm:]</b><br><small style='color:#94a3b8;'>4 грани + YAML + MIT Docs</small></a>
+        <a href='/market-hub/seo/' style='background:#0f172a;border:1px solid #f59e0b;border-radius:12px;padding:14px;text-decoration:none;color:#f8fafc;'><b style='color:#fbbf24;'>Market Hub SEO</b><br><small style='color:#94a3b8;'>Карточки, фильтры, рекомендации</small></a>
+      </div>
+      <form method='get' style='display:flex;gap:8px;margin-bottom:14px;'>
+        <input type='text' name='q' value='{q}' placeholder='Гибридный поиск E5 + TF-IDF по всем объектам (напр. труба или Д-4)...' style='flex:1;padding:10px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;'>
+        <button type='submit' style='padding:10px 18px;border-radius:8px;border:none;background:#0ea5e9;color:#020617;font-weight:700;cursor:pointer;'>Найти (E5 + TF-IDF)</button>
+      </form>
+      <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;overflow:hidden;font-size:13px;'>{hits_html}</div>
+    </body></html>"""
+    return HttpResponse(html)
+
+
+def tenant_modules_studio(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.tenant_modules import predict_tenant_modules
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc = DocM.objects.order_by("-id").first()
+    did, title = getattr(doc, "id", 75), getattr(doc, "title", "02-24.0454-AR0.pdf")
+    sel = request.GET.getlist("m") if "custom" in request.GET else None
+    mods = predict_tenant_modules(title, active_keys=sel)
+    cards = "".join(
+        f"<div style='background:#0f172a;border:1px solid {'#0ea5e9' if m['enabled'] else '#1e293b'};border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;'>"
+        f"<div><label style='font-weight:700;cursor:pointer;'><input type='checkbox' name='m' value='{m['key']}' {'checked' if m['enabled'] else ''}> {m['title']}</label>"
+        f" <small style='color:#34d399;'>{'[\u041f\u0440\u0435\u0434\u0443\u0433\u0430\u0434\u0430\u043d\u043e]' if m['predicted'] else ''}</small>"
+        f"<div style='font-size:12px;color:#94a3b8;margin-top:4px;'>{m['desc']}</div></div>"
+        f"<div>{f'<a href="{m["url"]}?doc_id={did}" style="color:#38bdf8;font-size:12px;font-weight:700;">\u041e\u0442\u043a\u0440\u044b\u0442\u044c &rarr;</a>' if m['enabled'] else '<span style="color:#64748b;font-size:12px;">\u041e\u0442\u043a\u043b\u044e\u0447\u0451\u043d</span>'}</div></div>"
+        for m in mods
+    )
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>Конструктор модулей</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:960px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>Конструктор контейнеров клиента (/modules/)</h2>
+        <a href='/hub/' style='color:#34d399;'>Единый Пульт /hub/</a>
+      </div>
+      <p style='font-size:13px;color:#94a3b8;'>Объект: <b style='color:#fff;'>{title}</b></p>
+      <form method='get' style='display:flex;flex-direction:column;gap:10px;'>
+        <input type='hidden' name='custom' value='1'>{cards}
+        <div style='display:flex;gap:10px;margin-top:8px;'>
+          <button type='submit' style='padding:9px 16px;border-radius:8px;border:none;background:#0ea5e9;color:#020617;font-weight:700;cursor:pointer;'>При\u043cенить выбор</button>
+          <a href='/modules/' style='padding:9px 16px;border-radius:8px;border:1px solid #10b981;color:#34d399;text-decoration:none;font-size:13px;font-weight:700;'>А\u0432\u0442\u043e-\u043f\u0440\u0435\u0434\u0443\u0433\u0430\u0434\u0430\u043d\u0438\u0435</a>
+        </div>
+      </form>
+    </body></html>"""
+    return HttpResponse(html)
+
+
+def export_reestr_344pr_xlsx(request):
+    import io
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.aosr_generator import build_aosr_acts_for_document
+    from storage_control.services.pipeline_gatekeeper import evaluate_wagon_gates
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc_id = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+    gates = evaluate_wagon_gates(doc)
+    if not gates["aosr_unlocked"]:
+        return HttpResponse(gates["blocker_reason"], status=403)
+    acts = build_aosr_acts_for_document(doc)
+    try:
+        import openpyxl
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Reestr_ID_344pr"
+        ws.append(["\u0420\u0415\u0415\u0421\u0422\u0420 \u0418\u0421\u041f\u041e\u041b\u041d\u0418\u0422\u0415\u041b\u042c\u041d\u041e\u0419 \u0414\u041e\u041a\u0423\u041c\u0415\u041d\u0422\u0410\u0426\u0418\u0418 (344/\u043f\u0440)"])
+        ws.append(["\u2116 \u043f/\u043f", "\u041d\u0430\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u0430", "\u041d\u043e\u043c\u0435\u0440 \u0438 \u0434\u0430\u0442\u0430", "\u0420\u0430\u0437\u0434\u0435\u043b \u0420\u0414 / \u041e\u0441\u0438", "\u041a\u043e\u043b-\u0432\u043e \u043b\u0438\u0441\u0442\u043e\u0432", "\u041f\u0440\u0438\u043c\u0435\u0447\u0430\u043d\u0438\u0435"])
+        rd = getattr(doc, "title", "02-24.0454-AR0.pdf")
+        for i, a in enumerate(acts, start=1):
+            ws.append([i, f"\u0410\u043a\u0442 \u043e\u0441\u0432\u0438\u0434\u0435\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u044f \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u0440\u0430\u0431\u043e\u0442 ({a['work_name']})", f"{a['act_number']} \u043e\u0442 {a['date']}", rd, 4, "\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u2116 3 (\u044d\u043a\u0437. 1-4)"])
+        buf = io.BytesIO()
+        wb.save(buf)
+        resp = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        resp["Content-Disposition"] = f'attachment; filename="Reestr_ID_344pr_doc_{getattr(doc, "id", 0)}.xlsx"'
+        return resp
+    except Exception:
+        csv_lines = ["N;Document;NumberDate;RD;Sheets;Note"] + [f"{i};{a['work_name']};{a['act_number']} {a['date']};{getattr(doc, 'title', '')};4;Prilozhenie 3" for i, a in enumerate(acts, start=1)]
+        return HttpResponse("\n".join(csv_lines), content_type="text/csv; charset=utf-8")

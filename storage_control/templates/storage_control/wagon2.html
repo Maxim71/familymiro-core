@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вагон 2 / 9 · Склад, приёмка ТТН и контроль геометрии</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#070d19;color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:18px 20px 48px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#0b1324;border:1px solid #1e293b;border-radius:14px;padding:12px 16px;margin-bottom:16px}
+.badge{background:#f59e0b;color:#020617;font-weight:800;font-size:12px;padding:5px 10px;border-radius:8px;letter-spacing:.4px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:#1e293b;color:#e2e8f0;text-decoration:none;border:1px solid #334155;padding:7px 13px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer}
+.btn:hover{border-color:#f59e0b;color:#fff}
+.card{background:#0b1324;border:1px solid #1e293b;border-radius:14px;padding:16px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px}
+.kpi small{color:#94a3b8;display:block;font-size:12px}.kpi b{font-size:22px;color:#f8fafc}
+input,select{background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:8px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 12px;border-bottom:1px solid #1e293b;text-align:left}
+th{color:#94a3b8;font-weight:600;background:#0f172a}tr:hover td{background:#0f172a88}
+.pill{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700}
+.p-ok{background:#064e3b;color:#6ee7b7}.p-warn{background:#78350f;color:#fcd34d}.p-rev{background:#1e3a8a;color:#93c5fd}
+</style>
+</head>
+<body><div class="wrap">
+<div class="top">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <a href="/bronetrain/" class="btn">← 9 Вагонов</a>
+    <a href="/hub/" class="btn">Вагон 1 (Приёмка РД)</a>
+    <span class="badge">ВАГОН 2 / 9</span>
+    <strong style="font-size:15px;">Склад, приёмка ТТН и контроль геометрии</strong>
+  </div>
+  <form method="get" style="display:inline-flex;gap:6px;align-items:center;"><select name="doc_id" onchange="this.form.submit()">{% for d in docs %}<option value="{{ d.id }}" {% if active_doc and d.id == active_doc.id %}selected{% endif %}>{{ d.title|truncatechars:34 }}</option>{% endfor %}</select></form><span style="font-size:12px;color:#94a3b8;">Ёжик отсеял шума: {{ filtered_noise }}</span><a href="/api/wagon1/jsonld/{% if active_doc %}?doc_id={{ active_doc.id }}{% endif %}" target="_blank" class="btn" style="background:#0ea5e9;color:#020617;border:none;">Цифровой паспорт (1С / API)</a>
+</div>
+
+<div class="grid3">
+  <div class="kpi"><small>Позиций в контуре приёмки</small><b>{{ items|length }}</b></div>
+  <div class="kpi"><small>С отклонением Факт / ТТН (+Delta)</small><b style="color:#fbbf24;">{{ delta_count }}</b></div>
+  <div class="kpi"><small>Правил входного контроля ГОСТ / EI</small><b style="color:#38bdf8;">{{ qc_count }}</b></div>
+</div>
+
+
+
+<div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-color:#10b981;background:#071917;">
+  <div style="font-size:13px;color:#a7f3d0;">
+    <strong style="color:#34d399;">Пульс движения:</strong>
+    Вагон 1 (Проект) → <b>Вагон 2 (Склад: {{ rows|length }} поз.)</b> → <a href="/wagon/3/?doc_id={{ doc.id }}" style="color:#38bdf8;">Вагон 3 (Бригады) →</a> Вагон 9 (Факт)
+  </div>
+  <a class="btn" style="border-color:#10b981;color:#34d399;text-decoration:none;font-size:12px;" href="/wagon/2/?doc_id={{ doc.id }}&recalc=1">↻ Пересчитать по онтологии</a>
+</div>
+<div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-color:#0ea5e9;">
+  <strong style="color:#38bdf8;">Бот поступления (приёмка фуры):</strong>
+  <input id="bot-q" type="text" placeholder="Введите марку из ТТН (напр. ГС3 или Д-4)..." style="flex:1;min-width:220px;" oninput="filterIntakeBot(this.value)">
+  <span id="bot-hint" style="font-size:12px;color:#94a3b8;">Покажу эталон «Холодный взор», сертификат и стоп-фактор</span>
+</div>
+<form method="post" action="/api/wagon2/fact-delta/" class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+  {% csrf_token %}
+  <strong style="color:#fbbf24;width:100%;">Замер по факту / Приёмка ТТН (+Delta допработ и ревизия v1.1):</strong>
+  <select name="item_id" style="flex:1;min-width:260px;">
+    {% for it in items %}<option value="{{ it.id }}">{{ it.material_name|truncatechars:56 }} (План: {{ it.required_qty }} {{ it.unit }})</option>{% endfor %}
+  </select>
+  <input type="text" name="fact_qty" placeholder="Факт объём" required style="width:130px;">
+  <select name="delta_reason">
+    <option value="Погрешность геометрии монолита">Погрешность монолита (слой штукатурки)</option>
+    <option value="Расхождение по ТТН при приёмке">Расхождение по ТТН (щебень / металл)</option>
+    <option value="Изменение проектного решения (Изм. 1)">Изменение решения (Изм. 1)</option>
+  </select>
+  <label style="display:inline-flex;align-items:center;gap:5px;font-size:13px;"><input type="checkbox" name="is_approved" value="1" checked> Утверждено</label>
+  <button type="submit" style="background:#f59e0b;color:#020617;border:none;border-radius:8px;padding:8px 16px;font-weight:800;cursor:pointer;">Зафиксировать факт</button>
+</form>
+
+<div class="card" style="overflow-x:auto;">
+  <table>
+    <thead><tr><th>Материал / Марка</th><th>План (РД)</th><th>Факт / ТТН</th><th>Дельта (+Delta)</th><th>Входной контроль / Статус</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ r.pool.color|default:'#10b981' }};margin-right:6px;" title="{{ r.pool.badge }}"></span><strong>{{ r.obj.material_name }}</strong>{% if r.obj.delta_reason %}<div style="color:#fbbf24;font-size:12px;">Причина: {{ r.obj.delta_reason }}</div>{% endif %}</td>
+        <td>{{ r.obj.required_qty }} {{ r.obj.unit }}</td>
+        <td>{% if r.obj.fact_qty != None %}<b>{{ r.obj.fact_qty }} {{ r.obj.unit }}</b>{% else %}<span style="color:#64748b;">—</span>{% endif %}</td>
+        <td>{% if r.obj.delta_qty %}<span class="pill p-warn">{% if r.obj.delta_qty > 0 %}+{% endif %}{{ r.obj.delta_qty }} {{ r.obj.unit }}</span>{% else %}<span style="color:#64748b;">0</span>{% endif %}</td>
+        <td>
+          <span class="pill p-rev">{{ r.obj.revision }}</span>
+          {% if r.obj.is_approved %}<span class="pill p-ok">Утверждено</span>{% endif %}
+          <div style="color:#38bdf8;font-size:12px;margin-top:3px;">{{ r.qc }}</div><button type="button" class="btn" style="padding:4px 9px;font-size:12px;margin-top:4px;border-color:#38bdf8;color:#38bdf8;" onclick="openColdGaze(this)" data-name="{{ r.obj.material_name }}" data-title="{{ r.gaze.title }}" data-dims="{{ r.gaze.dims }}" data-look="{{ r.gaze.look }}" data-check="{{ r.gaze.check }}" data-stop="{{ r.gaze.stop }}" data-svg="{{ r.gaze.svg|escape }}">Холодный взор</button>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px;">Загрузите PDF-раздел в Вагоне 1 — позиции автоматически появятся здесь.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div id="cg-modal" style="display:none;position:fixed;inset:0;background:#020617cc;align-items:center;justify-content:center;z-index:999;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:#0b1324;border:1px solid #38bdf8;border-radius:16px;max-width:520px;width:100%;padding:20px;color:#e2e8f0;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="color:#38bdf8;font-size:15px;">ХОЛОДНЫЙ ВЗОР · Эталон приёмки</strong>
+      <button type="button" class="btn" onclick="document.getElementById('cg-modal').style.display='none'">✕</button>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;background:#0f172a;padding:12px;border-radius:12px;margin-bottom:12px;">
+      <div id="cg-svg"></div>
+      <div><div id="cg-name" style="font-weight:700;color:#fff;"></div><div id="cg-title" style="font-size:12px;color:#38bdf8;"></div><div style="font-size:12px;color:#94a3b8;">Габариты: <b id="cg-dims" style="color:#f8fafc;"></b></div></div>
+    </div>
+    <div style="font-size:13px;line-height:1.5;">
+      <p style="margin:6px 0;"><b>1. Как должно выглядеть:</b> <span id="cg-look"></span></p>
+      <p style="margin:6px 0;"><b style="color:#38bdf8;">2. Что замерить:</b> <span id="cg-check"></span></p>
+      <p style="margin:6px 0;color:#fca5a5;"><b>3. Стоп-фактор (отказ):</b> <span id="cg-stop"></span></p>
+    </div>
+  </div>
+</div>
+<script>
+function openColdGaze(b){
+  document.getElementById("cg-name").textContent=b.dataset.name;
+  document.getElementById("cg-title").textContent=b.dataset.title;
+  document.getElementById("cg-dims").textContent=b.dataset.dims;
+  document.getElementById("cg-look").textContent=b.dataset.look;
+  document.getElementById("cg-check").textContent=b.dataset.check;
+  document.getElementById("cg-stop").textContent=b.dataset.stop;
+  document.getElementById("cg-svg").innerHTML=b.dataset.svg;
+  document.getElementById("cg-modal").style.display="flex";
+}
+function filterIntakeBot(q){
+  q=(q||"").trim().toLowerCase();
+  let shown=0;
+  document.querySelectorAll("tbody tr").forEach(tr=>{
+    const ok=!q||tr.textContent.toLowerCase().includes(q);
+    tr.style.display=ok?"":"none";
+    if(ok)shown++;
+  });
+  document.getElementById("bot-hint").textContent=q?("Найдено позиций: "+shown):"Покажу эталон «Холодный взор», сертификат и стоп-фактор";
+}
+</script>
+</div></body></html>

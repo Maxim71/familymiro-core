@@ -189,6 +189,17 @@ class WarehouseTmc(models.Model):
     item_code = models.CharField(max_length=100, primary_key=True, verbose_name="Код материала по ГОСТ")
     nomenclature = models.CharField(max_length=255, verbose_name="Номенклатурное наименование")
     unit = models.CharField(max_length=50, default="ед.", verbose_name="Ед. изм.")
+
+    fact_qty = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    delta_reason = models.CharField(max_length=160, blank=True, default="")
+    revision = models.CharField(max_length=32, blank=True, default="v1.0")
+    is_approved = models.BooleanField(default=False)
+
+    @property
+    def delta_qty(self) -> float:
+        if self.fact_qty is None:
+            return 0.0
+        return round(float(self.fact_qty) - float(self.required_qty or 0), 3)
     stock_balance = models.DecimalField(max_digits=12, decimal_places=2, default=0.0, verbose_name="Остаток на складе")
     owner = models.ForeignKey(
     User,
@@ -254,6 +265,17 @@ class SectionDict(models.Model):
         return f"{self.code} — {self.section}"
 
 class PurchaseRequest(models.Model):
+
+    fact_qty = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
+    delta_reason = models.CharField(max_length=160, blank=True, default="")
+    revision = models.CharField(max_length=32, blank=True, default="v1.0")
+    is_approved = models.BooleanField(default=False)
+
+    @property
+    def delta_qty(self) -> float:
+        if self.fact_qty is None:
+            return 0.0
+        return round(float(self.fact_qty) - float(self.required_qty or 0), 3)
     RECORD_TYPES = [
         ('BUY', '🛒 Закупка ТМЦ'),
         ('TEP', '📊 ТЭП (График ГПР/ННС)'),
@@ -589,3 +611,22 @@ class KeyChangeAuditLog(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M:%S} | {self.action} | {self.canonical_key}: {self.old_alias} -> {self.new_alias}"
+
+
+class JsonLdConfig(models.Model):
+    base_domain = models.URLField("??????? ????? JSON-LD", default="https://familymiro.ru")
+    namespace_path = models.CharField("???? ???????", max_length=120, default="/ns/construction#")
+
+    class Meta:
+        verbose_name = "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u0430 JSON-LD"
+        verbose_name_plural = "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u0430 JSON-LD"
+
+    def __str__(self):
+        return f"{self.base_domain.rstrip('/')}{self.namespace_path}"
+
+    @classmethod
+    def get_ns(cls) -> str:
+        obj = cls.objects.order_by("id").first()
+        if not obj:
+            return "https://familymiro.ru"
+        return f"{obj.base_domain.rstrip('/')}/{obj.namespace_path.lstrip('/')}"
