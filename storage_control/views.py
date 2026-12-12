@@ -2256,3 +2256,66 @@ def export_reestr_344pr_xlsx(request):
     except Exception:
         csv_lines = ["N;Document;NumberDate;RD;Sheets;Note"] + [f"{i};{a['work_name']};{a['act_number']} {a['date']};{getattr(doc, 'title', '')};4;Prilozhenie 3" for i, a in enumerate(acts, start=1)]
         return HttpResponse("\n".join(csv_lines), content_type="text/csv; charset=utf-8")
+
+
+def clean_home_entry(request):
+    from storage_control.services.clean_home_portal import render_clean_home
+    return render_clean_home(request)
+
+
+def task_grid_view(request):
+    from django.http import HttpResponse, JsonResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.task_grid_docxtpl import build_json_task_grid, render_task_grid_docx_bytes
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc_id = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+    did = getattr(doc, "id", 80)
+    fmt = request.GET.get("format", "html")
+    if fmt in ("json", "jsonld"):
+        return JsonResponse(build_json_task_grid(doc), content_type="application/ld+json; charset=utf-8", json_dumps_params={"ensure_ascii": False, "indent": 2})
+    if fmt == "docx":
+        raw = render_task_grid_docx_bytes(doc)
+        resp = HttpResponse(raw, content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        resp["Content-Disposition"] = f'attachment; filename="TaskGrid_Deadlines_doc_{did}.docx"'
+        return resp
+    grid = build_json_task_grid(doc)
+    p_col = {"CRITICAL": "#f87171", "HIGH": "#fbbf24", "NORMAL": "#34d399"}
+    rows_html = "".join(
+        f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:8px;color:#38bdf8;'>{t['task_id']}</td><td style='padding:8px;'>{t['name']}<br><small style='color:#94a3b8;'>{t['discipline']}</small></td><td style='padding:8px;'>{t['qty']} {t['unit']}</td><td style='padding:8px;color:{p_col.get(t['priority'],'#fff')};font-weight:700;'>{t['priority']}</td><td style='padding:8px;font-weight:700;'>{t['deadline']}</td></tr>"
+        for t in grid["tasks"]
+    )
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>\u0421\u0435\u0442\u043a\u0430 \u0441\u0440\u043e\u043a\u043e\u0432 \u0438 \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442\u043e\u0432 (JSON-LD + docxtpl)</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1120px;margin:auto;'>
+      <div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>JSON-LD \u0441\u0435\u0442\u043a\u0430 \u0437\u0430\u0434\u0430\u0447, \u0434\u0435\u0434\u043b\u0430\u0439\u043d\u043e\u0432 \u0438 \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442\u043e\u0432 (docxtpl)</h2>
+        <div style='display:flex;gap:12px;'>
+          <a href='/tasks/grid/?doc_id={did}&format=docx' style='padding:7px 14px;border-radius:8px;background:#0ea5e9;color:#020617;font-weight:700;text-decoration:none;font-size:13px;'>\u2b07 \u0421\u043a\u0430\u0447\u0430\u0442\u044c Word (.docx)</a>
+          <a href='/tasks/grid/?doc_id={did}&format=jsonld' style='padding:7px 14px;border-radius:8px;border:1px solid #34d399;color:#34d399;text-decoration:none;font-size:13px;font-weight:700;'>Load JSON-LD</a>
+          <a href='/' style='padding:7px 12px;color:#94a3b8;text-decoration:none;font-size:13px;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a>
+        </div>
+      </div>
+      <table style='width:100%;border-collapse:collapse;background:#0f172a;border-radius:12px;overflow:hidden;font-size:13px;margin-top:16px;'>
+        <thead><tr style='background:#1e293b;text-align:left;'><th style='padding:8px;'>Task ID</th><th style='padding:8px;'>\u0417\u0430\u0434\u0430\u0447\u0430 / \u041f\u043e\u0437\u0438\u0446\u0438\u044f</th><th style='padding:8px;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:8px;'>\u041f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442</th><th style='padding:8px;'>\u0414\u0435\u0434\u043b\u0430\u0439\u043d</th></tr></thead>
+        <tbody>{rows_html}</tbody>
+      </table>
+    </body></html>"""
+    return HttpResponse(html)
+
+
+def api_yozhik_check(request):
+    from django.http import JsonResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.task_grid_docxtpl import build_json_task_grid
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc = DocM.objects.order_by("-id").first()
+    grid = build_json_task_grid(doc)
+    top5 = grid["tasks"][:5]
+    tg_digest = "\n".join(f"? {t.get('fm:Label', t['name'])} ? {t.get('fm:Reason', '')}" for t in top5)
+    return JsonResponse({
+        "agent": "Yozhik-Assistant-1.6",
+        "telegram_ready": True,
+        "checked_count": len(grid["tasks"]),
+        "telegram_message_preview": tg_digest,
+        "tasks": top5,
+    }, json_dumps_params={"ensure_ascii": False, "indent": 2})

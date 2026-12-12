@@ -20,6 +20,18 @@ FM_SCHEMA_DOCS = {
     "deadline": {"uri": "fm:deadline", "type": "ISO8601DateTime", "title": "\u041a\u043e\u043d\u0442\u0440\u043e\u043b\u044c\u043d\u044b\u0439 \u0441\u0440\u043e\u043a \u0438 \u0433\u0440\u0430\u0444\u0438\u043a \u044d\u0442\u0430\u043f\u043e\u0432", "desc": "\u0414\u0435\u0434\u043b\u0430\u0439\u043d\u044b \u043f\u043e\u0441\u0442\u0430\u0432\u043a\u0438 \u0438 \u0441\u0434\u0430\u0447\u0438 \u044d\u0442\u0430\u043f\u043e\u0432 1-4.", "example": '"2026-12-25T18:00:00+03:00"'},
 }
 
+
+def resolve_smart_agents(chars: list[dict], event_feed: list[dict]) -> list[dict]:
+    has_intake = any(c.get("fm:factQty", 0) > 0 for c in chars)
+    has_doors = any("\u0434\u0432\u0435\u0440" in (c.get("name") or "").lower() or "\u0434-" in (c.get("name") or "").lower() for c in chars)
+    has_masonry = any("\u043f\u0440-" in (c.get("name") or "").lower() or "\u043f\u0435\u0440\u0435\u043c\u044b\u0447" in (c.get("name") or "").lower() for c in chars)
+    return [
+        {"@id": "urn:fm:agent:1", "id": "agent-1", "role": "masonry_lintels", "dependsOnEvent": None, "botState": "ACTIVE" if (has_intake and has_masonry) else ("READY" if has_intake else "WAITING_INTAKE"), "botBrief": "\u0427\u0438\u0442\u0430\u044e \u043f\u0440\u0438\u0451\u043c\u043a\u0443 \u043a\u043b\u0430\u0434\u043a\u0438 \u0438 \u043f\u0435\u0440\u0435\u043c\u044b\u0447\u0435\u043a"},
+        {"@id": "urn:fm:agent:2", "id": "agent-2", "role": "plaster_prep", "dependsOnEvent": "urn:fm:agent:1", "botState": "ACTIVE" if has_intake else "BLOCKED_BY_DEPENDENCY", "botBrief": "\u0421\u0432\u0435\u0440\u044f\u044e \u0441\u043b\u043e\u0438 \u043f\u0438\u0440\u043e\u0433\u043e\u0432 1-5 \u043f\u043e\u0441\u043b\u0435 \u043a\u043b\u0430\u0434\u043a\u0438"},
+        {"@id": "urn:fm:agent:3", "id": "agent-3", "role": "doors_windows", "dependsOnEvent": "urn:fm:agent:2", "botState": "ACTIVE" if (has_intake and has_doors) else "BLOCKED_BY_DEPENDENCY", "botBrief": "\u041a\u043e\u043d\u0442\u0440\u043e\u043b\u0438\u0440\u0443\u044e \u043f\u0440\u043e\u0451\u043c\u044b \u0438 \u0448\u0438\u043b\u044c\u0434\u044b EI60"},
+        {"@id": "urn:fm:agent:4", "id": "agent-4", "role": "final_finishing", "dependsOnEvent": "urn:fm:agent:3", "botState": "STANDBY" if has_intake else "BLOCKED_BY_DEPENDENCY", "botBrief": "\u0413\u043e\u0442\u043e\u0432\u043b\u044e \u0444\u0438\u043d\u0438\u0448 \u0438 \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0443 \u0432 \u0410\u041e\u0421\u0420 344/\u043f\u0440"},
+    ]
+
 def build_finishing_jsonld_package(doc) -> dict:
     items = list(PurchaseRequest.objects.filter(document=doc).order_by("id"))
     pools = trace_turtle_ninja_pools(items)
@@ -50,12 +62,7 @@ def build_finishing_jsonld_package(doc) -> dict:
         "license": "MIT",
         "fm:documentId": getattr(doc, "id", None),
         "fm:excludeEngineeringNetworks": True,
-        "fm:agents": [
-            {"@id": "urn:fm:agent:1", "id": "agent-1", "role": "masonry_lintels"},
-            {"@id": "urn:fm:agent:2", "id": "agent-2", "role": "plaster_prep"},
-            {"@id": "urn:fm:agent:3", "id": "agent-3", "role": "doors_windows"},
-            {"@id": "urn:fm:agent:4", "id": "agent-4", "role": "final_finishing"},
-        ],
+        "fm:agents": resolve_smart_agents(chars, [{"event": "ONTOLOGY_SYNCED", "items": len(chars)}]),
         "step": [{"@type": "HowToStep", "position": 1, "name": "masonry_lintels"}, {"@type": "HowToStep", "position": 2, "name": "plaster_prep"}, {"@type": "HowToStep", "position": 3, "name": "doors_windows"}, {"@type": "HowToStep", "position": 4, "name": "final_finishing"}],
         "fm:installationSchedule": [
             {"@type": "HowToStep", "step": 1, "work": "masonry_lintels"},
@@ -65,7 +72,8 @@ def build_finishing_jsonld_package(doc) -> dict:
         ],
         "fm:eventFeed": [{"event": "ONTOLOGY_SYNCED", "items": len(chars)}],
         "fm:characteristics": chars,
-        "fm:wagon2QcChecklist": [{"name": c["name"], "qc_rule": "EI60 / GOST check"} for c in chars],
+        "fm:wagon2QcChecklist": [{"db_id": c["id"], "name": c["name"], "qc_rule": "EI60 / GOST check"} for c in chars],
+        "fm:sphereCubeVertices": [{"vertex": f"V{i+1}", "@id": c["@id"], "db_id": c["id"], "link": "Sphere<->Cube"} for i, c in enumerate(chars[:8])],
         "fm:ninjaPools": list(pools.values()) if isinstance(pools, dict) else list(pools),
         "fm:cost": {"currency": "RUB", "itemsCount": len(chars)},
         "fm:deadline": {"stage1": "2026-12-20", "stage4": "2026-12-30"},

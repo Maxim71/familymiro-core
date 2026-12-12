@@ -27,6 +27,10 @@ from .views import (
 app_name = 'storage_control'
 
 urlpatterns = [
+    path("api/yozhik/check/", views.api_yozhik_check, name="api_yozhik_check"),
+    path("tasks/grid/", views.task_grid_view, name="task_grid"),
+    path("", views.clean_home_entry, name="clean_home"),
+    path("classic/", AdvancedConstructionControlView.as_view, name="classic_index"),
     path("wagon/9/export-344pr/", views.export_reestr_344pr_xlsx, name="export_344pr"),
     path("modules/", views.tenant_modules_studio, name="tenant_modules"),
     path("hub/", views.unified_control_hub, name="unified_hub"),
