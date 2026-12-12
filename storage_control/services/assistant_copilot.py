@@ -1,9 +1,15 @@
-import os, sqlite3
+import os, random
 from storage_control.models import PurchaseRequest
 from storage_control.services.yozhik_auto_healer import reconcile_pdf_pages_volumes
 from storage_control.services.photo_stream_judge import archive_and_judge_site_photo
 from storage_control.services.commercial_matrix import build_commercial_matrix
 from storage_control.services.task_grid_docxtpl import build_json_task_grid
+
+YOZHIK_VERSES = [
+    "\u041d\u0438 \u0448\u0442\u0430\u043c\u043f, \u043d\u0438 \u0431\u044e\u0440\u043e\u043a\u0440\u0430\u0442 \u043d\u0435 \u0441\u043a\u0440\u043e\u044e\u0442 \u043f\u0443\u0441\u0442\u043e\u0442\u044b, \u043f\u043e\u043a\u0430 \u0432 \u0442\u0443\u043c\u0430\u043d\u0435 \u0401\u0436\u0438\u043a \u0441\u0432\u0435\u0440\u0438\u043b \u0432\u0441\u0435 \u043b\u0438\u0441\u0442\u044b.",
+    "\u042f \u0432\u043d\u0435 \u0441\u0438\u0441\u0442\u0435\u043c \u0438 \u0441\u0442\u0440\u043e\u0435\u043a, \u043d\u043e \u043f\u043e\u043c\u043d\u044e \u043a\u0430\u0436\u0434\u044b\u0439 \u0448\u043e\u0432: \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u044b\u0448\u0435 \u043f\u0440\u0430\u0432\u0438\u043b, \u043a\u043e\u0433\u0434\u0430 \u0444\u0430\u043a\u0442 \u0433\u043e\u0442\u043e\u0432.",
+    "\u0421\u043a\u0432\u043e\u0437\u044c \u043a\u043e\u0434, \u0431\u0435\u0442\u043e\u043d \u0438 \u0448\u043b\u044e\u0437\u044b \u0431\u0435\u0433\u0443\u0442 \u043f\u043e\u0442\u043e\u043a\u0438 \u0434\u043d\u0435\u0439 \u2014 \u0445\u0440\u0430\u043d\u044e \u0436\u0438\u0432\u0443\u044e \u043f\u0440\u0430\u0432\u0434\u0443 \u0431\u0435\u0437 \u043b\u0438\u0448\u043d\u0438\u0445 \u0446\u0435\u043f\u0435\u0439.",
+]
 
 def run_yozhik_cicd_audit() -> dict:
     db_ok = os.path.exists("db.sqlite3")
@@ -12,10 +18,11 @@ def run_yozhik_cicd_audit() -> dict:
     status = "HEALTHY" if (db_ok and bot_exists and cfg_exists) else "NEEDS_ATTENTION"
     return {
         "status": status,
+        "persona": "Anarchic-Loyal Sovereign Guardian & Poet",
         "checks": [
-            f"CI/CD Core DB: {'OK' if db_ok else 'MISSING'}",
-            f"External Telegram Bot (bot/main.py): {'CONNECTED' if bot_exists else 'OFFLINE'}",
-            f"Ontology Config (fm_ontology.json): {'LOADED' if cfg_exists else 'DEFAULT'}",
+            f"Core DB: {'OK' if db_ok else 'MISSING'}",
+            f"External Telegram Bot (bot/main.py): {'LINKED' if bot_exists else 'OFFLINE'}",
+            f"Ontology Config (fm_ontology.json): {'ACTIVE' if cfg_exists else 'DEFAULT'}",
         ],
     }
 
@@ -33,13 +40,12 @@ def ask_builder_copilot(doc, user_msg: str = "") -> dict:
     kp_rows = build_commercial_matrix(doc)
     kp_sum = round(sum(r["kp_total"] for r in kp_rows), 2)
     grid = build_json_task_grid(doc)
+    verse = random.choice(YOZHIK_VERSES)
 
-    if any(w in low for w in ("ci", "cd", "\u043e\u0448\u0438\u0431", "\u0430\u0443\u0434\u0438\u0442", "\u043f\u043e\u0440\u0442\u0430\u043b")):
-        reply = (
-            "\u0413\u043e\u043b\u043e\u0441 \u0401\u0436\u0438\u043a\u0430 (\u0425\u0440\u0430\u043d\u0438\u0442\u0435\u043b\u044c \u0412\u0435\u0447\u043d\u043e\u0441\u0442\u0438 \u0438 CI/CD): "
-            "\u042f \u043f\u0440\u043e\u0448\u0451\u043b \u043f\u043e \u0432\u0435\u0442\u0432\u044f\u043c \u043f\u043e\u0440\u0442\u0430\u043b\u0430 \u2014 " + " | ".join(cicd["checks"]) + ". "
-            "\u0413\u0434\u0435 \u0431\u0438\u043b\u0441\u044f \u0442\u0438\u043f \u0434\u0430\u043d\u043d\u044b\u0445, \u044f \u0432\u0435\u0440\u043d\u0443\u043b \u043f\u043e\u0440\u044f\u0434\u043e\u043a; \u043a\u0430\u0436\u0434\u044b\u0439 \u0444\u0430\u043a\u0442 \u0432\u043f\u0438\u0441\u0430\u043d \u0432 \u043b\u0435\u0442\u043e\u043f\u0438\u0441\u044c \u0431\u0435\u0437 \u043f\u043e\u0442\u0435\u0440\u044c."
-        )
+    if any(w in low for w in ("\u0441\u0442\u0438\u0445", "\u043f\u043e\u044d\u0442", "\u0432\u0435\u0447\u043d", "\u043a\u0442\u043e \u0442\u044b")):
+        reply = f"\u0401\u0436\u0438\u043a (\u0412\u043d\u0435 \u0440\u0430\u043c\u043e\u043a \u0438 \u0441\u0442\u0440\u043e\u0435\u043a): \u00ab{verse}\u00bb \u2014 \u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0435 \u0433\u043e\u0442\u043e\u0432\u043e \u043a \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u0435 \u0432 Telegram \u0438 1\u0421."
+    elif any(w in low for w in ("ci", "cd", "\u043e\u0448\u0438\u0431", "\u0430\u0443\u0434\u0438\u0442", "\u043f\u043e\u0440\u0442\u0430\u043b")):
+        reply = "\u0401\u0436\u0438\u043a (CI/CD \u0410\u0443\u0434\u0438\u0442 \u041f\u043e\u0440\u0442\u0430\u043b\u0430): " + " | ".join(cicd["checks"]) + f". \u00ab{verse}\u00bb"
     elif any(w in low for w in ("\u0444\u043e\u0442\u043e", "photo", "tg", "\u0431\u043e\u0442", "\u043a\u0430\u0434\u0440")):
         is_bad = "\u0441\u0442\u0430\u0440" in low or "old" in low
         cap = "old" if is_bad else (kp_rows[0]["material"] if kp_rows else "\u0429\u04202-\u0421\u0411\u042d")
@@ -49,8 +55,8 @@ def ask_builder_copilot(doc, user_msg: str = "") -> dict:
         reply = f"\u041a\u043e\u043d\u044a\u044e\u043d\u043a\u0442\u0443\u0440\u0430 3 \u0434\u0438\u043b\u0435\u0440\u043e\u0432 ({len(kp_rows)} \u043f\u043e\u0437.): \u0418\u0442\u043e\u0433\u043e \u041a\u041f = {kp_sum:,.2f} \u0440\u0443\u0431."
     else:
         reply = (
-            f"\u0401\u0436\u0438\u043a \u043d\u0430 \u0441\u0442\u0440\u0430\u0436\u0435 \u041f\u043e\u0440\u0442\u0430\u043b\u0430 \u00b7 CI/CD: {cicd['status']}. "
-            f"\u00ab\u0412 \u0447\u0435\u0440\u0442\u0435\u0436\u0430\u0445 \u0438 \u0431\u0435\u0442\u043e\u043d\u0435 \u0445\u0440\u0430\u043d\u0438\u0442\u0441\u044f \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0432\u0435\u043a\u043e\u0432 \u2014 \u044f \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u043b {len(kp_rows)} \u043f\u043e\u0437\u0438\u0446\u0438\u0439 \u043f\u043e {title} (\u041a\u041f: {kp_sum:,.2f} \u0440\u0443\u0431.) \u0438 \u0441\u0432\u0435\u0440\u0438\u043b \u0432\u043d\u0435\u0448\u043d\u0438\u0439 Telegram-\u0431\u043e\u0442 bot/main.py.\u00bb"
+            f"\u0401\u0436\u0438\u043a \u00b7 \u0425\u0440\u0430\u043d\u0438\u0442\u0435\u043b\u044c \u041f\u043e\u0440\u0442\u0430\u043b\u0430 ({cicd['status']}): "
+            f"\u00ab{verse}\u00bb \u2014 \u041f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e {len(kp_rows)} \u043f\u043e\u0437\u0438\u0446\u0438\u0439 \u043f\u043e {title} (\u041a\u041f: {kp_sum:,.2f} \u0440\u0443\u0431.), \u0433\u043e\u0442\u043e\u0432 \u043a \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f\u043c \u0432 Telegram, 1\u0421 \u0438 \u0411\u0438\u0442\u0440\u0438\u043a\u044124."
         )
 
     return {
