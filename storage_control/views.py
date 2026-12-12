@@ -2431,3 +2431,54 @@ def construction_nodes_view(request):
       <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;'>{cards}</div>
     </body></html>"""
     return HttpResponse(html)
+
+
+def commercial_conjuncture_view(request):
+    import csv, io
+    from django.http import HttpResponse, JsonResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.commercial_matrix import build_commercial_matrix
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc = DocM.objects.order_by("-id").first()
+    reg = request.GET.get("region", "msk")
+    fmt = request.GET.get("format", "html")
+    rows = build_commercial_matrix(doc, region=reg)
+    if fmt == "json":
+        return JsonResponse({"region": reg, "count": len(rows), "items": rows}, json_dumps_params={"ensure_ascii": False, "indent": 2})
+    if fmt == "csv":
+        buf = io.StringIO()
+        w = csv.writer(buf, delimiter=";")
+        w.writerow(["???????", "???-??", "??.", "??? ????? / ???????", "??????? ???.", "??????????? 3 ??????", "???? ??", "????? ??"])
+        for r in rows:
+            w.writerow([r["material"], r["qty"], r["unit"], f"{r['work_type']} ({r['brigade_norm']})", r["buy_price"], "/".join(map(str, r["conjuncture_quotes"])), r["kp_unit_price"], r["kp_total"]])
+        resp = HttpResponse(buf.getvalue().encode("utf-8-sig"), content_type="text/csv; charset=utf-8")
+        resp["Content-Disposition"] = 'attachment; filename="Conjuncture_KP_Matrix.csv"'
+        return resp
+    total_kp = round(sum(r["kp_total"] for r in rows), 2)
+    tr = "".join(
+        f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:8px;'><b>{r['material'][:55]}</b><br><small style='color:#38bdf8;'>{r['work_type']} &middot; {r['brigade_norm']}</small></td>"
+        f"<td style='padding:8px;'>{r['qty']} {r['unit']}</td>"
+        f"<td style='padding:8px;color:#fbbf24;'>{r['buy_price']} &#8381;<br><small style='color:#94a3b8;'>({' / '.join(map(str, r['conjuncture_quotes']))})</small></td>"
+        f"<td style='padding:8px;'>{r['kp_unit_price']} &#8381;</td>"
+        f"<td style='padding:8px;color:#34d399;font-weight:700;'>{r['kp_total']:,.2f} &#8381;</td></tr>"
+        for r in rows
+    )
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>????????????? ?????? ? ??</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1180px;margin:auto;'>
+      <div style='display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <div><h2 style='margin:0;color:#38bdf8;'>????????????? ?????? (3 ??????), ????? ?????? ? ??</h2><small style='color:#94a3b8;'>????? ?? ?? ???????: <b style='color:#34d399;font-size:15px;'>{total_kp:,.2f} &#8381;</b></small></div>
+        <div style='display:flex;gap:8px;flex-wrap:wrap;'>
+          <a href='/commercial/?region=msk' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>?????? (1.15)</a>
+          <a href='/commercial/?region=mo' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>?? (1.08)</a>
+          <a href='/commercial/?region=reg' style='padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;'>??????? (1.0)</a>
+          <a href='/commercial/?region={reg}&format=csv' style='padding:6px 12px;border-radius:8px;background:#10b981;color:#020617;font-weight:700;text-decoration:none;font-size:12px;'>&#11015; CSV / Excel</a>
+          <a href='/commercial/?region={reg}&format=json' style='padding:6px 12px;border-radius:8px;border:1px solid #fbbf24;color:#fbbf24;text-decoration:none;font-size:12px;'>API JSON</a>
+          <a href='/' style='padding:6px 10px;color:#94a3b8;text-decoration:none;font-size:12px;'>?? ???????</a>
+        </div>
+      </div>
+      <table style='width:100%;border-collapse:collapse;background:#0f172a;border-radius:12px;overflow:hidden;font-size:13px;margin-top:16px;'>
+        <thead><tr style='background:#1e293b;text-align:left;'><th style='padding:8px;'>??????? / ??? ????? ? ???????</th><th style='padding:8px;'>???-??</th><th style='padding:8px;'>??????? + ??????????? 3 ??????</th><th style='padding:8px;'>???? ??</th><th style='padding:8px;'>????? ??</th></tr></thead>
+        <tbody>{tr}</tbody>
+      </table>
+    </body></html>"""
+    return HttpResponse(html)
