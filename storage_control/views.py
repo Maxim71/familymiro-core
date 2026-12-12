@@ -2484,3 +2484,45 @@ def commercial_conjuncture_view(request):
       </table>
     </body></html>"""
     return HttpResponse(html)
+
+
+def bot_photo_stream_view(request):
+    from django.http import HttpResponse, JsonResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.photo_stream_judge import archive_and_judge_site_photo
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc = DocM.objects.order_by("-id").first()
+    cap = request.GET.get("caption", "??2-??? QF3 ?????? ???? ?? ???????")
+    fname = request.GET.get("file", "IMG_2026_board.jpg")
+    if request.method == "POST" and request.FILES.get("photo"):
+        f = request.FILES["photo"]
+        fname = f.name
+        cap = request.POST.get("caption", f.name)
+        res = archive_and_judge_site_photo(doc, fname, cap, f.read())
+    else:
+        res = archive_and_judge_site_photo(doc, fname, cap)
+    if request.GET.get("format") == "json":
+        return JsonResponse(res, json_dumps_params={"ensure_ascii": False, "indent": 2})
+    col = "#34d399" if res["accepted"] else "#f87171"
+    brd = "#10b981" if res["accepted"] else "#ef4444"
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>????? ???? ?? ??????? ? ????? + ????????</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:980px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>????? ???? ?? ??????? (Telegram ??? &rarr; ????? + ????????)</h2>
+        <a href='/' style='color:#34d399;'>?? ???????</a>
+      </div>
+      <div style='display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;'>
+        <a href='/bot/photo-stream/?file=board_qf3.jpg&caption=??2-??? QF3 ???? ???????' style='padding:8px 14px;border-radius:8px;background:#10b981;color:#020617;font-weight:700;text-decoration:none;font-size:13px;'>???? 1: ???? ???? ?? ??????? (???????)</a>
+        <a href='/bot/photo-stream/?file=old_random.jpg&caption=?????? ???? ????????? ????' style='padding:8px 14px;border-radius:8px;background:#ef4444;color:#fff;font-weight:700;text-decoration:none;font-size:13px;'>???? 2: ????? / ?????? ???? (?????????)</a>
+        <a href='/bot/photo-stream/?file=board_qf3.jpg&caption=??2-??? QF3&format=json' style='padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:13px;'>API ??? Telegram-????</a>
+      </div>
+      <div style='background:#0f172a;border:2px solid {brd};border-radius:14px;padding:18px;margin-bottom:16px;'>
+        <div style='font-size:12px;color:#94a3b8;'>????? ?????? (?? ???? ? ???????): <b style='color:#38bdf8;'>{res['archive_folder']}</b></div>
+        <h3 style='margin:8px 0;color:{col};'>{res['bot_reply']}</h3>
+        <div style='font-size:13px;margin:6px 0;'><b>?????? ?????? (????):</b> {res['sokol_vision']}</div>
+        <div style='font-size:13px;margin:6px 0;'><b>????????? ???????? (?????? &rarr; ??? &rarr; ????):</b> {res['turtle_topology']}</div>
+        <div style='font-size:13px;margin:6px 0;color:#fbbf24;'><b>??????? ? ????:</b> {res['journal_action']}</div>
+        <div style='font-size:13px;margin:6px 0;color:#38bdf8;'><b>??????????? ???????:</b> {res['brigade_next']}</div>
+      </div>
+    </body></html>"""
+    return HttpResponse(html)

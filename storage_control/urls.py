@@ -27,6 +27,7 @@ from .views import (
 app_name = 'storage_control'
 
 urlpatterns = [
+    path("bot/photo-stream/", views.bot_photo_stream_view, name="bot_photo_stream"),
     path("commercial/", views.commercial_conjuncture_view, name="commercial"),
     path("nodes/", views.construction_nodes_view, name="nodes"),
     path("journals/", views.construction_journals_view, name="journals"),
