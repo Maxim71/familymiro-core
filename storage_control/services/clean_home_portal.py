@@ -26,6 +26,7 @@ def render_clean_home(request):
       <div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;'>
         <div><h1 style='margin:0;font-size:24px;color:#fff;'>FamilyMiro [fm:] &middot; \u041c\u0430\u0442\u0440\u0438\u0446\u0430 \u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442\u0430</h1><div style='color:#94a3b8;font-size:13px;'>\u041e\u0431\u044a\u0435\u043a\u0442: <b style='color:#38bdf8;'>{title}</b></div></div>
         <div style='display:flex;gap:8px;flex-wrap:wrap;'>
+          <a href='/nodes/?doc_id={did}' style='padding:7px 12px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:13px;'>\u0423\u0437\u043b\u044b \u0438 \u0441\u0435\u0447\u0435\u043d\u0438\u044f</a>
           <a href='/docs/fm/cube/' style='padding:7px 12px;border-radius:8px;border:1px solid #a855f7;color:#c084fc;text-decoration:none;font-size:13px;'>\u041a\u0443\u0431 [fm:]</a>
           <a href='/tasks/grid/?doc_id={did}' style='padding:7px 12px;border-radius:8px;border:1px solid #10b981;color:#34d399;text-decoration:none;font-size:13px;'>\u0421\u0440\u043e\u043a\u0438 \u0438 Word</a>
           <a href='/modules/' style='padding:7px 12px;border-radius:8px;border:1px solid #334155;color:#cbd5e1;text-decoration:none;font-size:13px;'>\u041c\u043e\u0434\u0443\u043b\u0438</a>

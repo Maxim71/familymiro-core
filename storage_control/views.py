@@ -2400,3 +2400,34 @@ def construction_journals_view(request):
       </div>
     </body></html>"""
     return HttpResponse(html)
+
+
+def construction_nodes_view(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.node_topology_engine import extract_and_render_nodes
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc_id = request.GET.get("doc_id")
+    doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+    did = getattr(doc, "id", 80)
+    data = extract_and_render_nodes(doc)
+    refs_html = " ".join(f"<span style='background:#1e293b;padding:4px 10px;border-radius:8px;font-size:12px;color:#38bdf8;'>{r}</span>" for r in data["detected_sheet_nodes"]) or "<span style='color:#94a3b8;font-size:12px;'>\u0423\u0437\u043b\u044b \u0441\u043e\u0431\u0440\u0430\u043d\u044b \u043f\u043e \u043c\u0430\u0440\u043a\u0430\u043c \u0441\u043f\u0435\u0446\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u0438</span>"
+    cards = ""
+    for n in data["nodes"]:
+        li = "".join(f"<li style='padding:4px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;'><span>{m['name'][:65]}</span><b style='color:#34d399;'>{m['qty']} {m['unit']}</b></li>" for m in n["matched_items"]) or "<li style='color:#64748b;'>\u0412 \u044d\u0442\u043e\u043c \u0442\u043e\u043c\u0435 \u043f\u043e\u0437\u0438\u0446\u0438\u0439 \u044d\u0442\u043e\u0433\u043e \u0443\u0437\u043b\u0430 \u043d\u0435\u0442</li>"
+        cards += f"""<div style='background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;'>
+          <div style='font-size:11px;color:#34d399;font-weight:700;'>{n['section']} &middot; \u041f\u0440\u0438\u0432\u044f\u0437\u0430\u043d\u043e \u043f\u043e\u0437.: {n['matched_count']}</div>
+          <h3 style='margin:6px 0 10px;font-size:15px;color:#fff;'>{n['code']}</h3>
+          <div style='background:#020617;border:1px solid #0ea5e933;border-radius:10px;padding:8px;margin-bottom:10px;'>{n['svg']}</div>
+          <ul style='list-style:none;padding:0;margin:0;font-size:12px;'>{li}</ul>
+        </div>"""
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>\u0423\u0437\u043b\u044b \u0438 \u0442\u0435\u0445\u043d\u043e\u043b\u043e\u0433\u0438\u0438 \u043f\u0430\u0440\u0441\u0438\u043d\u0433\u0430</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1120px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <div><h2 style='margin:0;color:#38bdf8;'>\u041a\u043e\u043d\u0441\u0442\u0440\u0443\u043a\u0442\u0438\u0432\u043d\u044b\u0435 \u0443\u0437\u043b\u044b \u0438 BBox-\u043f\u0430\u0440\u0441\u0438\u043d\u0433 (/nodes/)</h2><small style='color:#94a3b8;'>\u0422\u043e\u043c: {data['document_title']}</small></div>
+        <a href='/' style='color:#34d399;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a>
+      </div>
+      <div style='margin:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;'><b style='font-size:13px;'>\u041d\u0430\u0439\u0434\u0435\u043d\u043d\u044b\u0435 \u0443\u0437\u043b\u044b \u043d\u0430 \u043b\u0438\u0441\u0442\u0430\u0445:</b> {refs_html}</div>
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;'>{cards}</div>
+    </body></html>"""
+    return HttpResponse(html)
