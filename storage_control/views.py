@@ -2457,9 +2457,9 @@ def commercial_conjuncture_view(request):
         return resp
     total_kp = round(sum(r["kp_total"] for r in rows), 2)
     tr = "".join(
-        f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:8px;'><b>{r['material'][:55]}</b><br><small style='color:#38bdf8;'>{r['work_type']} &middot; {r['brigade_norm']}</small></td>"
+        f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:8px;'><b>{r['material'][:55]}</b><br><small style='color:#c084fc;'>{r['work_class']}</small><br><small style='color:#38bdf8;'>{r['work_type']} &middot; {r['brigade_norm']}</small></td>"
         f"<td style='padding:8px;'>{r['qty']} {r['unit']}</td>"
-        f"<td style='padding:8px;color:#fbbf24;'>{r['buy_price']} &#8381;<br><small style='color:#94a3b8;'>({' / '.join(map(str, r['conjuncture_quotes']))})</small></td>"
+        f"<td style='padding:8px;color:#fbbf24;'>{r['buy_price']} &#8381; <span style='font-size:10px;background:#1e293b;color:#34d399;padding:1px 6px;border-radius:4px;'>{r['price_source']}</span><br><small style='color:#94a3b8;'>({' / '.join(map(str, r['conjuncture_quotes']))})</small></td>"
         f"<td style='padding:8px;'>{r['kp_unit_price']} &#8381;</td>"
         f"<td style='padding:8px;color:#34d399;font-weight:700;'>{r['kp_total']:,.2f} &#8381;</td></tr>"
         for r in rows
