@@ -2319,3 +2319,84 @@ def api_yozhik_check(request):
         "telegram_message_preview": tg_digest,
         "tasks": top5,
     }, json_dumps_params={"ensure_ascii": False, "indent": 2})
+
+
+def tenant_funnel_cockpit(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.tenant_funnel_engine import register_tenant_schema, build_funnel_and_auto_react
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc = DocM.objects.order_by("-id").first()
+    did = getattr(doc, "id", 80)
+    tid = request.GET.get("tenant_id", "")
+    if request.GET.get("company"):
+        sch = register_tenant_schema(request.GET.get("company"))
+        tid = sch["tenant_id"]
+    accept_now = request.GET.get("accept") == "1"
+    st = build_funnel_and_auto_react(doc, tenant_id=tid or "tenant_demo", accept_now=accept_now)
+    chk_li = "".join(f"<li style='padding:6px 0;border-bottom:1px solid #1e293b;'>&#9745; {c['name']} &mdash; <b>{c['plan']} {c['unit']}</b></li>" for c in st["checklist"])
+    lock_badge = "<span style='color:#f87171;'>&#128274; \u0421\u0422\u041e\u041f-\u0417\u0410\u041c\u041e\u041a \u0410\u041a\u0422\u0418\u0412\u0415\u041d</span>" if st["stop_lock_active"] else "<span style='color:#34d399;'>&#128275; \u0421\u0422\u041e\u041f-\u0417\u0410\u041c\u041e\u041a \u0421\u041d\u042f\u0422 \u0410\u0412\u0422\u041e\u041c\u0410\u0422\u0418\u0427\u0415\u0421\u041a\u0418 (\u0421\u043e\u043a\u043e\u043b \u0431\u0434\u0438\u0442)</span>"
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>Tenant Funnel &amp; Auto-Unlock</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:960px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>Tenant SaaS &middot; {st['tenant_id']} (fm_ontology v{st['ontology_version']})</h2>
+        <a href='/' style='color:#34d399;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a>
+      </div>
+      <form method='get' style='display:flex;gap:8px;margin:14px 0;'>
+        <input type='text' name='company' placeholder='\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u043d\u043e\u0432\u043e\u0439 \u0441\u0442\u0440\u043e\u0439\u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438 (\u0441\u043e\u0437\u0434\u0430\u0442\u044c tenant_id)...' style='flex:1;padding:9px 12px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;'>
+        <button type='submit' style='padding:9px 16px;border-radius:8px;border:none;background:#38bdf8;color:#020617;font-weight:700;cursor:pointer;'>\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0441\u0445\u0435\u043c\u0443 \u043a\u043b\u0438\u0435\u043d\u0442\u0430</button>
+      </form>
+      <details open style='background:#0f172a;border:1px solid #0ea5e9;border-radius:12px;padding:14px;margin-bottom:14px;'>
+        <summary style='cursor:pointer;font-weight:800;color:#38bdf8;'>\u0421\u0432\u043e\u0434\u043a\u0430-\u0432\u043e\u0440\u043e\u043d\u043a\u0430: {st['funnel_compact']} ({lock_badge})</summary>
+        <div style='margin-top:10px;font-size:13px;color:#34d399;'><b>{st['yozhik_summary']}</b></div>
+        <div style='margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;'>
+          <a href='/tenant/funnel/?tenant_id={st['tenant_id']}&accept=1' style='padding:9px 16px;border-radius:8px;background:#10b981;color:#020617;font-weight:800;text-decoration:none;'>&#9989; \u041f\u0440\u0438\u043d\u044f\u0442\u044c \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b (\u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u0431\u043e\u0442\u0430 \u0438 \u0441\u043d\u044f\u0442\u044c \u0437\u0430\u043c\u043e\u043a)</a>
+          <a href='/wagon/9/aosr/?doc_id={did}' style='padding:9px 16px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-weight:700;'>\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0410\u043a\u0442\u044b \u0410\u041e\u0421\u0420 &rarr;</a>
+        </div>
+      </details>
+      <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'>
+        <div style='font-weight:700;margin-bottom:6px;'>\u0427\u0435\u043a-\u043b\u0438\u0441\u0442 \u043a\u0430\u043a \u043f\u0430\u043c\u044f\u0442\u043a\u0430 \u043f\u0440\u0438\u0451\u043c\u043a\u0438:</div>
+        <ul style='list-style:none;padding:0;margin:0;font-size:13px;'>{chk_li}</ul>
+      </div>
+    </body></html>"""
+    return HttpResponse(html)
+
+
+def construction_journals_view(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest
+    from storage_control.services.construction_journals_engine import generate_all_construction_journals
+    DocM = PurchaseRequest._meta.get_field("document").related_model
+    doc = DocM.objects.order_by("-id").first()
+    try:
+        mh = float(request.GET.get("mh", 8) or 8)
+        m3 = float(request.GET.get("m3", 24.5) or 24.5)
+    except ValueError:
+        mh, m3 = 8.0, 24.5
+    data = generate_all_construction_journals(doc, moto_hours=mh, concrete_m3=m3)
+    ozr_rows = "".join(f"<tr><td style='padding:6px;'>{r['date']}</td><td style='padding:6px;'>{r['work']}</td><td style='padding:6px;color:#34d399;'>{r['qty']}</td></tr>" for r in data["ozr_journal"])
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>\u0410\u0432\u0442\u043e-\u0416\u0443\u0440\u043d\u0430\u043b\u044b \u0421\u0442\u0440\u043e\u0439\u043a\u0438</title></head>
+    <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1080px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
+        <h2 style='margin:0;color:#38bdf8;'>\u0410\u0432\u0442\u043e-\u0416\u0443\u0440\u043d\u0430\u043b\u044b \u0417\u0430\u043a\u0440\u044b\u0442\u0438\u044f \u0421\u0442\u0440\u043e\u0439\u043a\u0438 (\u041e\u0416\u0420 &middot; \u0411\u0435\u0442\u043e\u043d &middot; \u041c\u043e\u0442\u043e\u0447\u0430\u0441\u044b &middot; \u042d\u043b\u0435\u043a\u0442\u0440\u0438\u043a\u0430)</h2>
+        <a href='/' style='color:#34d399;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a>
+      </div>
+      <div style='background:#064e3b33;border:1px solid #10b981;border-radius:12px;padding:12px 16px;margin:14px 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;'>
+        <div><b>\u0421\u044d\u043a\u043e\u043d\u043e\u043c\u043b\u0435\u043d\u043e \u043e\u0442 \u0440\u0443\u0442\u0438\u043d\u043d\u043e\u0439 \u043f\u0438\u0441\u0430\u043d\u0438\u043d\u044b:</b> <span style='color:#34d399;font-size:18px;font-weight:800;'>{data['routine_saved_hours']} \u0447.</span></div>
+        <form method='get' style='display:flex;gap:8px;align-items:center;font-size:13px;'>
+          \u041c\u043e\u0442\u043e\u0447\u0430\u0441\u044b: <input name='mh' value='{mh}' style='width:55px;padding:4px;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:6px;'>
+          \u0411\u0435\u0442\u043e\u043d (\u043c3): <input name='m3' value='{m3}' style='width:65px;padding:4px;background:#0f172a;color:#fff;border:1px solid #38bdf8;border-radius:6px;'>
+          <button type='submit' style='padding:5px 12px;border-radius:6px;border:none;background:#0ea5e9;color:#020617;font-weight:700;cursor:pointer;'>\u041f\u0435\u0440\u0435\u0441\u0447\u0438\u0442\u0430\u0442\u044c</button>
+        </form>
+      </div>
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:16px;'>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><b style='color:#38bdf8;'>1. \u0416\u0443\u0440\u043d\u0430\u043b \u0431\u0435\u0442\u043e\u043d\u043d\u044b\u0445 \u0440\u0430\u0431\u043e\u0442 (\u041c\u043e\u043d\u043e\u043b\u0438\u0442)</b><div style='font-size:13px;margin-top:6px;'>\u041a\u043b\u0430\u0441\u0441 B25 &middot; \u041e\u0431\u044a\u0451\u043c: <b>{m3} \u043c3</b> &middot; \u041a\u0443\u0431\u0438\u043a\u0438 7/28: <span style='color:#34d399;'>\u041d\u041e\u0420\u041c\u0410</span></div></div>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><b style='color:#fbbf24;'>2. \u0416\u0443\u0440\u043d\u0430\u043b \u043c\u043e\u0442\u043e\u0447\u0430\u0441\u043e\u0432 \u0438 \u0442\u0435\u0445\u043d\u0438\u043a\u0438</b><div style='font-size:13px;margin-top:6px;'>\u041e\u0442\u0440\u0430\u0431\u043e\u0442\u0430\u043d\u043e: <b>{mh} \u043c/\u0447</b> &middot; \u0413\u0421\u041c: <b>{data['machinery_journal'][0]['fuel_l']} \u043b</b></div></div>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><b style='color:#c084fc;'>3. \u0416\u0443\u0440\u043d\u0430\u043b \u044d\u043b\u0435\u043a\u0442\u0440\u0438\u043a\u0438 (\u041c\u0435\u0433\u0430\u043e\u043c\u043c\u0435\u0442\u0440)</b><div style='font-size:13px;margin-top:6px;'>\u0418\u0437\u043e\u043b\u044f\u0446\u0438\u044f: <b>450 \u041c\u041e\u043c</b> &middot; \u041f\u0440\u043e\u0442\u043e\u043a\u043e\u043b \u042d\u0422\u041b: <span style='color:#34d399;'>\u0413\u041e\u0414\u0415\u041d</span></div></div>
+      </div>
+      <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'>
+        <b style='color:#38bdf8;'>4. \u041e\u0431\u0449\u0438\u0439 \u0436\u0443\u0440\u043d\u0430\u043b \u0440\u0430\u0431\u043e\u0442 (\u041e\u0416\u0420 \u2014 \u0430\u0432\u0442\u043e\u0437\u0430\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u0435 \u0438\u0437 \u0444\u0430\u043a\u0442\u0430):</b>
+        <table style='width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;'><tbody>{ozr_rows}</tbody></table>
+      </div>
+    </body></html>"""
+    return HttpResponse(html)
