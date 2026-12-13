@@ -2730,3 +2730,12 @@ def api_warehouse_etazon_inspect(request):
     item_id = int(request.GET.get("item_id", 0) or 0)
     name_q = request.GET.get("name", "").strip()
     return JsonResponse(build_lean_cold_gaze_data(item_id, name_q), json_dumps_params={"ensure_ascii": False})
+
+
+def api_warehouse_etazon_action(request):
+    from django.http import JsonResponse
+    from storage_control.services.warehouse_etazon_engine import execute_etazon_decision
+    item_id = int(request.GET.get("item_id", 0) or 0)
+    decision = request.GET.get("decision", "confirm")
+    reason = request.GET.get("reason", "")
+    return JsonResponse(execute_etazon_decision(item_id, decision, reason), json_dumps_params={"ensure_ascii": False})
