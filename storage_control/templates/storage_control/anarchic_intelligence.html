@@ -74,7 +74,7 @@ async function openW1Etazon(name, qty, itemId) {
   document.getElementById('w1EtazonModal').style.display = 'flex';
   document.getElementById('w1RawCode').textContent = name || 'RD';
   document.getElementById('w1MatQty').textContent = qty || '&mdash;';
-  switchEtazonFrame(1);
+  switchEtazonFrame(1); bindTouchDrawing(document.querySelector('#w1Svg1 > div'));
   const r = await fetch('/api/v1/warehouse/etazon/inspect/?item_id=' + (itemId || 0) + '&name=' + encodeURIComponent(name || ''));
   const d = await r.json();
   window._w1ItemId = d.item_id;
