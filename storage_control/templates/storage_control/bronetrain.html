@@ -54,7 +54,7 @@
       <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'>
         <span style='font-size:11px;color:#38bdf8;font-weight:700;'>&#1042;&#1048;&#1047;&#1059;&#1040;&#1051;&#1068;&#1053;&#1067;&#1049; &#1069;&#1058;&#1040;&#1051;&#1054;&#1053; (::cut PDF)</span>
         <div style='display:flex;gap:6px;'>
-          <button type='button' id='btnZoomToggle' onclick='toggleDrawingZoom(null, document.querySelector("#w1Svg1 > div"))' style='padding:4px 10px;border-radius:6px;border:1px solid #fbbf24;background:#451a03;color:#fde68a;font-size:11px;font-weight:800;cursor:pointer;'>&#128269; &#1051;&#1091;&#1087;&#1072; 2.5x</button><button type='button' id='btnCut1' onclick="switchEtazonFrame(1)" style='padding:4px 10px;border-radius:6px;border:1px solid #38bdf8;background:#0ea5e9;color:#020617;font-size:11px;font-weight:800;cursor:pointer;'>&#1050;&#1072;&#1076;&#1088; 1: &#1063;&#1077;&#1088;&#1090;&#1105;&#1078;</button>
+          <button type='button' id='btnZoomToggle' onclick='toggleDrawingZoom(null, document.querySelector("#w1Svg1 > div"))' style='padding:4px 10px;border-radius:6px;border:1px solid #fbbf24;background:#451a03;color:#fde68a;font-size:11px;font-weight:800;cursor:pointer;'>&#128269; &#1051;&#1091;&#1087;&#1072; 3.2x / 5x</button><button type='button' id='btnCut1' onclick="switchEtazonFrame(1)" style='padding:4px 10px;border-radius:6px;border:1px solid #38bdf8;background:#0ea5e9;color:#020617;font-size:11px;font-weight:800;cursor:pointer;'>&#1050;&#1072;&#1076;&#1088; 1: &#1063;&#1077;&#1088;&#1090;&#1105;&#1078;</button>
           <button type='button' id='btnCut2' onclick="switchEtazonFrame(2)" style='padding:4px 10px;border-radius:6px;border:1px solid #10b981;background:#0f172a;color:#34d399;font-size:11px;font-weight:800;cursor:pointer;'>&#1050;&#1072;&#1076;&#1088; 2: &#1064;&#1080;&#1083;&#1100;&#1076;&#1080;&#1082;</button>
         </div>
       </div>
@@ -72,33 +72,56 @@
   </div>
 </div>
 <script>
-var _tz = {scale: 1, x: 0, y: 0, startX: 0, startY: 0, dist: 0, lastTap: 0};
+var _tz = {scale: 1, x: 0, y: 0, startX: 0, startY: 0, dist: 0, lastTap: 0, dragging: false};
 function applyTouchTransform(box) {
   var img = box ? box.querySelector('img') : null;
   if (!img) return;
   img.style.transformOrigin = '50% 50%';
   img.style.transform = 'translate(' + _tz.x + 'px,' + _tz.y + 'px) scale(' + _tz.scale + ')';
+  box.style.cursor = (_tz.scale > 1.05) ? (_tz.dragging ? 'grabbing' : 'grab') : 'zoom-in';
 }
 function toggleDrawingZoom(e, box) {
   if (!box) return;
-  if (_tz.scale > 1.05) {
-    _tz = {scale: 1, x: 0, y: 0, startX: 0, startY: 0, dist: 0, lastTap: 0};
-  } else {
-    _tz.scale = 2.5; _tz.x = 0; _tz.y = 0;
-  }
+  if (_tz.scale < 2.2) { _tz.scale = 3.2; _tz.x = 0; _tz.y = 0; }
+  else if (_tz.scale < 4.2) { _tz.scale = 5.0; }
+  else { _tz = {scale: 1, x: 0, y: 0, startX: 0, startY: 0, dist: 0, lastTap: 0, dragging: false}; }
   applyTouchTransform(box);
 }
 function bindTouchDrawing(box) {
   if (!box || box.dataset.touchBound) return;
   box.dataset.touchBound = '1';
   box.style.touchAction = 'none';
+  box.style.userSelect = 'none';
+  var moved = false;
+  box.addEventListener('mousedown', function(e) {
+    if (_tz.scale <= 1.05) return;
+    e.preventDefault();
+    _tz.dragging = true; moved = false;
+    _tz.startX = e.clientX - _tz.x; _tz.startY = e.clientY - _tz.y;
+    applyTouchTransform(box);
+  });
+  window.addEventListener('mousemove', function(e) {
+    if (!_tz.dragging) return;
+    moved = true;
+    _tz.x = e.clientX - _tz.startX; _tz.y = e.clientY - _tz.startY;
+    applyTouchTransform(box);
+  });
+  window.addEventListener('mouseup', function() {
+    if (_tz.dragging) { _tz.dragging = false; applyTouchTransform(box); }
+  });
+  box.onclick = function(e) { if (!moved) toggleDrawingZoom(e, box); moved = false; };
+  box.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    _tz.scale = Math.max(1, Math.min(6.0, _tz.scale + (e.deltaY < 0 ? 0.6 : -0.6)));
+    if (_tz.scale <= 1.05) { _tz.x = 0; _tz.y = 0; }
+    applyTouchTransform(box);
+  }, {passive: false});
   box.addEventListener('touchstart', function(e) {
     if (e.touches.length === 1) {
       var now = Date.now();
       if (now - _tz.lastTap < 300) { toggleDrawingZoom(e, box); _tz.lastTap = 0; return; }
       _tz.lastTap = now;
-      _tz.startX = e.touches[0].clientX - _tz.x;
-      _tz.startY = e.touches[0].clientY - _tz.y;
+      _tz.startX = e.touches[0].clientX - _tz.x; _tz.startY = e.touches[0].clientY - _tz.y;
     } else if (e.touches.length === 2) {
       _tz.dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     }
@@ -106,12 +129,11 @@ function bindTouchDrawing(box) {
   box.addEventListener('touchmove', function(e) {
     e.preventDefault();
     if (e.touches.length === 1 && _tz.scale > 1.05) {
-      _tz.x = e.touches[0].clientX - _tz.startX;
-      _tz.y = e.touches[0].clientY - _tz.startY;
+      _tz.x = e.touches[0].clientX - _tz.startX; _tz.y = e.touches[0].clientY - _tz.startY;
       applyTouchTransform(box);
     } else if (e.touches.length === 2 && _tz.dist > 0) {
       var nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      _tz.scale = Math.max(1, Math.min(4.5, _tz.scale * (nd / _tz.dist)));
+      _tz.scale = Math.max(1, Math.min(6.0, _tz.scale * (nd / _tz.dist)));
       _tz.dist = nd;
       if (_tz.scale <= 1.05) { _tz.x = 0; _tz.y = 0; }
       applyTouchTransform(box);
@@ -143,7 +165,7 @@ async function openW1Etazon(name, qty, itemId) {
     document.getElementById('w1Weight').textContent = d.block1_decode.weight_handling;
     document.getElementById('w1IpClass').textContent = d.block1_decode.ip_class;
     if (d.block2_cut && d.block2_cut.has_real_png) {
-      document.getElementById('w1Svg1').innerHTML = "<div id='w1ZoomBox' style='position:relative;width:100%;max-height:230px;overflow:hidden;cursor:zoom-in;background:#fff;' onclick='toggleDrawingZoom(event, this)'><img src='" + d.block2_cut.png_url + "' style='width:100%;max-height:230px;object-fit:contain;transition:transform .25s ease;display:block;'></div>";
+      document.getElementById('w1Svg1').innerHTML = "<div id='w1ZoomBox' style='position:relative;width:100%;max-height:340px;overflow:hidden;cursor:zoom-in;background:#fff;' onclick='toggleDrawingZoom(event, this)'><img src='" + d.block2_cut.png_url + "' style='width:100%;max-height:340px;object-fit:contain;transition:transform .25s ease;display:block;'></div>";
       bindTouchDrawing(document.getElementById('w1ZoomBox'));
     } else {
       document.getElementById('w1Svg1').innerHTML = "<div style='padding:18px;color:#38bdf8;font-size:12px;'>::cut PDF <b>" + d.raw_code + "</b> (" + d.block1_decode.specs + ")</div>";
