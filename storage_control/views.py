@@ -2635,10 +2635,21 @@ def api_integration_packet(request):
     return JsonResponse(pkt, json_dumps_params={"ensure_ascii": False, "indent": 2})
 
 
+
 def warehouse_cold_gaze_etazon(request):
-    from django.http import HttpResponse
-    from storage_control.models import PurchaseRequest
+    from django.http import HttpResponse, JsonResponse
+    from storage_control.models import PurchaseRequest, KeyChangeAuditLog
     from storage_control.services.cold_gaze_visual_ref import build_warehouse_visual_reference
+    if request.GET.get("manifest") == "1":
+        return JsonResponse({
+            "name": "FamilyMiro \u041f\u0440\u0438\u0451\u043c\u0449\u0438\u043a & \u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442",
+            "short_name": "FamilyMiro",
+            "start_url": "/warehouse/etazon/",
+            "display": "standalone",
+            "background_color": "#050914",
+            "theme_color": "#0ea5e9",
+            "icons": []
+        })
     DocM = PurchaseRequest._meta.get_field("document").related_model
     doc_id = request.GET.get("doc_id")
     doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
@@ -2650,41 +2661,64 @@ def warehouse_cold_gaze_etazon(request):
     except ValueError:
         idx = 0
     cur_item = items[idx] if items else None
-    accepted = False
-    if request.GET.get("accept") == "1" and cur_item and hasattr(cur_item, "fact_qty"):
-        cur_item.fact_qty = cur_item.required_qty
-        cur_item.save(update_fields=["fact_qty"])
-        accepted = True
+    action = request.GET.get("action", "")
+    banner = ""
+    if action == "confirm" and cur_item:
+        if hasattr(cur_item, "fact_qty"):
+            cur_item.fact_qty = cur_item.required_qty
+            cur_item.save(update_fields=["fact_qty"])
+        banner = "<div style='background:#064e3b;border:1px solid #10b981;color:#34d399;padding:12px;border-radius:10px;margin-bottom:12px;font-weight:700;'>&#9989; \u042d\u0422\u0410\u041b\u041e\u041d \u041f\u041e\u0414\u0422\u0412\u0415\u0420\u0416\u0414\u0401\u041d! \u041f\u0443\u043d\u043a\u0442 3 \u0430\u043a\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u043d: <a href='/journals/' style='color:#fff;text-decoration:underline;'>\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0444\u043e\u0440\u043c\u0443 \u0410\u043a\u0442\u043e\u0432 \u0410\u041e\u0421\u0420 \u0438 \u0416\u0443\u0440\u043d\u0430\u043b\u043e\u0432 &rarr;</a></div>"
+    elif action == "stop":
+        try:
+            KeyChangeAuditLog.objects.create(action="STOP_FACTOR_WAREHOUSE", canonical_key=f"ITEM-{getattr(cur_item,'id',0)}", old_alias="CHECK", new_alias="STOP_LOCK", scope="warehouse")
+        except Exception:
+            pass
+        banner = "<div style='background:#7f1d1d;border:1px solid #ef4444;color:#fca5a5;padding:12px;border-radius:10px;margin-bottom:12px;font-weight:700;'>&#128721; \u0421\u0422\u041e\u041f-\u0424\u0410\u041a\u0422\u041e\u0420 \u0417\u0410\u0424\u0418\u041a\u0421\u0418\u0420\u041e\u0412\u0410\u041d! \u0410\u043a\u0442\u044b \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d\u044b. <a href='/bronetrain/' style='color:#fff;text-decoration:underline;'>\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0441\u043f\u0438\u0441\u043e\u043a \u0432\u0430\u0433\u043e\u043d\u043e\u0432 &rarr;</a></div>"
+
     ref = build_warehouse_visual_reference(doc, cur_item)
-    left_box = f"<img src='{ref['turtle_img_url']}' style='width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid #38bdf8;'>" if ref["turtle_img_url"] else ref["ref_svg"]
-    st_badge = "<span style='color:#34d399;font-weight:800;'>&#9989; \u041f\u0420\u0418\u041d\u042f\u0422\u041e \u041f\u041e \u042d\u0422\u0410\u041b\u041e\u041d\u0423 (__turtle OK)</span>" if accepted else "<span style='color:#fbbf24;'>\u041e\u0436\u0438\u0434\u0430\u0435\u0442 \u0441\u0432\u0435\u0440\u043a\u0438 \u0441 \u0422\u0422\u041d \u0438 \u041f\u0430\u0441\u043f\u043e\u0440\u0442\u043e\u043c</span>"
-    html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u0425\u043e\u043b\u043e\u0434\u043d\u044b\u0439 \u0432\u0437\u043e\u0440 \u041a\u043b\u0430\u0434\u043e\u0432\u0449\u0438\u043a\u0430 (__turtle)</title></head>
-    <body style='background:#050914;color:#e2e8f0;font-family:system-ui;padding:20px;max-width:1060px;margin:auto;'>
-      <div style='background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:14px 18px;margin-bottom:16px;'>
-        <div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;'>
-          <span style='color:#38bdf8;font-weight:800;font-size:13px;'>\u0428\u0410\u041f\u041a\u0410 \u041f\u0420\u0418\u0401\u041c\u0429\u0418\u041a\u0410 (__turtle) &middot; \u041f\u043e\u0437\u0438\u0446\u0438\u044f {idx+1} \u0438\u0437 {len(items)}</span>
-          <a href='/assistant/' style='color:#94a3b8;text-decoration:none;font-size:13px;'>\u0412 \u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442</a>
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+    <link rel='manifest' href='/warehouse/etazon/?manifest=1'><meta name='theme-color' content='#0ea5e9'>
+    <title>PWA \u041f\u0440\u0438\u0451\u043c\u0449\u0438\u043a (__turtle)</title></head>
+    <body style='background:#050914;color:#e2e8f0;font-family:system-ui;padding:16px;max-width:1060px;margin:auto;'>
+      <div style='background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:14px;margin-bottom:12px;'>
+        <div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;'>
+          <span style='color:#38bdf8;font-weight:800;font-size:12px;'>PWA \u041f\u0420\u0418\u0401\u041c\u0429\u0418\u041a (__turtle) &middot; \u041f\u043e\u0437. {idx+1}/{len(items)}</span>
+          <a href='/assistant/' style='color:#94a3b8;text-decoration:none;font-size:12px;'>\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a</a>
         </div>
-        <div style='font-size:18px;font-weight:800;color:#fbbf24;margin-top:6px;'>{ref['header_dims']}</div>
-        <div style='font-size:14px;color:#34d399;margin-top:4px;'>{ref['ttn_passport_check']}</div>
+        <div style='font-size:16px;font-weight:800;color:#fbbf24;margin-top:6px;'>{ref['header_dims']}</div>
+        <div style='font-size:13px;color:#34d399;margin-top:4px;'>{ref['ttn_passport_check']}</div>
       </div>
-      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;'>
-        <div style='background:#0b1222;border:2px dashed #38bdf8;border-radius:14px;padding:14px;'>
-          <div style='font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:8px;'>1. \u0412\u0418\u0417\u0423\u0410\u041b\u042c\u041d\u042b\u0419 \u042d\u0422\u0410\u041b\u041e\u041d \u0425\u041e\u041b\u041e\u0414\u041d\u041e\u0413\u041e \u0412\u0417\u0413\u041b\u042f\u0414\u0410 (\u0441\u0432\u0435\u0440\u044c \u0433\u043b\u0430\u0437\u0430\u043c\u0438):</div>
-          {left_box}
+      {banner}
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px;'>
+        <div style='background:#0b1222;border:1px solid #38bdf8;border-radius:14px;padding:14px;'>
+          <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'>
+            <span style='font-size:12px;color:#38bdf8;font-weight:800;'>\u0413\u041b\u0410\u0417\u0410\u041c\u0418 \u041f\u0420\u0418\u0401\u041c\u0429\u0418\u041a\u0410 (::cuts)</span>
+            <div style='display:flex;gap:6px;'>
+              <button onclick='showCut(1)' style='padding:4px 10px;border-radius:6px;border:1px solid #38bdf8;background:#0ea5e9;color:#020617;font-weight:700;font-size:11px;cursor:pointer;'>\u041a\u0430\u0434\u0440 1: \u041c\u0430\u0440\u043a\u0438\u0440\u043e\u0432\u043a\u0430</button>
+              <button onclick='showCut(2)' style='padding:4px 10px;border-radius:6px;border:1px solid #10b981;background:#064e3b;color:#34d399;font-weight:700;font-size:11px;cursor:pointer;'>\u041a\u0430\u0434\u0440 2: \u0428\u0438\u043b\u044c\u0434\u0438\u043a</button>
+            </div>
+          </div>
+          <div id='c1'>{ref['cut_1_svg']}</div>
+          <div id='c2' style='display:none;'>{ref['cut_2_svg']}</div>
+          <div style='margin-top:8px;padding:8px 10px;background:#1e293b;border-left:3px solid #fbbf24;border-radius:6px;font-size:11px;color:#fde68a;'>{ref['tolerance_badge']}</div>
         </div>
         <div style='background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;'>
           <div>
-            <div style='font-size:12px;color:#94a3b8;margin-bottom:6px;'>2. \u041a\u041e\u041d\u041a\u0420\u0415\u0422\u041d\u042b\u0415 \u0417\u041d\u0410\u0427\u0415\u041d\u0418\u042f \u0414\u041b\u042f \u0421\u0412\u0415\u0420\u041a\u0418 (\u0431\u0435\u0437 \u0447\u0435\u0440\u0442\u0435\u0436\u0435\u0439):</div>
-            <div style='background:#0f172a;padding:10px;border-radius:8px;margin-bottom:8px;font-size:14px;'><b>\u041c\u0430\u0440\u043a\u0430:</b> <span style='color:#fff;'>{ref['mark']}</span></div>
-            <div style='background:#0f172a;padding:10px;border-radius:8px;margin-bottom:8px;font-size:14px;'><b>\u041a\u043e\u043b\u0438\u0447\u0435\u0441\u0442\u0432\u043e \u043f\u043e \u043f\u0440\u043e\u0435\u043a\u0442\u0443:</b> <span style='color:#34d399;font-size:17px;font-weight:800;'>{ref['qty']} {ref['unit']}</span></div>
-            <div style='background:#0f172a;padding:10px;border-radius:8px;margin-bottom:10px;font-size:13px;'><b>\u0414\u043e\u043a\u0443\u043c\u0435\u043d\u0442\u044b:</b> \u0422\u0422\u041d + \u041f\u0430\u0441\u043f\u043e\u0440\u0442 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u0430 ({st_badge})</div>
+            <div style='background:#0f172a;padding:10px;border-radius:8px;margin-bottom:8px;font-size:14px;'><b>\u041c\u0430\u0440\u043a\u0430:</b> {ref['mark']}</div>
+            <div style='background:#0f172a;padding:10px;border-radius:8px;margin-bottom:8px;font-size:14px;'><b>\u041a\u043e\u043b\u0438\u0447\u0435\u0441\u0442\u0432\u043e (\u0422\u0422\u041d / \u041f\u0430\u0441\u043f\u043e\u0440\u0442):</b> <b style='color:#34d399;font-size:17px;'>{ref['qty']} {ref['unit']}</b></div>
           </div>
-          <div style='display:flex;gap:8px;flex-wrap:wrap;'>
-            <a href='/warehouse/etazon/?idx={idx}&accept=1' style='padding:10px 16px;border-radius:10px;background:#10b981;color:#020617;font-weight:800;text-decoration:none;font-size:13px;'>&#9989; \u0421\u0432\u0435\u0440\u0438\u043b \u0441 \u0422\u0422\u041d \u0438 \u041f\u0430\u0441\u043f\u043e\u0440\u0442\u043e\u043c \u2014 \u041f\u0440\u0438\u043d\u044f\u0442\u044c</a>
-            <a href='/warehouse/etazon/?idx={idx+1}' style='padding:10px 14px;border-radius:10px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:13px;'>\u0421\u043b\u0435\u0434\u0443\u044e\u0449\u0430\u044f \u043f\u043e\u0437\u0438\u0446\u0438\u044f &rarr;</a>
+          <div style='display:flex;flex-direction:column;gap:8px;margin-top:10px;'>
+            <a href='/warehouse/etazon/?idx={idx}&action=confirm' style='padding:12px;border-radius:10px;background:#10b981;color:#020617;font-weight:800;text-decoration:none;font-size:14px;text-align:center;'>&#9989; \u042d\u0442\u0430\u043b\u043e\u043d \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043d &rarr; \u0410\u043a\u0442\u044b \u0438 \u0416\u0443\u0440\u043d\u0430\u043b\u044b (\u041f.3)</a>
+            <a href='/warehouse/etazon/?idx={idx}&action=stop' style='padding:12px;border-radius:10px;background:#ef4444;color:#fff;font-weight:800;text-decoration:none;font-size:14px;text-align:center;'>&#128721; \u0424\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0421\u0422\u041e\u041f-\u0424\u0410\u041a\u0422\u041e\u0420 (\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0432\u0430\u0433\u043e\u043d\u043e\u0432)</a>
+            <a href='/warehouse/etazon/?idx={idx+1}' style='padding:9px;border-radius:10px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:13px;text-align:center;'>\u0421\u043b\u0435\u0434\u0443\u044e\u0449\u0430\u044f \u043f\u043e\u0437\u0438\u0446\u0438\u044f &rarr;</a>
           </div>
         </div>
       </div>
+      <script>
+        function showCut(n) {{
+          document.getElementById('c1').style.display = (n === 1) ? 'block' : 'none';
+          document.getElementById('c2').style.display = (n === 2) ? 'block' : 'none';
+        }}
+      </script>
     </body></html>"""
     return HttpResponse(html)
