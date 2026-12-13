@@ -1,0 +1,70 @@
+{
+  "omni_matrix_version": "427.0.0",
+  "system_gateways": {
+    "pdf_freelance_parser": {
+      "target_input_path": "C:/Users/PC/3D Objects/rarmypars/00-Ведомость комплектов рабочих чертежей/24.0454-Р-Ведомость томов РД.pdf",
+      "allowed_extensions": [".pdf"],
+      "regex_patterns": {
+        "complex_blueprint_id": "([\\w\\d\\.]+-[РПRP]-[A-ЯD\\d\\.]+)\\s+(.*)",
+        "standard_pto_id": "^(\\d{2}-[А-ЯA-Z\\d\\.]+)\\s+(.*)"
+      },
+      "cleaners": {
+        "strip_dots_repeats": "[\\.\\s_]{3,}",
+        "min_name_length": 3
+      }
+    },
+    "multipart_api_gateway": {
+      "route": "/api/v1/documents",
+      "allowed_formats": [".pdf", ".dwg", ".jpg", ".jpeg", ".png"],
+      "csrf_protection": false,
+      "storage_directories": {
+        "blueprints": "media/blueprints",
+        "photo_proofs": "media/photo_proof"
+      }
+    }
+  },
+  "spatial_height_pins": {
+    "comment": "🪐 ИТР-КАРТА ВЫСОТНЫХ ЯКОРЕЙ ДЛЯ ИСКЛЮЧЕНИЯ ПУТАНИЗЫ ЭТАЖЕЙ",
+    "floor_rules": {
+      "АР0": { "name": "Цокольный этаж", "altitude_pin": "-3.600м", "subtable_color": "C00000" },
+      "АР1.1": { "name": "1 этаж ЦОД", "altitude_pin": "0.000м", "subtable_color": "1F497D" },
+      "АР1.2": { "name": "2 этаж ЦОД", "altitude_pin": "+4.200м", "subtable_color": "22C55E" },
+      "АР1.3": { "name": "3 этаж ЦОД", "altitude_pin": "+8.400м", "subtable_color": "FFD700" },
+      "АР1.5": { "name": "Кровля здания", "altitude_pin": "+16.800м", "subtable_color": "7030A0" }
+    }
+  },
+  "mezzanine_subtables_logic": {
+    "subtable_a_specifications": {
+      "enabled": true,
+      "header_fill_color": "1F497D",
+      "columns_structure": ["Шифр Раздела (A)", "Спецификация 1 (D)", "Спецификация 2 (E)", "Условие 3 (F)", "Хэш Ревизии"]
+    },
+    "subtable_b_warehouse_tmc": {
+      "enabled": true,
+      "header_fill_color": "333333",
+      "db_sources": ["warehouse.json", "subcontractors_cargo.json", "history_log.json"],
+      "columns_structure": ["Код ТМЦ (A)", "Номенклатура сопутствующих материалов по ГОСТ (B)", "Единица", "Остаток склада", "Выдано по М-15 (Факт)"]
+    },
+    "subtable_c_gpr_timeline": {
+      "enabled": true,
+      "header_fill_color": "7030A0",
+      "normative_output_per_shift": 15.0,
+      "gantt_rendering": {
+        "char_symbol": "██",
+        "max_bar_length": 16
+      },
+      "columns_structure": [
+        "Шифр Объекта", 
+        "Наименование техпроцесса", 
+        "Дата начала", 
+        "Дата окончания", 
+        "Длительность (смен)", 
+        "Трудоемкость (чел.-смен)", 
+        "Потребность в ИТР (чел)", 
+        "Сметная стоимость (руб)", 
+        "Статус выполнения", 
+        "Gantt-диаграмма проходов"
+      ]
+    }
+  }
+}

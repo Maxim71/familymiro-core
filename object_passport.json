@@ -1,0 +1,13 @@
+{
+  "object_name": "\"КапиталСтрой\"",
+  "axes_info": "Оси 1–12 / А–Ж (шаг 6000 мм)",
+  "floors_info": "5 этажей + подвал (-3,640 → +16,800 м)",
+  "dimensions_info": "Длина 72,0 м · Ширина 24,0 м",
+  "developer_info": "Застройщик / Техзаказчик (ОГРН, ИНН, СРО)",
+  "builder_info": "-",
+  "designer_info": "Проектировщик (ОГРН, ИНН, СРО)",
+  "subcontractor_info": "-",
+  "nrs_inspector": "",
+  "nrs_executor": "",
+  "csrfmiddlewaretoken": "m4a2t332Bqq7kdLw1xaXhwI8jZ6pxUUxNzp7hRm3MuVkAN5THltk1lxfhMBahVXR"
+}

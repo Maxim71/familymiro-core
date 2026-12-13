@@ -1,3 +1,8 @@
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv(*a, **k): pass
+
 import os
 import sys
 import django
@@ -9,10 +14,11 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
 django.setup()
 
-import asyncio
+import asyncio, socket
 import qrcode
 from pathlib import Path
 from aiogram import Bot, Dispatcher, F
+from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.filters import CommandStart
 from aiogram.types import Message, BufferedInputFile, ReplyKeyboardMarkup, KeyboardButton
 from aiogram.fsm.context import FSMContext
@@ -24,10 +30,13 @@ from dotenv import load_dotenv
 import cv2
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
-from storage_control.models import VideoCapsule, UserProtectionShield
+try:
+    from storage_control.models import VideoCapsule, UserProtectionShield
+except ImportError:
+    VideoCapsule = UserProtectionShield = None
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-bot = Bot("8658437799:AAFYMULZ41EyuPyvEFIt8WCCq8zvwsT7_1U")
+bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
 # КЛАВИАТУРА ВЫБОРА ЩИТА
@@ -236,16 +245,57 @@ def send_pto_telegram_report(staff_name: str, doc_title: str, pages_count: int, 
 
 from bot.portal_bridge import process_tg_text, process_tg_photo
 
+from bot.portal_bridge import process_tg_pdf
+
+@dp.message(F.document)
+async def handle_client_pdf_upload(message: Message):
+    import io, asyncio
+    doc_file = message.document
+    fname = doc_file.file_name or "project.pdf"
+    if not fname.lower().endswith(".pdf"):
+        await message.answer("???????? ???? ? ??????? PDF ? ? ????? ?????? ?????????, ???????? ? ????? ??!")
+        return
+    await message.answer(f"?????? PDF: {fname}. ???????? ?????? ??????? ? ?????? ???????????...")
+    buf = io.BytesIO()
+    await message.bot.download(doc_file, destination=buf)
+    summary, csv_bytes, out_name = await asyncio.to_thread(process_tg_pdf, message.from_user.id, fname, buf.getvalue())
+    await message.answer(summary)
+    await message.answer_document(BufferedInputFile(csv_bytes, filename=out_name))
+
+
 @dp.message(F.photo)
-async def handle_site_photo_stream(message: types.Message):
+async def handle_site_photo_stream(message: Message):
     import io
     photo = message.photo[-1]
     buf = io.BytesIO()
     await message.bot.download(photo, destination=buf)
-    reply_txt = process_tg_photo(f"tg_{photo.file_unique_id}.jpg", message.caption or "", buf.getvalue())
+    import asyncio, socket
+    reply_txt = await asyncio.to_thread(process_tg_photo, f"tg_{photo.file_unique_id}.jpg", message.caption or "", buf.getvalue())
     await message.answer(reply_txt)
 
 @dp.message(F.text)
-async def handle_yozhik_portal_chat(message: types.Message):
-    reply_txt = process_tg_text(message.text or "")
+async def handle_yozhik_portal_chat(message: Message):
+    import asyncio, socket
+    reply_txt = await asyncio.to_thread(process_tg_text, message.text or "")
     await message.answer(reply_txt)
+
+
+async def _run_portal_bot():
+    import urllib.request
+    sys_proxies = urllib.request.getproxies()
+    proxy_url = os.getenv("TELEGRAM_PROXY") or sys_proxies.get("https") or sys_proxies.get("http")
+    sess = AiohttpSession(proxy=proxy_url) if proxy_url else AiohttpSession()
+    sess._connector_init["family"] = socket.AF_INET
+    active_bot = Bot(token=TOKEN)
+    print(f">>> @MiroFamilySecurityBot STARTING (proxy={proxy_url or 'DIRECT/VPN'})...")
+    while True:
+        try:
+            await active_bot.delete_webhook(drop_pending_updates=True)
+            print(">>> @MiroFamilySecurityBot ONLINE & LISTENING ON PHONE!")
+            await dp.start_polling(active_bot)
+        except Exception as e:
+            print(f"[NET WAIT] ??? ??????? ? api.telegram.org ({e.__class__.__name__}). ???????? VPN ?? ?? ? ?????? ????? 5 ???...")
+            await asyncio.sleep(5)
+
+if __name__ == "__main__":
+    asyncio.run(_run_portal_bot())
