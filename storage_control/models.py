@@ -630,3 +630,23 @@ class JsonLdConfig(models.Model):
         if not obj:
             return "https://familymiro.ru"
         return f"{obj.base_domain.rstrip('/')}/{obj.namespace_path.lstrip('/')}"
+
+
+class PortalComposerProfile(models.Model):
+    customer_name = models.CharField("\u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a / \u041f\u0440\u043e\u0435\u043a\u0442", max_length=160, default="\u041e\u0441\u043d\u043e\u0432\u043d\u043e\u0439 \u043f\u043e\u0440\u0442\u0430\u043b FamilyMiro")
+    domain_or_ip = models.CharField("IP \u0438\u043b\u0438 \u0414\u043e\u043c\u0435\u043d", max_length=200, default="192.168.201.163:8080")
+    bot_username = models.CharField("Telegram-\u0431\u043e\u0442 \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430", max_length=100, blank=True, default="@MiroFamilySecurityBot")
+    mod_parser = models.BooleanField("\u041c\u043e\u0434\u0443\u043b\u044c 1: \u041f\u0430\u0440\u0441\u0435\u0440 PDF / DXF / \u0421\u043e\u043a\u043e\u043b", default=True)
+    mod_warehouse = models.BooleanField("\u041c\u043e\u0434\u0443\u043b\u044c 2: \u0421\u043a\u043b\u0430\u0434 \u0438 \u0425\u043e\u043b\u043e\u0434\u043d\u044b\u0439 \u0432\u0437\u043e\u0440", default=True)
+    mod_commercial = models.BooleanField("\u041c\u043e\u0434\u0443\u043b\u044c 3: \u041a\u043e\u043d\u044a\u044e\u043d\u043a\u0442\u0443\u0440\u0430 3 \u0434\u0438\u043b\u0435\u0440\u043e\u0432 \u0438 \u041a\u041f", default=True)
+    mod_journals_aosr = models.BooleanField("\u041c\u043e\u0434\u0443\u043b\u044c 4: \u0410\u0432\u0442\u043e-\u0416\u0443\u0440\u043d\u0430\u043b\u044b \u0438 \u0410\u041e\u0421\u0420 344/\u043f\u0440", default=True)
+    mod_1c_bitrix = models.BooleanField("\u041c\u043e\u0434\u0443\u043b\u044c 5: \u0428\u043b\u044e\u0437 1\u0421 XML / \u0411\u0438\u0442\u0440\u0438\u043a\u044124 JSON", default=True)
+    is_active = models.BooleanField("\u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0439 \u043f\u0440\u043e\u0444\u0438\u043b\u044c", default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "\u041a\u043e\u043d\u0441\u0442\u0440\u0443\u043a\u0442\u043e\u0440 IP / \u0414\u043e\u043c\u0435\u043d\u0430 \u0438 \u0414\u0435\u043a\u043e\u043c\u043f\u043e\u0437\u0438\u0446\u0438\u0438"
+        verbose_name_plural = "\u041a\u043e\u043d\u0441\u0442\u0440\u0443\u043a\u0442\u043e\u0440 IP / \u0414\u043e\u043c\u0435\u043d\u0430 \u0438 \u0414\u0435\u043a\u043e\u043c\u043f\u043e\u0437\u0438\u0446\u0438\u0438"
+
+    def __str__(self):
+        return f"{self.customer_name} ({self.domain_or_ip})"

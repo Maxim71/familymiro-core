@@ -114,3 +114,11 @@ admin.site.register(KeyChangeAuditLog)
 
 from storage_control.models import JsonLdConfig
 admin.site.register(JsonLdConfig)
+
+
+from storage_control.models import PortalComposerProfile
+
+@admin.register(PortalComposerProfile)
+class PortalComposerProfileAdmin(admin.ModelAdmin):
+    list_display = ("customer_name", "domain_or_ip", "bot_username", "mod_parser", "mod_warehouse", "mod_commercial", "mod_journals_aosr", "mod_1c_bitrix", "is_active")
+    list_editable = ("domain_or_ip", "mod_parser", "mod_warehouse", "mod_commercial", "mod_journals_aosr", "mod_1c_bitrix", "is_active")

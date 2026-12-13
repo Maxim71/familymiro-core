@@ -17,14 +17,12 @@ def build_1c_bitrix_packet(doc, approve: bool = False, region: str = "msk") -> d
     if approve:
         try:
             KeyChangeAuditLog.objects.create(
-                old_key=f"DOC-{did}:DRAFT",
-                new_key=f"DOC-{did}:APPROVED_AOSR",
-                reason="\u0410\u043f\u0440\u0443\u0432 \u043f\u0440\u043e\u0435\u043a\u0442\u0430 \u0438 \u0444\u043e\u0440\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435 \u0436\u0443\u0440\u043d\u0430\u043b\u043e\u0432 \u0438\u0437 \u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442\u0430 \u0401\u0436\u0438\u043a",
+                action="APPROVE_PROJECT", canonical_key=f"DOC-{did}", old_alias="DRAFT", new_alias="APPROVED_AOSR", scope="portal",
             )
         except Exception:
             pass
 
-    recent_logs = list(KeyChangeAuditLog.objects.order_by("-id").values_list("old_key", "new_key", "reason")[:5])
+    recent_logs = list(KeyChangeAuditLog.objects.order_by("-id").values_list("old_alias", "new_alias", "action")[:5])
     kp_rows = build_commercial_matrix(doc, region=region)
     journals = generate_all_construction_journals(doc)
     coeff = 1.15 if region == "msk" else (1.08 if region == "mo" else 1.00)
