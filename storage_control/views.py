@@ -2726,23 +2726,7 @@ def warehouse_cold_gaze_etazon(request):
 
 def api_warehouse_etazon_inspect(request):
     from django.http import JsonResponse
-    from storage_control.models import PurchaseRequest
-    from storage_control.services.cold_gaze_visual_ref import build_warehouse_visual_reference
+    from storage_control.services.cold_gaze_lean_engine import build_lean_cold_gaze_data
     item_id = int(request.GET.get("item_id", 0) or 0)
     name_q = request.GET.get("name", "").strip()
-    it = PurchaseRequest.objects.filter(id=item_id).first() if item_id else None
-    if not it and name_q:
-        it = PurchaseRequest.objects.filter(material_name__icontains=name_q[:30]).first()
-    if not it:
-        it = PurchaseRequest.objects.order_by("-id").first()
-    ref = build_warehouse_visual_reference(getattr(it, "document", None), it)
-    return JsonResponse({
-        "item_id": getattr(it, "id", 1),
-        "mark": ref["mark"],
-        "qty": ref["qty"],
-        "unit": ref["unit"],
-        "header_dims": ref["header_dims"],
-        "ttn_check": ref["ttn_passport_check"],
-        "cut_1_svg": ref["cut_1_svg"],
-        "cut_2_svg": ref["cut_2_svg"],
-    }, json_dumps_params={"ensure_ascii": False})
+    return JsonResponse(build_lean_cold_gaze_data(item_id, name_q), json_dumps_params={"ensure_ascii": False})
