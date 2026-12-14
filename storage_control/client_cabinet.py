@@ -98,10 +98,10 @@ def client_cabinet_view(request, profile_id=None):
     return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 &middot; {cname}</title><style>
 @media print {{
   @page {{ size: A4 portrait; margin: 8mm; }}
-  body { background: #fff !important; padding: 0 !important; zoom: 0.62; }}
-  tr { break-inside: avoid; page-break-inside: avoid; }}
-  td, th { padding: 5px 7px !important; }}
-  button, a { display: none !important; }}
+  body {{ background: #fff !important; padding: 0 !important; zoom: 0.62; }}
+  tr {{ break-inside: avoid; page-break-inside: avoid; }}
+  td, th {{ padding: 5px 7px !important; }}
+  button, a {{ display: none !important; }}
 }}
 </style></head>
     <body style='background:#f1f5f9;color:#0f172a;font-family:system-ui;margin:0;padding:18px;'>
