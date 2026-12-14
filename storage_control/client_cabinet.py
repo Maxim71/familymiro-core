@@ -40,7 +40,16 @@ def client_cabinet_view(request, profile_id=None):
         final_total = int(pub.new_alias) + sum(PRICE_DELTA.get(v, 0) for v in st.values())
     s1, s2, s3 = round(final_total * 0.35 * 0.90), round(final_total * 0.30 * 0.90), round(final_total * 0.25 * 0.90)
     reserve_10 = final_total - (s1 + s2 + s3)
-    rows_html = "".join(f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:10px;font-weight:700;'>{r['zone']}</td><td style='padding:10px;font-size:13px;'>{r['work']}<br><small style='color:#64748b;'>{r['material']}</small></td><td style='padding:10px;text-align:right;'>{r['qty']} {r['unit']}</td><td style='padding:10px;text-align:right;font-weight:800;color:#059669;'>{r['sum_rub']:,.0f} &#8381;</td></tr>" for r in kp["rows"])
+    rows_html = "".join(
+        f"<tr style='border-bottom:1px solid #e2e8f0;'>"
+        f"<td style='padding:10px;font-weight:700;'>{r['zone']}</td>"
+        f"<td style='padding:10px;font-size:13px;'>{r['work']}<br><small style='color:#64748b;'>\u0427\u0435\u0440\u043d\u043e\u0432\u044b\u0435 \u0432\u043a\u043b\u044e\u0447\u0435\u043d\u044b &middot; \u0427\u0438\u0441\u0442\u043e\u0432\u043e\u0439: <i>{r['material']}</i></small></td>"
+        f"<td style='padding:10px;text-align:right;'>{r['qty']} {r['unit']}</td>"
+        f"<td style='padding:10px;text-align:right;font-weight:800;color:#059669;'>{round(r['sum_rub']*0.68):,.0f} &#8381;</td>"
+        f"<td style='padding:10px;text-align:right;font-size:12px;color:#0284c7;font-weight:700;'>\u041d\u0430 \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u0438\u0438<br><span style='color:#64748b;font-weight:400;'>\u043e\u0442 {round(r['sum_rub']*0.32):,.0f} &#8381; (\u043f\u043e \u0447\u0435\u043a\u0430\u043c)</span></td>"
+        f"</tr>"
+        for r in kp["rows"]
+    )
 
 
     ask_y = request.GET.get("ask_yozhik", "").strip()
@@ -68,7 +77,7 @@ def client_cabinet_view(request, profile_id=None):
               <div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;'><b>2. \u0414\u043e\u0441\u0442\u0430\u0432\u043a\u0430 \u0438 \u043e\u043f\u043b\u0430\u0442\u0430</b><br>{LABELS[st['LOGISTICS']]}<br>{LABELS[st['PARTNER']]}</div>
               <div style='background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;'><b>3. \u041f\u043e\u044d\u0442\u0430\u043f\u043d\u043e + \u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043a\u0430 10%</b><br>\u042d\u0442\u0430\u043f\u044b: {s1:,.0f} / {s2:,.0f} / {s3:,.0f} &#8381;<br>\u0420\u0435\u0437\u0435\u0440\u0432 10%: <b>{reserve_10:,.0f} &#8381;</b> &middot; \u0413\u0430\u0440\u0430\u043d\u0442\u0438\u044f <b>24 \u043c\u0435\u0441.</b></div>
             </div>
-            <table style='width:100%;border-collapse:collapse;font-size:13px;margin-bottom:18px;'><thead><tr style='background:#f1f5f9;text-align:left;'><th style='padding:9px;'>\u0423\u0437\u0435\u043b</th><th style='padding:9px;'>\u0420\u0430\u0431\u043e\u0442\u044b \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</th><th style='padding:9px;text-align:right;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:9px;text-align:right;'>\u0421\u0443\u043c\u043c\u0430</th></tr></thead><tbody>{rows_html}</tbody></table>
+            <table style='width:100%;border-collapse:collapse;font-size:13px;margin-bottom:18px;'><thead><tr style='background:#f1f5f9;text-align:left;'><th style='padding:9px;'>\u0423\u0437\u0435\u043b</th><th style='padding:9px;'>\u0420\u0430\u0431\u043e\u0442\u044b \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</th><th style='padding:9px;text-align:right;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:9px;text-align:right;'>\u0420\u0430\u0431\u043e\u0442\u0430 (\u0444\u0438\u043a\u0441)</th><th style='padding:9px;text-align:right;'>\u0427\u0438\u0441\u0442\u043e\u0432\u043e\u0439 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b</th></tr></thead><tbody>{rows_html}</tbody></table>
             <div style='text-align:right;'><a href='?approve=1' style='padding:10px 20px;border-radius:10px;background:#10b981;color:#fff;font-weight:800;text-decoration:none;'>&#9989; \u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u0442\u044c \u041a\u041f</a></div>
           </div>
         </body></html>""")
@@ -98,7 +107,7 @@ def client_cabinet_view(request, profile_id=None):
           <div style='font-size:13px;'>\u042d\u0442\u0430\u043f 1 (35%): <b>{s1:,.0f} &#8381;</b> &middot; \u042d\u0442\u0430\u043f 2 (30%): <b>{s2:,.0f} &#8381;</b> &middot; \u042d\u0442\u0430\u043f 3 (25%): <b>{s3:,.0f} &#8381;</b> &middot; \u0413\u0430\u0440\u0430\u043d\u0442\u0438\u044f 10%: <b style='color:#d97706;'>{reserve_10:,.0f} &#8381;</b></div>
         </div>
         <div style='background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;overflow-x:auto;'>
-          <table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#f8fafc;text-align:left;font-size:12px;'><th style='padding:10px;'>\u0423\u0437\u0435\u043b</th><th style='padding:10px;'>\u0420\u0430\u0431\u043e\u0442\u044b \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</th><th style='padding:10px;text-align:right;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:10px;text-align:right;'>\u0421\u0443\u043c\u043c\u0430</th></tr></thead><tbody>{rows_html}</tbody></table>
+          <table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#f8fafc;text-align:left;font-size:12px;'><th style='padding:10px;'>\u0423\u0437\u0435\u043b</th><th style='padding:10px;'>\u0420\u0430\u0431\u043e\u0442\u044b \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</th><th style='padding:10px;text-align:right;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:10px;text-align:right;'>\u0420\u0430\u0431\u043e\u0442\u0430 (\u0444\u0438\u043a\u0441)</th><th style='padding:10px;text-align:right;'>\u0427\u0438\u0441\u0442\u043e\u0432\u043e\u0439 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b</th></tr></thead><tbody>{rows_html}</tbody></table>
           <div style='margin-top:14px;text-align:right;'><a href='?approve=1' style='padding:11px 22px;border-radius:12px;background:#10b981;color:#fff;font-weight:800;text-decoration:none;font-size:14px;'>&#9989; \u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u0442\u044c \u0441\u043c\u0435\u0442\u0443</a></div>
         </div>
       </div>
