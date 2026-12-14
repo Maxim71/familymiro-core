@@ -45,6 +45,26 @@ def client_cabinet_view(request, profile_id=None):
                 PurchaseRequest.objects.get_or_create(document=doc, material_name=f"[\u041f\u0430\u0440\u0442\u043d\u0451\u0440\u044b / {cname[:20]}] {r['zone'][:60]}", defaults={"required_qty": r["qty"], "unit": r["unit"]})
         KeyChangeAuditLog.objects.create(action="CLIENT_PUSH_ALERT", canonical_key=f"CLIENT-{pid}", old_alias="APPROVED_KP", new_alias=f"\u041a\u041f \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u043e ({final_total:,.0f} \u20bd) -> \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u0432 \u0437\u0430\u043a\u0443\u043f\u043a\u0443", scope="manager_push")
         notice = "&#9989; \u041a\u041f \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u043e! \u041f\u043e\u0437\u0438\u0446\u0438\u0438 \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u044b \u0432 \u0412\u0438\u0442\u0440\u0438\u043d\u0443 \u043f\u0430\u0440\u0442\u043d\u0451\u0440\u043e\u0432 \u0438 \u0441\u043d\u0430\u0431\u0436\u0435\u043d\u0438\u0435."
+
+    if request.GET.get("export") == "dxf":
+        import io
+        try:
+            import ezdxf
+            doc_dxf = ezdxf.new("R2010")
+            msp = doc_dxf.modelspace()
+            msp.add_lwpolyline([(0, 0), (10000, 0), (10000, 9000), (0, 9000), (0, 0)], dxfattribs={"layer": "WALLS_OUTER"})
+            msp.add_line((4500, 0), (4500, 9000), dxfattribs={"layer": "PARTITIONS"})
+            msp.add_line((0, 4800), (10000, 4800), dxfattribs={"layer": "PARTITIONS"})
+            msp.add_text("HOUSE PLAN 90 m2 | WALLS 270 m2 | FAMILYMIRO CAD", dxfattribs={"height": 250}).set_placement((400, 9300))
+            buf = io.StringIO()
+            doc_dxf.write(buf)
+            raw_dxf = buf.getvalue()
+        except Exception:
+            raw_dxf = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nWALLS\n10\n0\n20\n0\n11\n10000\n21\n9000\n0\nENDSEC\n0\nEOF\n"
+        resp = HttpResponse(raw_dxf, content_type="application/dxf")
+        resp["Content-Disposition"] = 'attachment; filename="Plan_90m2_270m2_walls.dxf"'
+        return resp
+
     st = _get_client_state(pid)
     kp = build_house_finishing_kp(area_m2=90.0, client_name=cname, save_to_db=False)
     final_total = kp["total_rub"] + sum(PRICE_DELTA.get(v, 0) for v in st.values())
@@ -175,7 +195,7 @@ function openPartnerPreview(zone, baseRub) {{
     '<div>&bull; <b>\u0412\u0430\u0440\u0438\u0430\u043d\u0442 \u041f\u0440\u0435\u043c\u0438\u0443\u043c:</b> ~' + Math.round(baseRub*1.65).toLocaleString() + ' &#8381; (\u0441\u043a\u0438\u0434\u043a\u0430 15% + \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442 \u043e\u0442\u0433\u0440\u0443\u0437\u043a\u0438)</div>';
   document.getElementById('pPrevModal').style.display = 'flex';
 }}
-</script></body></html>""")
+</script><script>function filterRoom(kw){{document.querySelectorAll('tbody tr').forEach(r=>{{r.style.display=(!kw||r.textContent.indexOf(kw)!==-1)?'':'none';}});}}</script></body></html>""")
 
     def btn(param, code, cur):
         active = (code == cur)
@@ -195,7 +215,23 @@ function openPartnerPreview(zone, baseRub) {{
       <div style='max-width:980px;margin:auto;'>
         <div style='background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;'>
           <div><span style='background:#e0f2fe;color:#0284c7;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;'>&#127968; \u041a\u0410\u0411\u0418\u041d\u0415\u0422 \u0417\u0410\u041a\u0410\u0417\u0427\u0418\u041a\u0410</span><h1 style='margin:6px 0 2px;font-size:22px;'>{cname}</h1><div style='font-size:13px;color:#64748b;'>\u041f\u043e\u043b: <b>90 \u043c&sup2;</b> &middot; \u0421\u0442\u0435\u043d\u044b: <b>270 \u043c&sup2;</b> &middot; \u0421\u0440\u043e\u043a: <b>~28 \u0440\u0430\u0431. \u0434\u043d\u0435\u0439</b></div></div>
-          <div style='text-align:right;background:#ecfdf5;padding:12px 16px;border-radius:14px;border:1px solid #a7f3d0;'><div style='font-size:12px;color:#047857;font-weight:700;'>\u0418\u0442\u043e\u0433\u043e:</div><div style='font-size:24px;font-weight:900;color:#059669;'>{final_total:,.0f} &#8381;</div><a href='?view=kp' style='display:inline-block;margin-top:6px;padding:5px 12px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:12px;font-weight:700;'>&#128196; \u041f\u0440\u0435\u0437\u0435\u043d\u0442\u0430\u0446\u0438\u044f / \u041a\u041f</a></div>
+          <div style='background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:8px 12px;text-align:center;'>
+  <div style='font-size:10px;font-weight:800;color:#0284c7;margin-bottom:4px;'>__turtle \u041f\u041b\u0410\u041d 1:100 &middot; 90 \u043c&sup2; (270 \u043c&sup2; \u0441\u0442\u0435\u043d)</div>
+  <svg width='205' height='104' viewBox='0 0 210 114'>
+    <rect x='6' y='6' width='198' height='102' rx='4' fill='#fff' stroke='#0f172a' stroke-width='2.5'/>
+    <rect onclick="filterRoom('\u0421\u0442\u0435\u043d\u044b')" style='cursor:pointer' x='10' y='10' width='86' height='52' fill='#e0f2fe' stroke='#64748b'/>
+    <text x='18' y='39' fill='#0369a1' font-size='9' font-weight='bold'>\u0413\u043e\u0441\u0442\u0438\u043d\u0430\u044f 34\u043c&sup2;</text>
+    <rect onclick="filterRoom('')" style='cursor:pointer' x='96' y='10' width='56' height='52' fill='#f1f5f9' stroke='#64748b'/>
+    <text x='102' y='39' fill='#334155' font-size='9' font-weight='bold'>\u0421\u043f\u0430\u043b\u044c\u043d\u044f 22\u043c&sup2;</text>
+    <rect onclick="filterRoom('\u0412\u0430\u043d\u043d\u0430\u044f')" style='cursor:pointer' x='152' y='10' width='48' height='52' fill='#fef3c7' stroke='#d97706'/>
+    <text x='157' y='38' fill='#b45309' font-size='8' font-weight='bold'>\u0412\u0430\u043d\u043d\u0430\u044f</text>
+    <rect onclick="filterRoom('')" style='cursor:pointer' x='10' y='62' width='112' height='42' fill='#ecfdf5' stroke='#64748b'/>
+    <text x='28' y='86' fill='#047857' font-size='9' font-weight='bold'>\u041a\u0443\u0445\u043d\u044f 24\u043c&sup2;</text>
+    <rect onclick="filterRoom('')" style='cursor:pointer' x='122' y='62' width='78' height='42' fill='#f8fafc' stroke='#64748b'/>
+    <text x='136' y='86' fill='#475569' font-size='9'>\u0425\u043e\u043b\u043b 10\u043c&sup2;</text>
+  </svg>
+  <div style='margin-top:4px;'><button type='button' onclick='window.print()' style='padding:4px 9px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:700;cursor:pointer;'>&#128424; PDF</button> <a href='?export=dxf' style='padding:4px 9px;border-radius:6px;border:1px solid #10b981;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;text-decoration:none;'>&#128208; AutoCAD .dxf</a></div>
+</div><div style='text-align:right;background:#ecfdf5;padding:12px 16px;border-radius:14px;border:1px solid #a7f3d0;'><div style='font-size:12px;color:#047857;font-weight:700;'>\u0418\u0442\u043e\u0433\u043e:</div><div style='font-size:24px;font-weight:900;color:#059669;'>{final_total:,.0f} &#8381;</div><a href='?view=kp' style='display:inline-block;margin-top:6px;padding:5px 12px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:12px;font-weight:700;'>&#128196; \u041f\u0440\u0435\u0437\u0435\u043d\u0442\u0430\u0446\u0438\u044f / \u041a\u041f</a></div>
         </div>
         {banner}
         <div style='background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:14px;'>
@@ -234,4 +270,4 @@ function openPartnerPreview(zone, baseRub) {{
     '<div>&bull; <b>\u0412\u0430\u0440\u0438\u0430\u043d\u0442 \u041f\u0440\u0435\u043c\u0438\u0443\u043c:</b> ~' + Math.round(baseRub*1.65).toLocaleString() + ' &#8381; (\u0441\u043a\u0438\u0434\u043a\u0430 15% + \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442 \u043e\u0442\u0433\u0440\u0443\u0437\u043a\u0438)</div>';
   document.getElementById('pPrevModal').style.display = 'flex';
 }}
-</script></body></html>""")
+</script><script>function filterRoom(kw){{document.querySelectorAll('tbody tr').forEach(r=>{{r.style.display=(!kw||r.textContent.indexOf(kw)!==-1)?'':'none';}});}}</script></body></html>""")
