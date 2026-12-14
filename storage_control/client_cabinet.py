@@ -14,6 +14,10 @@ def client_cabinet_view(request, profile_id=None):
             KeyChangeAuditLog.objects.create(action="CLIENT_CABINET_CHOICE", canonical_key=f"CLIENT-{pid}", old_alias=key.upper(), new_alias=val[:60], scope="client_cabinet")
             notice = f"&#9989; \u0412\u044b\u0431\u043e\u0440 ({label}: <b>{val}</b>) \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d!"
 
+    note = request.GET.get("owner_note", "").strip()
+    if note:
+        KeyChangeAuditLog.objects.create(action="OWNER_MESSAGE", canonical_key=f"CLIENT-{pid}", old_alias="RYBKIN_MSG", new_alias=note[:80], scope="client_cabinet")
+        notice = f"&#128172; \u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u043c\u0430\u0441\u0442\u0435\u0440\u0443 \u0438 \u0401\u0436\u0438\u043a\u0443: <b>{note}</b>"
     if request.GET.get("approve") == "1":
         KeyChangeAuditLog.objects.create(action="CLIENT_STAGE_APPROVED", canonical_key=f"CLIENT-{pid}", old_alias="ESTIMATE_90M2", new_alias="APPROVED_BY_OWNER", scope="client_cabinet")
         notice = "&#9989; \u0421\u043c\u0435\u0442\u0430 \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u044b \u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u043e\u043c!"
