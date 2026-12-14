@@ -1,3 +1,4 @@
+from storage_control.client_cabinet import client_cabinet_view
 # -*- coding: utf-8 -*-
 from django.urls import path
 from . import views
@@ -27,6 +28,8 @@ from .views import (
 app_name = 'storage_control'
 
 urlpatterns = [
+    path("client/", client_cabinet_view, name="client_cabinet_default"),
+    path("client/<int:profile_id>/", client_cabinet_view, name="client_cabinet"),
     path("api/v1/warehouse/etazon/action/", views.api_warehouse_etazon_action, name="api_warehouse_etazon_action"),
     path("api/v1/warehouse/etazon/inspect/", views.api_warehouse_etazon_inspect, name="api_warehouse_etazon_inspect"),
     path("fm/p/", views.fm_projection_set_view, name="fm_projection_set"),
