@@ -43,7 +43,7 @@ def execute_etazon_decision(item_id: int, decision: str, reason: str = "") -> di
         return {
             "ok": True, "status": "CONFIRMED", "timestamp": now_str,
             "item_id": item.id, "doc_id": doc_id, "material": item.material_name,
-            "next_url": f"/wagon/8/?doc_id={doc_id}&accepted_item={item.id}",
+            "next_url": f"/wagon/9/aosr/?doc_id={doc_id}&accepted_item={item.id}",
             "journal_url": f"/journals/?doc_id={doc_id}&accepted_item={item.id}",
         }
 
