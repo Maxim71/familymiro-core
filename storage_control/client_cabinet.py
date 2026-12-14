@@ -207,5 +207,5 @@ def client_cabinet_view(request, profile_id=None):
           </div>
         </div>
       </div>
-    <script>function filterRoom(kw){document.querySelectorAll('tbody tr').forEach(r=>{r.style.display=(!kw||r.textContent.indexOf(kw)!==-1)?'':'none';});}</script></body></html>"""
+    <script>function filterRoom(kw){{document.querySelectorAll('tbody tr').forEach(r=>{{r.style.display=(!kw||r.textContent.indexOf(kw)!==-1)?'':'none';}});}}</script></body></html>"""
     return HttpResponse(html)
