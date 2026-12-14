@@ -43,7 +43,9 @@ FINISHING_TEMPLATES = [
 
 def build_house_finishing_kp(area_m2: float = 90.0, client_name: str = "\u0420\u044b\u0431\u043a\u0438\u043d (\u0414\u043e\u043c)", save_to_db: bool = True) -> dict:
     area = max(10.0, float(area_m2 or 90.0))
-    rows = []
+    rows = [
+        {"zone": "\u0421\u0442\u0435\u043d\u044b (\u0432\u044b\u0440\u0430\u0432\u043d\u0438\u0432\u0430\u043d\u0438\u0435)", "work": "\u0428\u0442\u0443\u043a\u0430\u0442\u0443\u0440\u043a\u0430 \u0441\u0442\u0435\u043d \u043f\u043e \u043c\u0430\u044f\u043a\u0430\u043c + \u0433\u0440\u0443\u043d\u0442", "material": "\u0413\u0438\u043f\u0441\u043e\u0432\u0430\u044f \u0448\u0442\u0443\u043a\u0430\u0442\u0443\u0440\u043a\u0430 + \u043c\u0430\u044f\u043a\u0438 6 \u043c\u043c", "qty": 270.0, "unit": "\u043c2", "sum_rub": 150600},
+        ]
     questions = []
     total_rub = 0.0
 
