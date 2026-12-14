@@ -767,8 +767,8 @@ class KeyChangeAuditLog(models.Model):
 
 
 class JsonLdConfig(models.Model):
-    base_domain = models.URLField("??????? ????? JSON-LD", default="https://familymiro.ru")
-    namespace_path = models.CharField("???? ???????", max_length=120, default="/ns/construction#")
+    base_domain = models.URLField("\u041e\u0431\u044a\u0451\u043c?? \u041e\u0431\u044a\u0451\u043c JSON-LD", default="https://familymiro.ru")
+    namespace_path = models.CharField("\u0423\u0437\u0435\u043b \u041e\u0431\u044a\u0451\u043c??", max_length=120, default="/ns/construction#")
 
     class Meta:
         verbose_name = "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u0430 JSON-LD"

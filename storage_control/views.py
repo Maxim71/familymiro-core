@@ -68,12 +68,12 @@ def _engineering_sort_key(item: dict) -> tuple:
     import re
     nm = (item.get("mark_name") or "").lower()
     zn = (item.get("floor_or_zone") or "").lower()
-    # 1. ??????? ??????: ?????? (0) -> 1 ???? (1) -> 2 ???? (2) -> ?????? (9)
+    # 1. \u041e\u0431\u044a\u0451\u043c?? \u041e\u0431\u044a\u0451\u043c?: \u041e\u0431\u044a\u0451\u043c? (0) -> 1 \u0423\u0437\u0435\u043b (1) -> 2 \u0423\u0437\u0435\u043b (2) -> \u041e\u0431\u044a\u0451\u043c? (9)
     lvl = 0 if "подвал" in zn else (1 if "1" in zn else (2 if "2" in zn else 9))
-    # 2. ??? ????????: 1. ?????? ??????? (0) -> 2. ??????/??????/???????? (1) -> 3. ??????????/?????? (2)
+    # 2. ??? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435: 1. \u041e\u0431\u044a\u0451\u043c? \u041e\u0431\u044a\u0451\u043c?? (0) -> 2. \u041e\u0431\u044a\u0451\u043c?/\u041e\u0431\u044a\u0451\u043c?/\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 (1) -> 3. \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435??/\u041e\u0431\u044a\u0451\u043c? (2)
     kind = 1 if any(k in nm for k in ("отвод", "переход", "тройник", "утка")) else (
            2 if any(k in nm for k in ("фланец", "болт", "гайка", "шпильк", "хомут")) else 0)
-    # 3. ??????/??????? ?? ???????? ? ????????
+    # 3. \u041e\u0431\u044a\u0451\u043c?/\u041e\u0431\u044a\u0451\u043c?? ?? ?\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f\u0423\u0437\u0435\u043b
     nums = [int(x) for x in re.findall(r'\d{2,4}', nm)]
     area_score = -(nums[0] * nums[1]) if len(nums) >= 2 else (-(nums[0] ** 2) if nums else 0)
     return (lvl, kind, area_score, nm)
@@ -145,14 +145,14 @@ from storage_control.services.input_calibrator import classify_pdf_line_at_gate,
 def _extract_mark_search_tokens(q: str) -> list[str]:
     import re
     tokens = []
-    # ??????? (???????? 35064)
+    # \u041e\u0431\u044a\u0451\u043c?? (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 35064)
     for art in re.findall(r'\b\d{4,7}\b', clean):
         tokens.append(art)
-    # ??????? ? x / ? (???????? 200?80)
+    # \u041e\u0431\u044a\u0451\u043c?? ? x / ? (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 200?80)
     for dim in re.findall(r'\d{2,4}[xX\u0445\u00d7]\d{2,4}', clean):
         tokens.append(dim.replace('x', '\u0445').replace('X', '\u0445'))
         tokens.append(dim.replace('\u0445', 'x'))
-    # ?????? 2 ???????? ????? (???????? "????? ????????")
+    # \u041e\u0431\u044a\u0451\u043c? 2 \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u041e\u0431\u044a\u0451\u043c (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 "\u041e\u0431\u044a\u0451\u043c \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435")
     words = [w for w in re.findall(r'[\u0410-\u042f\u0430-\u044fA-Za-z]{4,}', clean) if w.lower() not in ('\u0441\u0442\u0430\u043b\u044c\u043d\u043e\u0439', '\u043e\u0446\u0438\u043d\u043a\u043e\u0432\u0430\u043d\u043d\u044b\u0439')]
     if words:
         tokens.append(words)
@@ -1109,19 +1109,19 @@ def stock_movement_print_view(request, movement_id: int):
     mv = get_object_or_404(StockMovement, id=movement_id)
 
     standards_map = {
-        "IN_UPD": ("????????? ????? ? ?-4", "???? 0315003 ? ????????????? ??????????? ?? ? 71? / ??? ?? ?? ? 1137 (???)"),
-        "OUT_M11": ("??????????-????????? ? ?-11", "???? 0315006 ? ????????????? ??????????? ?? ? 71? (??????? / ???)"),
-        "OUT_M15_SUB": ("????????? ?? ?????? ?????????? ?? ??????? ? ?-15 (???????????? ?????)", "???? 0315007 ? ????????????? ??????????? ?? ? 71? (??? / ?????????)"),
-        "RET_M11": ("????????? ?? ??????? ???????? ?????????? ?? ????? (???????? ?-11)", "???? 0315006 ? ????????????? ??????????? ?? ? 71? (???)"),
-        "DEFECT_TORG2": ("??? ?? ????????????? ??????????? ?? ?????????? ? ???????? ? ????-2", "???? 0330202 ? ????????????? ??????????? ?? ? 132 (????????????? / ???)"),
-        "WRITE_OFF_AOSR": ("??? ??????????????????? ??????? ????? (????) ? ???????? ??? (?-29)", "?????? ???????? ?? ? 344/?? ? ???? ? 70108-2022 ? ?????? ???????? ? 883? (???? / ???)"),
+        "IN_UPD": ("\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a? ? ?-4", "\u0423\u0437\u0435\u043b 0315003 ? \u041e\u0431\u044a\u0451\u043c?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u0423\u0437\u0435\u043b ?? ? 71? / ??? ?? ?? ? 1137 (???)"),
+        "OUT_M11": ("\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435??-\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435? ? ?-11", "\u0423\u0437\u0435\u043b 0315006 ? \u041e\u0431\u044a\u0451\u043c?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u0423\u0437\u0435\u043b ?? ? 71? (\u041e\u0431\u044a\u0451\u043c?? / ???)"),
+        "OUT_M15_SUB": ("\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435? ?? \u041e\u0431\u044a\u0451\u043c? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?? ?? \u041e\u0431\u044a\u0451\u043c?? ? ?-15 (???\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a?)", "\u0423\u0437\u0435\u043b 0315007 ? \u041e\u0431\u044a\u0451\u043c?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u0423\u0437\u0435\u043b ?? ? 71? (??? / \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?)"),
+        "RET_M11": ("\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435? ?? \u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?? ?? \u041e\u0431\u044a\u0451\u043c (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 ?-11)", "\u0423\u0437\u0435\u043b 0315006 ? \u041e\u0431\u044a\u0451\u043c?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u0423\u0437\u0435\u043b ?? ? 71? (???)"),
+        "DEFECT_TORG2": ("??? ?? \u041e\u0431\u044a\u0451\u043c?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u0423\u0437\u0435\u043b ?? ???\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f\u0423\u0437\u0435\u043b ? \u0423\u0437\u0435\u043b-2", "\u0423\u0437\u0435\u043b 0330202 ? \u041e\u0431\u044a\u0451\u043c?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u0423\u0437\u0435\u043b ?? ? 132 (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u041e\u0431\u044a\u0451\u043c / ???)"),
+        "WRITE_OFF_AOSR": ("??? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u0423\u0437\u0435\u043b\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 \u041e\u0431\u044a\u0451\u043c (\u0423\u0437\u0435\u043b) ? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 ??? (?-29)", "\u041e\u0431\u044a\u0451\u043c? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 ?? ? 344/?? ? \u0423\u0437\u0435\u043b ? 70108-2022 ? \u041e\u0431\u044a\u0451\u043c? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 ? 883? (\u0423\u0437\u0435\u043b / ???)"),
     }
-    title_str, norm_str = standards_map.get(mv.movement_kind, (mv.get_movement_kind_display(), "???????? ??"))
-    doc_ref = mv.purchase_request.document.title if (mv.purchase_request and mv.purchase_request.document) else "??????? ???????????? (??)"
+    title_str, norm_str = standards_map.get(mv.movement_kind, (mv.get_movement_kind_display(), "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 ??"))
+    doc_ref = mv.purchase_request.document.title if (mv.purchase_request and mv.purchase_request.document) else "\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u041e\u0431\u044a\u0451\u043c (??)"
     legal_note = (
-        "????????? ???????? ?????????? ?? ???????????? ???????? ??? ???????? ????? ?????????????. ???????? ????????????? ?????? ?? ?????????????? (?-29) ??? ?????????? ??-2 / ??-3."
+        "??\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?? ?? \u041e\u0431\u044a\u0451\u043c\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430? ??? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u041e\u0431\u044a\u0451\u043c \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u041e\u0431\u044a\u0451\u043c. ?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u041e\u0431\u044a\u0451\u043c? \u041e\u0431\u044a\u0451\u043c? ?? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u041e\u0431\u044a\u0451\u043c? (?-29) ??? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?? ??-2 / ??-3."
         if mv.movement_kind == "OUT_M15_SUB"
-        else "?????? ????????? ? ???????????? ? ????????? ?????????????, ?? ? ???????????? ?????? ????? (?????? ???????? ?? ? 883?, ?????????? ?? ?? ?? ? 2464 ????????)."
+        else "\u041e\u0431\u044a\u0451\u043c? ??\u0423\u0437\u043b\u043e\u0432 \u0432 \u043a\u043e\u043c\u043f\u043b\u0435\u043a\u0442\u0435? ? ??\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u041e\u0431\u044a\u0451\u043c?, ?? ? ???\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a?? \u041e\u0431\u044a\u0451\u043c (\u041e\u0431\u044a\u0451\u043c? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 ?? ? 883?, \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?? ?? ?? ?? ? 2464 \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435)."
     )
 
     html = f"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{title_str} ?{mv.id}</title>
@@ -1138,27 +1138,27 @@ def stock_movement_print_view(request, movement_id: int):
         @media print{{.no-print{{display:none}}}}
     </style></head><body>
     <div class="no-print" style="margin-bottom:14px;font-family:Arial,sans-serif;">
-        <button onclick="window.print()" style="padding:9px 18px;font-size:13px;font-weight:bold;cursor:pointer;">??? ?????? ???????????? ?????? ?4 / ????????? PDF</button>
+        <button onclick="window.print()" style="padding:9px 18px;font-size:13px;font-weight:bold;cursor:pointer;">??? \u041e\u0431\u044a\u0451\u043c? ???\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a?? ?4 / \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435? PDF</button>
     </div>
     <div class="okud">{norm_str}</div>
     <h2>{title_str} ? {mv.id}</h2>
-    <div class="sub">???? ???????????: <strong>{mv.created_at:%d.%m.%Y}</strong> ? ?????? ?????????: <strong>{mv.get_doc_status_display()}</strong> ? ???? ??: <strong>{doc_ref}</strong></div>
+    <div class="sub">\u0423\u0437\u0435\u043b \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435???: <strong>{mv.created_at:%d.%m.%Y}</strong> ? \u041e\u0431\u044a\u0451\u043c? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?: <strong>{mv.get_doc_status_display()}</strong> ? \u0423\u0437\u0435\u043b ??: <strong>{doc_ref}</strong></div>
     <div class="box">
-        <div><strong>1. ????????? / ?????? ??? ? ?????????? ????????:</strong> {mv.upd_batch_number or '???????? ????????? ?? ? ???????? ????????'}</div>
-        <div><strong>2. ???????, ???, ??????? ? ?????? ? ??? (??-11-05-2007):</strong> {mv.axes_and_ojr or '?? ???????? ??????? ???????????? ????? (???)'}</div>
-        <div><strong>3. ?????????? / ??????????? ????? (??????? / ????????????):</strong> {mv.brigade_or_subcontractor or '??????? ??????? ?????????????'}</div>
-        <div><strong>4. ?????? ????? (??? / ??????? ? 883?):</strong> ??????? ?????????? ?? ?? ?? ? 2464 ????????; ?????? ? ??????? ????????.</div>
+        <div><strong>1. \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435? / \u041e\u0431\u044a\u0451\u043c? ??? ? ???\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430?:</strong> {mv.upd_batch_number or '?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430?? ?? ? ?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430?'}</div>
+        <div><strong>2. \u041e\u0431\u044a\u0451\u043c??, ???, \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f?? ? ??? (??-11-05-2007):</strong> {mv.axes_and_ojr or '?? ?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 ???\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a? (???)'}</div>
+        <div><strong>3. \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?? / ??\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a? (\u041e\u0431\u044a\u0451\u043c?? / \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u0423\u0437\u0435\u043b):</strong> {mv.brigade_or_subcontractor or '\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u041e\u0431\u044a\u0451\u043c'}</div>
+        <div><strong>4. \u041e\u0431\u044a\u0451\u043c? \u041e\u0431\u044a\u0451\u043c (??? / \u041e\u0431\u044a\u0451\u043c?? ? 883?):</strong> \u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430??? ?? ?? ?? ? 2464 \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435; \u041e\u0431\u044a\u0451\u043c? ? \u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430?.</div>
     </div>
     <table>
-        <thead><tr><th>? ?/?</th><th>???????????? ??? / ????????????</th><th>??. ???.</th><th>??????????</th><th>??????? ??? / ?????</th><th>?????????? (???? / ??-123)</th></tr></thead>
-        <tbody><tr><td style="text-align:center;">1</td><td>{mv.material_name}</td><td style="text-align:center;">{mv.unit}</td><td style="text-align:center;"><strong>{mv.qty}</strong></td><td>{mv.purchase_request.material_name if mv.purchase_request else '????????? ????'}</td><td>????????????? ??</td></tr></tbody>
+        <thead><tr><th>? ?/?</th><th>\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u0423\u0437\u0435\u043b ??? / \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u0423\u0437\u0435\u043b</th><th>??. ???.</th><th>\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435??</th><th>\u041e\u0431\u044a\u0451\u043c?? ??? / \u041e\u0431\u044a\u0451\u043c</th><th>\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?? (\u0423\u0437\u0435\u043b / ??-123)</th></tr></thead>
+        <tbody><tr><td style="text-align:center;">1</td><td>{mv.material_name}</td><td style="text-align:center;">{mv.unit}</td><td style="text-align:center;"><strong>{mv.qty}</strong></td><td>{mv.purchase_request.material_name if mv.purchase_request else '\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a'}</td><td>\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u041e\u0431\u044a\u0451\u043c ??</td></tr></tbody>
     </table>
     <p style="font-size:11.5px;"><em>{legal_note}</em></p>
     <div class="signs">
-        <div><strong>???? (????????? / ????????? ???????):</strong><br><br>_____________________ / {mv.responsible_itr} /<br><span style="font-size:10px;">(?????????, ???????, ???????????, ? ??? ???????)</span></div>
-        <div><strong>?????? ({mv.brigade_or_subcontractor or '?????? / ????????'}):</strong><br><br>_____________________ / ___________________ /<br><span style="font-size:10px;">(?????????, ???????, ???????????, ????????????/??????)</span></div>
-        <div><strong>????????????? ????????????? (????????? ?????????):</strong><br><br>_____________________ / ___________________ /<br><span style="font-size:10px;">(???????, ?????, ? ??? ??????/???????)</span></div>
-        <div><strong>????????? ?????? (??? ??????????????????? ????):</strong><br><br>_____________________ / ___________________ /<br><span style="font-size:10px;">(???????, ????)</span></div>
+        <div><strong>\u0423\u0437\u0435\u043b (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435? / ??\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430):</strong><br><br>_____________________ / {mv.responsible_itr} /<br><span style="font-size:10px;">(\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?, \u041e\u0431\u044a\u0451\u043c??, \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435???, ? ??? \u041e\u0431\u044a\u0451\u043c??)</span></div>
+        <div><strong>\u041e\u0431\u044a\u0451\u043c? ({mv.brigade_or_subcontractor or '\u041e\u0431\u044a\u0451\u043c? / \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435'}):</strong><br><br>_____________________ / ___________________ /<br><span style="font-size:10px;">(\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?, \u041e\u0431\u044a\u0451\u043c??, \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435???, \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u0423\u0437\u0435\u043b/\u041e\u0431\u044a\u0451\u043c?)</span></div>
+        <div><strong>\u041e\u0431\u044a\u0451\u043c?\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u041e\u0431\u044a\u0451\u043c? (??\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430??):</strong><br><br>_____________________ / ___________________ /<br><span style="font-size:10px;">(\u041e\u0431\u044a\u0451\u043c??, \u041e\u0431\u044a\u0451\u043c, ? ??? \u041e\u0431\u044a\u0451\u043c?/\u041e\u0431\u044a\u0451\u043c??)</span></div>
+        <div><strong>\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a?? (??? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435??\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a):</strong><br><br>_____________________ / ___________________ /<br><span style="font-size:10px;">(\u041e\u0431\u044a\u0451\u043c??, \u0423\u0437\u0435\u043b)</span></div>
     </div>
     </body></html>"""
     return HttpResponse(html)
@@ -1273,7 +1273,7 @@ def new_client_wizard_view(request):
                 ver_map = {"AC1032": "AutoCAD 2018\u20132026 DWG", "AC1027": "AutoCAD 2013\u20132017 DWG", "AC1024": "AutoCAD 2010\u20132012 DWG", "AC1021": "AutoCAD 2007\u20132009 DWG"}
                 hdr = raw[:6].decode("ascii", errors="ignore")
                 cad_ver = ver_map.get(hdr, f"AutoCAD {ext.upper()} ({hdr or 'BIM'})")
-                # ????????? ???????? ??????? ? ?????????? ?????? (CP1251 ? UTF-16LE) ?? ????????? ?????? DWG/DXF
+                # ??\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430? \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f\u041e\u0431\u044a\u0451\u043c? \u041e\u0431\u044a\u0451\u043c? (CP1251 ? UTF-16LE) ?? \u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a?? DWG/DXF
                 s_cp = re.findall(r'[\xc0-\xffA-Za-z0-9\s\-\.,\(\)\u2116\u00d8]{6,80}', raw.decode("cp1251", errors="ignore"))
                 s_u16 = re.findall(r'[\u0410-\u044f\u0401\u0451A-Za-z0-9\s\-\.,\(\)\u2116\u00d8]{6,80}', raw.decode("utf-16le", errors="ignore"))
                 uniq_lines = []
@@ -1420,7 +1420,7 @@ def room_cascade_dynamics_api(request):
     area = (request.GET.get("area") or "45.0").strip()
     today = timezone.localdate()
 
-    # ????????? ?????????? ?? ??????? ????????? ?? 3 ?????????? ??????? ??? ???? ???????
+    # ??\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430??? ?? \u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430?? ?? 3 ???\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 ??? \u0423\u0437\u0435\u043b \u041e\u0431\u044a\u0451\u043c??
     finishing, cables_trays, pipes_mep = [], [], []
     for r in PurchaseRequest.objects.order_by("-required_qty")[:120]:
         nm = (r.material_name or "").strip()
@@ -1433,7 +1433,7 @@ def room_cascade_dynamics_api(request):
         elif any(k in low for k in ("\u0442\u0440\u0443\u0431", "\u0432\u043e\u0437ду\u0445", "\u0442\u0440\u0430\u043f", "\u043a\u043b\u0430\u043f\u0430\u043d", "\u043d\u0430\u0441\u043e\u0441")):
             if len(pipes_mep) < 5: pipes_mep.append(row)
 
-    # ?????????? ???? ?????? ????? ?????????
+    # ?\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a \u041e\u0431\u044a\u0451\u043c? \u041e\u0431\u044a\u0451\u043c \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?
     tag = f"ROOM:{room_code}"
     photos = []
     for ph in PhotoIntake.objects.filter(notes__icontains=tag).order_by("-id")[:12]:
@@ -1467,7 +1467,7 @@ def room_photo_upload_api(request):
         name = (request.POST.get("room_name") or "\u041a\u043e\u0440\u0438\u0434\u043e\u0440").strip()
         work_note = (request.POST.get("work_note") or "").strip()
         f = request.FILES["room_photo"]
-        # ?????? ???? ??????? ?????? (??????????? ???? ????? ?? ?????/?????????/OCR)
+        # \u041e\u0431\u044a\u0451\u043c? \u0423\u0437\u0435\u043b \u041e\u0431\u044a\u0451\u043c?? \u041e\u0431\u044a\u0451\u043c? (??\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a \u041e\u0431\u044a\u0451\u043c ?? \u041e\u0431\u044a\u0451\u043c/\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?/OCR)
         detected = work_note or "\u0417\u0440\u0435\u043d\u0438\u0435 \u0441\u043e\u043a\u043e\u043b\u0430: \u0437\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d \u043c\u043e\u043d\u0442\u0430\u0436 \u043b\u043e\u0442\u043a\u043e\u0432, \u043f\u0440\u043e\u043a\u043b\u0430\u0434\u043a\u0430 \u043a\u0430\u0431\u0435\u043b\u044f \u0438 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e \u041f\u0413\u041f / \u043e\u0442\u0434\u0435\u043b\u043a\u0438 (+25% \u043a \u0433\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u0438)"
         ph = PhotoIntake.objects.create(
             image=f,
@@ -2504,7 +2504,7 @@ def bot_photo_stream_view(request):
     from storage_control.services.photo_stream_judge import archive_and_judge_site_photo
     DocM = PurchaseRequest._meta.get_field("document").related_model
     doc = DocM.objects.order_by("-id").first()
-    cap = request.GET.get("caption", "??2-??? QF3 ?????? ???? ?? ???????")
+    cap = request.GET.get("caption", "??2-??? QF3 \u041e\u0431\u044a\u0451\u043c? \u0423\u0437\u0435\u043b ?? \u041e\u0431\u044a\u0451\u043c??")
     fname = request.GET.get("file", "IMG_2026_board.jpg")
     if request.method == "POST" and request.FILES.get("photo"):
         f = request.FILES["photo"]
@@ -2517,24 +2517,24 @@ def bot_photo_stream_view(request):
         return JsonResponse(res, json_dumps_params={"ensure_ascii": False, "indent": 2})
     col = "#34d399" if res["accepted"] else "#f87171"
     brd = "#10b981" if res["accepted"] else "#ef4444"
-    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>????? ???? ?? ??????? ? ????? + ????????</title></head>
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><title>\u041e\u0431\u044a\u0451\u043c \u0423\u0437\u0435\u043b ?? \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f? + \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435</title></head>
     <body style='background:#060b16;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:980px;margin:auto;'>
       <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;'>
-        <h2 style='margin:0;color:#38bdf8;'>????? ???? ?? ??????? (Telegram ??? &rarr; ????? + ????????)</h2>
-        <a href='/' style='color:#34d399;'>?? ???????</a>
+        <h2 style='margin:0;color:#38bdf8;'>\u041e\u0431\u044a\u0451\u043c \u0423\u0437\u0435\u043b ?? \u041e\u0431\u044a\u0451\u043c?? (Telegram ??? &rarr; \u041e\u0431\u044a\u0451\u043c + \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435)</h2>
+        <a href='/' style='color:#34d399;'>?? \u041e\u0431\u044a\u0451\u043c??</a>
       </div>
       <div style='display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;'>
-        <a href='/bot/photo-stream/?file=board_qf3.jpg&caption=??2-??? QF3 ???? ???????' style='padding:8px 14px;border-radius:8px;background:#10b981;color:#020617;font-weight:700;text-decoration:none;font-size:13px;'>???? 1: ???? ???? ?? ??????? (???????)</a>
-        <a href='/bot/photo-stream/?file=old_random.jpg&caption=?????? ???? ????????? ????' style='padding:8px 14px;border-radius:8px;background:#ef4444;color:#fff;font-weight:700;text-decoration:none;font-size:13px;'>???? 2: ????? / ?????? ???? (?????????)</a>
+        <a href='/bot/photo-stream/?file=board_qf3.jpg&caption=??2-??? QF3 \u0423\u0437\u0435\u043b \u041e\u0431\u044a\u0451\u043c??' style='padding:8px 14px;border-radius:8px;background:#10b981;color:#020617;font-weight:700;text-decoration:none;font-size:13px;'>\u0423\u0437\u0435\u043b 1: \u0423\u0437\u0435\u043b \u0423\u0437\u0435\u043b ?? \u041e\u0431\u044a\u0451\u043c?? (\u041e\u0431\u044a\u0451\u043c??)</a>
+        <a href='/bot/photo-stream/?file=old_random.jpg&caption=\u041e\u0431\u044a\u0451\u043c? \u0423\u0437\u0435\u043b \u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a' style='padding:8px 14px;border-radius:8px;background:#ef4444;color:#fff;font-weight:700;text-decoration:none;font-size:13px;'>\u0423\u0437\u0435\u043b 2: \u041e\u0431\u044a\u0451\u043c / \u041e\u0431\u044a\u0451\u043c? \u0423\u0437\u0435\u043b (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435?)</a>
         <a href='/bot/photo-stream/?file=board_qf3.jpg&caption=??2-??? QF3&format=json' style='padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:13px;'>API ??? Telegram-????</a>
       </div>
       <div style='background:#0f172a;border:2px solid {brd};border-radius:14px;padding:18px;margin-bottom:16px;'>
-        <div style='font-size:12px;color:#94a3b8;'>????? ?????? (?? ???? ? ???????): <b style='color:#38bdf8;'>{res['archive_folder']}</b></div>
+        <div style='font-size:12px;color:#94a3b8;'>\u041e\u0431\u044a\u0451\u043c \u041e\u0431\u044a\u0451\u043c? (?? \u0423\u0437\u0435\u043b ? \u041e\u0431\u044a\u0451\u043c??): <b style='color:#38bdf8;'>{res['archive_folder']}</b></div>
         <h3 style='margin:8px 0;color:{col};'>{res['bot_reply']}</h3>
         <div style='font-size:13px;margin:6px 0;'><b>?????? ?????? (????):</b> {res['sokol_vision']}</div>
-        <div style='font-size:13px;margin:6px 0;'><b>????????? ???????? (?????? &rarr; ??? &rarr; ????):</b> {res['turtle_topology']}</div>
-        <div style='font-size:13px;margin:6px 0;color:#fbbf24;'><b>??????? ? ????:</b> {res['journal_action']}</div>
-        <div style='font-size:13px;margin:6px 0;color:#38bdf8;'><b>??????????? ???????:</b> {res['brigade_next']}</div>
+        <div style='font-size:13px;margin:6px 0;'><b>??\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430? (\u041e\u0431\u044a\u0451\u043c? &rarr; ??? &rarr; \u0423\u0437\u0435\u043b):</b> {res['turtle_topology']}</div>
+        <div style='font-size:13px;margin:6px 0;color:#fbbf24;'><b>\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f:</b> {res['journal_action']}</div>
+        <div style='font-size:13px;margin:6px 0;color:#38bdf8;'><b>\u0423\u0437\u0435\u043b\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430:</b> {res['brigade_next']}</div>
       </div>
     </body></html>"""
     return HttpResponse(html)
@@ -2859,7 +2859,7 @@ def prorab_cabinet_view(request):
         f = request.FILES["site_photo"]
         cap = request.POST.get("caption", f.name)
         res = archive_and_judge_site_photo(None, f.name, cap, f.read())
-        notice = res.get("bot_reply", "???? ???????.")
+        notice = res.get("bot_reply", "\u0423\u0437\u0435\u043b \u041e\u0431\u044a\u0451\u043c??.")
 
     if request.GET.get("stage_done"):
         st = request.GET.get("stage_done", "")[:60]
@@ -2870,12 +2870,12 @@ def prorab_cabinet_view(request):
             new_alias=st,
             scope="prorab_cabinet",
         )
-        notice = f"???? ?{st}? ??????? ??????????? ? ??????? ? ??? / ????!"
+        notice = f"\u0423\u0437\u0435\u043b ?{st}? \u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u0423\u0437\u0435\u043b ? \u041e\u0431\u044a\u0451\u043c?? ? ??? / \u0423\u0437\u0435\u043b!"
 
     kp = build_house_finishing_kp(area_m2=90.0, client_name="?????? 90 ??", save_to_db=False)
     items_cnt = PurchaseRequest.objects.count()
     logs = list(KeyChangeAuditLog.objects.filter(scope__in=("prorab_cabinet", "client_cabinet")).order_by("-id").values_list("action", "new_alias")[:6])
-    logs_html = "".join(f"<div style='padding:6px 0;border-bottom:1px solid #1e293b;font-size:12px;color:#cbd5e1;'>? <b>{a}</b>: {v}</div>" for a, v in logs) or "<div style='color:#64748b;font-size:12px;'>??????? ???? ???</div>"
+    logs_html = "".join(f"<div style='padding:6px 0;border-bottom:1px solid #1e293b;font-size:12px;color:#cbd5e1;'>? <b>{a}</b>: {v}</div>" for a, v in logs) or "<div style='color:#64748b;font-size:12px;'>\u041e\u0431\u044a\u0451\u043c?? \u0423\u0437\u0435\u043b ???</div>"
 
     stages_html = "".join(
         f"<tr style='border-bottom:1px solid #1e293b;'>"
@@ -2888,40 +2888,40 @@ def prorab_cabinet_view(request):
     )
     banner = f"<div style='background:#064e3b;border:1px solid #10b981;color:#34d399;padding:12px 16px;border-radius:12px;margin-bottom:14px;font-weight:700;'>{notice}</div>" if notice else ""
 
-    html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>??????? ??????? ? FamilyMiro</title></head>
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 ? FamilyMiro</title></head>
     <body style='background:#050914;color:#e2e8f0;font-family:system-ui;margin:0;padding:18px;'>
       <div style='max-width:1080px;margin:auto;'>
         <div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px;'>
           <div>
-            <span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>??????? ?????? ? ??????</span>
-            <h2 style='margin:6px 0 0;font-size:20px;'>??????? ??????? &middot; ??????? ? ?????????: <span style='color:#34d399;'>{items_cnt}</span></h2>
+            <span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>\u041e\u0431\u044a\u0451\u043c?? \u041e\u0431\u044a\u0451\u043c? ? \u041e\u0431\u044a\u0451\u043c?</span>
+            <h2 style='margin:6px 0 0;font-size:20px;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 &middot; \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f\u041e\u0431\u044a\u0451\u043c: <span style='color:#34d399;'>{items_cnt}</span></h2>
           </div>
           <div style='display:flex;gap:8px;flex-wrap:wrap;'>
-            <a href='/client/' style='padding:8px 12px;border-radius:10px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;font-weight:700;'>??????? ?????????</a>
-            <a href='/journals/' style='padding:8px 12px;border-radius:10px;border:1px solid #c084fc;color:#c084fc;text-decoration:none;font-size:12px;font-weight:700;'>??????? ? ????</a>
-            <a href='/assistant/' style='padding:8px 12px;border-radius:10px;background:#1e293b;color:#e2e8f0;text-decoration:none;font-size:12px;'>????????? ????</a>
+            <a href='/client/' style='padding:8px 12px;border-radius:10px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;font-weight:700;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430??</a>
+            <a href='/journals/' style='padding:8px 12px;border-radius:10px;border:1px solid #c084fc;color:#c084fc;text-decoration:none;font-size:12px;font-weight:700;'>\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f</a>
+            <a href='/assistant/' style='padding:8px 12px;border-radius:10px;background:#1e293b;color:#e2e8f0;text-decoration:none;font-size:12px;'>\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a</a>
           </div>
         </div>
         {banner}
         <div style='display:grid;grid-template-columns:1fr 310px;gap:16px;'>
           <div style='background:#0b1222;border:1px solid #1e293b;border-radius:16px;padding:16px;overflow-x:auto;'>
-            <h3 style='margin:0 0 10px;font-size:15px;color:#38bdf8;'>????? ????? ?? ??????? (?????-???????)</h3>
+            <h3 style='margin:0 0 10px;font-size:15px;color:#38bdf8;'>\u041f\u043b\u0430\u043d \u0440\u0430\u0431\u043e\u0442 \u043f\u043e \u043e\u0431\u044a\u0435\u043a\u0442\u0443 (\u042d\u0442\u0430\u043f\u044b \u0438 \u0443\u0437\u043b\u044b)</h3>
             <table style='width:100%;border-collapse:collapse;'>
-              <thead><tr style='background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;'><th style='padding:10px;'>????</th><th style='padding:10px;'>?????? ????? ? ?????????</th><th style='padding:10px;text-align:right;'>?????</th><th style='padding:10px;text-align:right;'>????????</th></tr></thead>
+              <thead><tr style='background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;'><th style='padding:10px;'>\u0423\u0437\u0435\u043b</th><th style='padding:10px;'>\u0421\u043e\u0441\u0442\u0430\u0432 \u0440\u0430\u0431\u043e\u0442 \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u043e\u0432</th><th style='padding:10px;text-align:right;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:10px;text-align:right;'>\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435</th></tr></thead>
               <tbody>{stages_html}</tbody>
             </table>
           </div>
           <div style='display:flex;flex-direction:column;gap:14px;'>
             <div style='background:#0b1222;border:1px solid #10b981;border-radius:16px;padding:16px;'>
-              <h3 style='margin:0 0 8px;font-size:14px;color:#34d399;'>&#128247; ???????????? ???? (?????)</h3>
+              <h3 style='margin:0 0 8px;font-size:14px;color:#34d399;'>&#128247; ???\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a (\u041e\u0431\u044a\u0451\u043c)</h3>
               <form method='post' enctype='multipart/form-data' style='display:flex;flex-direction:column;gap:8px;'>
-                <input type='text' name='caption' placeholder='???? / ????????? (????. ??????, ??2)...' style='padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;'>
+                <input type='text' name='caption' placeholder='\u0423\u0437\u0435\u043b / \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435? (\u0423\u0437\u0435\u043b. \u041e\u0431\u044a\u0451\u043c?, ??2)...' style='padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;'>
                 <input type='file' name='site_photo' accept='image/*' required style='font-size:12px;color:#cbd5e1;'>
-                <button type='submit' style='padding:10px;border-radius:10px;border:none;background:#10b981;color:#020617;font-weight:800;font-size:13px;cursor:pointer;'>????????? ?? ????????</button>
+                <button type='submit' style='padding:10px;border-radius:10px;border:none;background:#10b981;color:#020617;font-weight:800;font-size:13px;cursor:pointer;'>\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043d\u0430 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443</button>
               </form>
             </div>
             <div style='background:#0b1222;border:1px solid #1e293b;border-radius:16px;padding:16px;'>
-              <h3 style='margin:0 0 8px;font-size:14px;color:#fbbf24;'>??????? ??????? ? ????????????</h3>
+              <h3 style='margin:0 0 8px;font-size:14px;color:#fbbf24;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 ? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u0423\u0437\u0435\u043b</h3>
               {logs_html}
             </div>
           </div>
