@@ -2846,3 +2846,86 @@ def manager_brigade_analytics_api(request):
       </div>
       <div style='background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:16px;'><table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;'><th style='padding:10px;'>\u041c\u0430\u0441\u0442\u0435\u0440</th><th style='padding:10px;'>\u0424\u0440\u043e\u043d\u0442 \u0440\u0430\u0431\u043e\u0442</th><th style='padding:10px;text-align:right;'>\u0421\u0440\u043e\u043a</th><th style='padding:10px;text-align:right;'>\u0412 \u0434\u0435\u043d\u044c</th><th style='padding:10px;text-align:right;'>\u0418\u0442\u043e\u0433\u043e</th></tr></thead><tbody>{rows}</tbody></table></div>
     </body></html>""")
+
+
+def prorab_cabinet_view(request):
+    from django.http import HttpResponse
+    from storage_control.models import PurchaseRequest, KeyChangeAuditLog
+    from storage_control.services.finishing_estimator_yozhik import build_house_finishing_kp
+    from storage_control.services.photo_stream_judge import archive_and_judge_site_photo
+
+    notice = ""
+    if request.method == "POST" and request.FILES.get("site_photo"):
+        f = request.FILES["site_photo"]
+        cap = request.POST.get("caption", f.name)
+        res = archive_and_judge_site_photo(None, f.name, cap, f.read())
+        notice = res.get("bot_reply", "???? ???????.")
+
+    if request.GET.get("stage_done"):
+        st = request.GET.get("stage_done", "")[:60]
+        KeyChangeAuditLog.objects.create(
+            action="PRORAB_STAGE_DONE",
+            canonical_key="OBJECT-90M2",
+            old_alias="IN_PROGRESS",
+            new_alias=st,
+            scope="prorab_cabinet",
+        )
+        notice = f"???? ?{st}? ??????? ??????????? ? ??????? ? ??? / ????!"
+
+    kp = build_house_finishing_kp(area_m2=90.0, client_name="?????? 90 ??", save_to_db=False)
+    items_cnt = PurchaseRequest.objects.count()
+    logs = list(KeyChangeAuditLog.objects.filter(scope__in=("prorab_cabinet", "client_cabinet")).order_by("-id").values_list("action", "new_alias")[:6])
+    logs_html = "".join(f"<div style='padding:6px 0;border-bottom:1px solid #1e293b;font-size:12px;color:#cbd5e1;'>? <b>{a}</b>: {v}</div>" for a, v in logs) or "<div style='color:#64748b;font-size:12px;'>??????? ???? ???</div>"
+
+    stages_html = "".join(
+        f"<tr style='border-bottom:1px solid #1e293b;'>"
+        f"<td style='padding:10px;font-weight:700;color:#fbbf24;'>{r['zone']}</td>"
+        f"<td style='padding:10px;font-size:13px;color:#e2e8f0;'>{r['work']}<br><small style='color:#94a3b8;'>{r['material']}</small></td>"
+        f"<td style='padding:10px;text-align:right;color:#38bdf8;font-weight:700;'>{r['qty']} {r['unit']}</td>"
+        f"<td style='padding:10px;text-align:right;'><a href='?stage_done={r['zone'][:25]}' style='padding:5px 10px;border-radius:8px;background:#10b981;color:#020617;text-decoration:none;font-size:12px;font-weight:800;'>? ????? ????</a></td>"
+        f"</tr>"
+        for r in kp["rows"]
+    )
+    banner = f"<div style='background:#064e3b;border:1px solid #10b981;color:#34d399;padding:12px 16px;border-radius:12px;margin-bottom:14px;font-weight:700;'>{notice}</div>" if notice else ""
+
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>??????? ??????? ? FamilyMiro</title></head>
+    <body style='background:#050914;color:#e2e8f0;font-family:system-ui;margin:0;padding:18px;'>
+      <div style='max-width:1080px;margin:auto;'>
+        <div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px;'>
+          <div>
+            <span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>??????? ?????? ? ??????</span>
+            <h2 style='margin:6px 0 0;font-size:20px;'>??????? ??????? &middot; ??????? ? ?????????: <span style='color:#34d399;'>{items_cnt}</span></h2>
+          </div>
+          <div style='display:flex;gap:8px;flex-wrap:wrap;'>
+            <a href='/client/' style='padding:8px 12px;border-radius:10px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;font-weight:700;'>??????? ?????????</a>
+            <a href='/journals/' style='padding:8px 12px;border-radius:10px;border:1px solid #c084fc;color:#c084fc;text-decoration:none;font-size:12px;font-weight:700;'>??????? ? ????</a>
+            <a href='/assistant/' style='padding:8px 12px;border-radius:10px;background:#1e293b;color:#e2e8f0;text-decoration:none;font-size:12px;'>????????? ????</a>
+          </div>
+        </div>
+        {banner}
+        <div style='display:grid;grid-template-columns:1fr 310px;gap:16px;'>
+          <div style='background:#0b1222;border:1px solid #1e293b;border-radius:16px;padding:16px;overflow-x:auto;'>
+            <h3 style='margin:0 0 10px;font-size:15px;color:#38bdf8;'>????? ????? ?? ??????? (?????-???????)</h3>
+            <table style='width:100%;border-collapse:collapse;'>
+              <thead><tr style='background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;'><th style='padding:10px;'>????</th><th style='padding:10px;'>?????? ????? ? ?????????</th><th style='padding:10px;text-align:right;'>?????</th><th style='padding:10px;text-align:right;'>????????</th></tr></thead>
+              <tbody>{stages_html}</tbody>
+            </table>
+          </div>
+          <div style='display:flex;flex-direction:column;gap:14px;'>
+            <div style='background:#0b1222;border:1px solid #10b981;border-radius:16px;padding:16px;'>
+              <h3 style='margin:0 0 8px;font-size:14px;color:#34d399;'>&#128247; ???????????? ???? (?????)</h3>
+              <form method='post' enctype='multipart/form-data' style='display:flex;flex-direction:column;gap:8px;'>
+                <input type='text' name='caption' placeholder='???? / ????????? (????. ??????, ??2)...' style='padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;'>
+                <input type='file' name='site_photo' accept='image/*' required style='font-size:12px;color:#cbd5e1;'>
+                <button type='submit' style='padding:10px;border-radius:10px;border:none;background:#10b981;color:#020617;font-weight:800;font-size:13px;cursor:pointer;'>????????? ?? ????????</button>
+              </form>
+            </div>
+            <div style='background:#0b1222;border:1px solid #1e293b;border-radius:16px;padding:16px;'>
+              <h3 style='margin:0 0 8px;font-size:14px;color:#fbbf24;'>??????? ??????? ? ????????????</h3>
+              {logs_html}
+            </div>
+          </div>
+        </div>
+      </div>
+    </body></html>"""
+    return HttpResponse(html)
