@@ -216,37 +216,43 @@ function openPartnerPreview(zone, baseRub) {{
         <div style='background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;'>
           <div><span style='background:#e0f2fe;color:#0284c7;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;'>&#127968; \u041a\u0410\u0411\u0418\u041d\u0415\u0422 \u0417\u0410\u041a\u0410\u0417\u0427\u0418\u041a\u0410</span><h1 style='margin:6px 0 2px;font-size:22px;'>{cname}</h1><div style='font-size:13px;color:#64748b;'>\u041f\u043e\u043b: <b>90 \u043c&sup2;</b> &middot; \u0421\u0442\u0435\u043d\u044b: <b>270 \u043c&sup2;</b> &middot; \u0421\u0440\u043e\u043a: <b>~28 \u0440\u0430\u0431. \u0434\u043d\u0435\u0439</b></div></div>
           <div style='background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:8px 12px;text-align:center;'>
-  <div style='font-size:10px;font-weight:800;color:#0284c7;margin-bottom:4px;'>__turtle \u041f\u041b\u0410\u041d \u0420\u042b\u0411\u041a\u0418\u041d\u0410 (\u041c 1:100) &middot; 90 \u043c&sup2; / 270 \u043c&sup2; \u0441\u0442\u0435\u043d</div>
-  <svg width='240' height='136' viewBox='0 0 260 150'>
-    <!-- ??????? ??????? ?????? -->
-    <rect x='10' y='8' width='240' height='114' fill='#fff' stroke='#0f172a' stroke-width='3'/>
-    <!-- ???? ?? ??????? (??? ?? ??????? ???????) -->
-    <line x1='35' y1='8' x2='68' y2='8' stroke='#0284c7' stroke-width='4.5'/>
-    <line x1='115' y1='8' x2='150' y2='8' stroke='#0284c7' stroke-width='4.5'/>
-    <line x1='185' y1='8' x2='220' y2='8' stroke='#0284c7' stroke-width='4.5'/>
-    <line x1='10' y1='26' x2='10' y2='52' stroke='#0284c7' stroke-width='4.5'/>
-    <line x1='250' y1='28' x2='250' y2='56' stroke='#0284c7' stroke-width='4.5'/>
-    <line x1='250' y1='80' x2='250' y2='106' stroke='#0284c7' stroke-width='4.5'/>
-    <line x1='175' y1='122' x2='215' y2='122' stroke='#0284c7' stroke-width='4.5'/>
-    <!-- ????? ?????: ??????? 1 (????), ??????+??? (????????), ?????? (???) -->
-    <rect onclick="filterRoom('\u0421\u0442\u0435\u043d\u044b')" style='cursor:pointer' x='12' y='10' width='76' height='46' fill='#f1f5f9' stroke='#475569' stroke-width='1.3'/>
-    <text x='22' y='36' fill='#1e293b' font-size='8.5' font-weight='bold'>\u0421\u043f\u0430\u043b\u044c\u043d\u044f 1</text>
-    <rect onclick="filterRoom('\u0412\u0430\u043d\u043d\u0430\u044f')" style='cursor:pointer' x='12' y='56' width='76' height='34' fill='#fef3c7' stroke='#d97706' stroke-width='1.5'/>
-    <text x='20' y='76' fill='#b45309' font-size='8' font-weight='bold'>\u0412\u0430\u043d\u043d\u0430\u044f + \u0414\u0443\u0448</text>
-    <rect onclick="filterRoom('')" style='cursor:pointer' x='12' y='90' width='76' height='30' fill='#f8fafc' stroke='#475569' stroke-width='1.3'/>
-    <text x='26' y='108' fill='#475569' font-size='8'>\u041f\u0440\u0438\u0445\u043e\u0436\u0430\u044f</text>
-    <!-- ?????: ???????? / ???? -->
-    <rect onclick="filterRoom('\u0421\u0442\u0435\u043d\u044b')" style='cursor:pointer' x='88' y='10' width='74' height='110' fill='#e0f2fe' stroke='#475569' stroke-width='1.3'/>
-    <text x='98' y='66' fill='#0369a1' font-size='9' font-weight='bold'>\u0413\u043e\u0441\u0442\u0438\u043d\u0430\u044f</text>
-    <!-- ?????? ?????: ??????? 2 (????) ? ?????-???????? (???) -->
-    <rect onclick="filterRoom('')" style='cursor:pointer' x='162' y='10' width='86' height='54' fill='#f1f5f9' stroke='#475569' stroke-width='1.3'/>
-    <text x='180' y='40' fill='#1e293b' font-size='8.5' font-weight='bold'>\u0421\u043f\u0430\u043b\u044c\u043d\u044f 2</text>
-    <rect onclick="filterRoom('')" style='cursor:pointer' x='162' y='64' width='86' height='56' fill='#ecfdf5' stroke='#475569' stroke-width='1.3'/>
-    <text x='172' y='95' fill='#047857' font-size='8.5' font-weight='bold'>\u041a\u0443\u0445\u043d\u044f-\u0441\u0442\u043e\u043b.</text>
+  <div style='font-size:10px;font-weight:800;color:#0284c7;margin-bottom:4px;'>__turtle \u0427\u0415\u0420\u0422\u0401\u0416 \u0420\u042b\u0411\u041a\u0418\u041d\u0410 (\u041c 1:100) &middot; 270 \u043c&sup2; \u0448\u0442\u0443\u043a\u0430\u0442\u0443\u0440\u043a\u0438</div>
+  <svg width='250' height='152' viewBox='0 0 260 162'>
+    <!-- ??????? ??????? ?????? ???? -->
+    <rect x='12' y='8' width='236' height='122' fill='#fff' stroke='#0f172a' stroke-width='3'/>
+    <!-- ??????? ????? ??????? ??????? (48% ??????, 58% ??????) -->
+    <rect onclick="filterRoom('\u0421\u0442\u0435\u043d\u044b')" style='cursor:pointer' x='14' y='10' width='112' height='72' fill='#e0f2fe' stroke='#334155' stroke-width='1.5'/>
+    <text x='36' y='49' fill='#0369a1' font-size='9' font-weight='bold'>\u0413\u043e\u0441\u0442\u0438\u043d\u0430\u044f</text>
+    <!-- ??????? ?????? ??????? + ?????????? ???? ? ?????? ??????? ???? -->
+    <rect onclick="filterRoom('\u0421\u0442\u0435\u043d\u044b')" style='cursor:pointer' x='126' y='10' width='120' height='56' fill='#f1f5f9' stroke='#334155' stroke-width='1.5'/>
+    <text x='144' y='44' fill='#1e293b' font-size='8.5' font-weight='bold'>\u0421\u043f\u0430\u043b\u044c\u043d\u044f 1</text>
+    <rect x='194' y='10' width='52' height='22' fill='#fef3c7' stroke='#d97706' stroke-width='1.4'/>
+    <text x='202' y='24' fill='#b45309' font-size='7.5' font-weight='bold'>\u041d\u0438\u0448\u0430</text>
+    <circle cx='252' cy='26' r='3.5' fill='#f59e0b'/>
+    <!-- ?????? ????? ????: ???????? + ????? ??????? (?????? ????? ?????) -->
+    <rect onclick="filterRoom('')" style='cursor:pointer' x='14' y='82' width='88' height='46' fill='#f8fafc' stroke='#334155' stroke-width='1.5'/>
+    <text x='22' y='102' fill='#475569' font-size='8'>\u041f\u0440\u0438\u0445\u043e\u0436\u0430\u044f</text>
+    <rect onclick="filterRoom('\u0412\u0430\u043d\u043d\u0430\u044f')" style='cursor:pointer' x='58' y='102' width='44' height='26' fill='#fef3c7' stroke='#d97706' stroke-width='1.6'/>
+    <text x='63' y='118' fill='#b45309' font-size='7.5' font-weight='bold'>\u0421/\u0423</text>
+    <circle cx='80' cy='122' r='3.5' fill='#f59e0b'/>
+    <!-- ?????? ??????????? ????? ??????? -->
+    <rect onclick="filterRoom('')" style='cursor:pointer' x='102' y='66' width='54' height='62' fill='#f1f5f9' stroke='#334155' stroke-width='1.5'/>
+    <text x='110' y='100' fill='#334155' font-size='8'>\u0425\u043e\u043b\u043b</text>
+    <!-- ?????? ?????? ??????? (?????-????????) -->
+    <rect onclick="filterRoom('')" style='cursor:pointer' x='156' y='66' width='90' height='62' fill='#ecfdf5' stroke='#334155' stroke-width='1.5'/>
+    <text x='172' y='100' fill='#047857' font-size='8.5' font-weight='bold'>\u041a\u0443\u0445\u043d\u044f</text>
+    <!-- ???? ?? ????????? (??? ?? ???????) -->
+    <line x1='52' y1='8' x2='86' y2='8' stroke='#0284c7' stroke-width='4.5'/>
+    <line x1='148' y1='8' x2='180' y2='8' stroke='#0284c7' stroke-width='4.5'/>
+    <line x1='12' y1='32' x2='12' y2='60' stroke='#0284c7' stroke-width='4.5'/>
+    <line x1='248' y1='38' x2='248' y2='60' stroke='#0284c7' stroke-width='4.5'/>
+    <line x1='248' y1='86' x2='248' y2='112' stroke='#0284c7' stroke-width='4.5'/>
+    <line x1='182' y1='130' x2='218' y2='130' stroke='#0284c7' stroke-width='4.5'/>
+    <line x1='30' y1='130' x2='52' y2='130' stroke='#0284c7' stroke-width='4.5'/>
     <!-- ???????? ??????????? ????? (??? ?? ???? ???????) -->
-    <line x1='12' y1='134' x2='28' y2='134' stroke='#0f172a' stroke-width='3'/><text x='32' y='137' fill='#475569' font-size='7.5'>\u041d\u0435\u0441\u0443\u0449\u0438\u0435</text>
-    <line x1='86' y1='134' x2='102' y2='134' stroke='#0284c7' stroke-width='3'/><text x='106' y='137' fill='#475569' font-size='7.5'>\u041e\u043a\u043d\u0430/\u0434\u0432\u0435\u0440\u0438</text>
-    <line x1='164' y1='134' x2='180' y2='134' stroke='#64748b' stroke-width='1.3'/><text x='184' y='137' fill='#475569' font-size='7.5'>\u041f\u0435\u0440\u0435\u0433\u043e\u0440\u043e\u0434\u043a\u0438</text>
+    <line x1='14' y1='144' x2='30' y2='144' stroke='#0f172a' stroke-width='3'/><text x='34' y='147' fill='#475569' font-size='7.5'>\u041d\u0435\u0441\u0443\u0449\u0438\u0435</text>
+    <line x1='90' y1='144' x2='106' y2='144' stroke='#0284c7' stroke-width='3'/><text x='110' y='147' fill='#475569' font-size='7.5'>\u041e\u043a\u043d\u0430/\u0434\u0432\u0435\u0440\u0438</text>
+    <line x1='170' y1='144' x2='186' y2='144' stroke='#64748b' stroke-width='1.5'/><text x='190' y='147' fill='#475569' font-size='7.5'>\u041f\u0435\u0440\u0435\u0433\u043e\u0440\u043e\u0434\u043a\u0438</text>
   </svg>
   <div style='margin-top:4px;'><button type='button' onclick='window.print()' style='padding:4px 9px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:700;cursor:pointer;'>&#128424; PDF</button> <a href='?export=dxf' style='padding:4px 9px;border-radius:6px;border:1px solid #10b981;background:#ecfdf5;color:#047857;font-size:11px;font-weight:700;text-decoration:none;'>&#128208; AutoCAD .dxf</a></div>
 </div><div style='text-align:right;background:#ecfdf5;padding:12px 16px;border-radius:14px;border:1px solid #a7f3d0;'><div style='font-size:12px;color:#047857;font-weight:700;'>\u0418\u0442\u043e\u0433\u043e:</div><div style='font-size:24px;font-weight:900;color:#059669;'>{final_total:,.0f} &#8381;</div><a href='?view=kp' style='display:inline-block;margin-top:6px;padding:5px 12px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:12px;font-weight:700;'>&#128196; \u041f\u0440\u0435\u0437\u0435\u043d\u0442\u0430\u0446\u0438\u044f / \u041a\u041f</a></div>
