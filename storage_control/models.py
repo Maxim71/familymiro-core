@@ -115,9 +115,9 @@ class Document(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -151,9 +151,9 @@ class ParsedPage(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -203,9 +203,9 @@ class ItrStaff(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -242,9 +242,9 @@ class WarehouseTmc(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -266,9 +266,9 @@ class TowerCrane(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -296,9 +296,9 @@ class WorkFront(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -318,9 +318,9 @@ class SectionDict(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -390,9 +390,9 @@ class PurchaseRequest(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -443,9 +443,9 @@ class BrigadeSafetyPass(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -492,9 +492,9 @@ class PartnerVendorLead(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -563,9 +563,9 @@ class BimCrossLink(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -620,9 +620,9 @@ class PhotoIntake(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -674,9 +674,9 @@ class StockMovement(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -695,9 +695,9 @@ class TechSupervisionRule(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -716,9 +716,9 @@ class MaterialPriceCatalog(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -737,9 +737,9 @@ class KeyAliasRegistry(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -756,9 +756,9 @@ class KeyChangeAuditLog(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -777,9 +777,9 @@ class JsonLdConfig(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
@@ -819,9 +819,9 @@ class PortalComposerProfile(models.Model):
     def save(self, *args, **kwargs):
         if getattr(self, "client_type", None) == "individual":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
-        elif self.client_type == "ip":
+        elif getattr(self, "client_type", None) == "ip":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
-        elif self.client_type == "ooo":
+        elif getattr(self, "client_type", None) == "ooo":
             self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
         super().save(*args, **kwargs)
 
