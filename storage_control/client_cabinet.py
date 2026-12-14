@@ -102,6 +102,9 @@ def client_cabinet_view(request, profile_id=None):
       {f"<div style='margin-top:8px;padding:8px 12px;background:#e0f2fe;border-radius:8px;color:#0369a1;font-size:13px;'><b>&#129302; \u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442:</b> {ai_reply}</div>" if ai_reply else ""}
     </div>"""
 
+    last_notes = list(KeyChangeAuditLog.objects.filter(canonical_key=f"CLIENT-{pid}", scope="manager_push").order_by("-id").values_list("new_alias", flat=True)[:2])
+    written_badge = ("<div style='margin-top:6px;padding:6px 10px;background:#ecfdf5;border-left:3px solid #10b981;border-radius:6px;color:#065f46;font-size:12px;'><b>&#9997; \u0417\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u043e\u0442 \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430:</b> " + " &middot; ".join(last_notes) + "</div>") if last_notes else ""
+
     if request.GET.get("view") == "kp":
         return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u041f &middot; {cname}</title><style>
 @media print {{
@@ -123,7 +126,7 @@ def client_cabinet_view(request, profile_id=None):
               <div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;'><b>2. \u0414\u043e\u0441\u0442\u0430\u0432\u043a\u0430 \u0438 \u043e\u043f\u043b\u0430\u0442\u0430</b><br>{LABELS[st['LOGISTICS']]}<br>{LABELS[st['PARTNER']]}</div>
               <div style='background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;'><b>3. \u041f\u043e\u044d\u0442\u0430\u043f\u043d\u043e + \u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043a\u0430 10%</b><br>\u042d\u0442\u0430\u043f\u044b: {s1:,.0f} / {s2:,.0f} / {s3:,.0f} &#8381;<br>\u0420\u0435\u0437\u0435\u0440\u0432 10%: <b>{reserve_10:,.0f} &#8381;</b> &middot; \u0413\u0430\u0440\u0430\u043d\u0442\u0438\u044f <b>24 \u043c\u0435\u0441.</b></div>
             </div>
-            {ai_widget}<div style='background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12px;'>
+            {ai_widget}<details style='background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12px;'><summary style='cursor:pointer;font-weight:800;color:#0369a1;font-size:13px;'>&#128203; \u0423\u0442\u043e\u0447\u043d\u0435\u043d\u0438\u044f \u043f\u0435\u0440\u0435\u0434 \u0441\u0442\u0430\u0440\u0442\u043e\u043c (\u043d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0440\u0430\u0437\u0432\u0435\u0440\u043d\u0443\u0442\u044c \u0432\u043e\u043f\u0440\u043e\u0441\u044b)</summary>
   <b style='color:#0369a1;font-size:13px;'>&#128203; \u0412\u043e\u043f\u0440\u043e\u0441\u044b \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0443 \u043f\u0435\u0440\u0435\u0434 \u0441\u0442\u0430\u0440\u0442\u043e\u043c (\u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u0432\u0430\u0448 \u0432\u0430\u0440\u0438\u0430\u043d\u0442 &rarr; \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0435 \u043c\u0430\u0441\u0442\u0435\u0440\u0443):</b>
   <div style='margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;'>
     <a href='?view=kp&kp_q=%D0%91%D0%B5%D1%80%D1%83%20%D1%82%D0%BE%D0%BB%D1%8C%D0%BA%D0%BE%20%D1%88%D1%82%D1%83%D0%BA%D0%B0%D1%82%D1%83%D1%80%D0%BA%D1%83%20%D0%B8%20%D1%88%D0%BF%D0%B0%D0%BA%D0%BB%D1%91%D0%B2%D0%BA%D1%83' style='padding:5px 10px;border-radius:8px;background:#fff;border:1px solid #0284c7;color:#0369a1;text-decoration:none;font-weight:700;'>1. \u041f\u043e\u043a\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u0448\u0442\u0443\u043a\u0430\u0442\u0443\u0440\u043a\u0430 + \u0448\u043f\u0430\u043a\u043b\u0451\u0432\u043a\u0430</a>
