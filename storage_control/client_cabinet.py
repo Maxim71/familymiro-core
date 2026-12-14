@@ -18,6 +18,21 @@ def client_cabinet_view(request, profile_id=None):
     if note:
         KeyChangeAuditLog.objects.create(action="OWNER_MESSAGE", canonical_key=f"CLIENT-{pid}", old_alias="RYBKIN_MSG", new_alias=note[:80], scope="client_cabinet")
         notice = f"&#128172; \u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u043c\u0430\u0441\u0442\u0435\u0440\u0443 \u0438 \u0401\u0436\u0438\u043a\u0443: <b>{note}</b>"
+
+    if request.GET.get("export") == "dxf":
+        import ezdxf, io
+        doc_dxf = ezdxf.new("R2010")
+        msp = doc_dxf.modelspace()
+        msp.add_lwpolyline([(0, 0), (10000, 0), (10000, 9000), (0, 9000), (0, 0)], dxfattribs={"layer": "WALLS_OUTER"})
+        msp.add_line((4500, 0), (4500, 9000), dxfattribs={"layer": "PARTITIONS"})
+        msp.add_line((0, 4800), (10000, 4800), dxfattribs={"layer": "PARTITIONS"})
+        msp.add_text("HOUSE PLAN 90 m2 | WALLS 270 m2 | FAMILYMIRO CAD", dxfattribs={"height": 250}).set_placement((400, 9300))
+        buf = io.StringIO()
+        doc_dxf.write(buf)
+        resp = HttpResponse(buf.getvalue(), content_type="application/dxf")
+        resp["Content-Disposition"] = 'attachment; filename="Plan_90m2_270m2_walls.dxf"'
+        return resp
+
     if request.GET.get("approve") == "1":
         KeyChangeAuditLog.objects.create(action="CLIENT_STAGE_APPROVED", canonical_key=f"CLIENT-{pid}", old_alias="ESTIMATE_90M2", new_alias="APPROVED_BY_OWNER", scope="client_cabinet")
         notice = "&#9989; \u0421\u043c\u0435\u0442\u0430 \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u044b \u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u043e\u043c!"
@@ -116,5 +131,5 @@ def client_cabinet_view(request, profile_id=None):
           </div>
         </div>
       </div>
-    </body></html>"""
+    <script>function filterRoom(kw){document.querySelectorAll('tbody tr').forEach(r=>{r.style.display=(!kw||r.textContent.indexOf(kw)!==-1)?'':'none';});}</script></body></html>"""
     return HttpResponse(html)
