@@ -1230,7 +1230,7 @@ def new_client_wizard_view(request):
         cobj = (request.POST.get("code") or request.GET.get("code") or "DOM-01").strip()
         PortalComposerProfile.objects.get_or_create(
             customer_name=f"{cname} [{cobj}]",
-            defaults={"domain_or_ip": "192.168.201.163:8080", "mod_parser": True, "mod_warehouse": True, "mod_commercial": True, "mod_journals_aosr": True, "mod_1c_bitrix": False, "is_active": True}
+            defaults={"domain_or_ip": "", "mod_parser": False, "mod_warehouse": False, "mod_commercial": False, "mod_journals_aosr": False, "mod_1c_bitrix": False, "is_active": False}
         )
         KeyChangeAuditLog.objects.create(action="NEW_CLIENT_ADMIN_PUSH", canonical_key=cobj, old_alias="WAGON_1", new_alias=cname[:60], scope="admin_rights")
     except Exception:
