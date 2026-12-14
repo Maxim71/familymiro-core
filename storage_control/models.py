@@ -112,6 +112,15 @@ class Document(models.Model):
         verbose_name = "Загруженный чертеж (PDF)"
         verbose_name_plural = "🪐 Склад чертежей Бронепоезда (PDF)"
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.title} [Рев. {self.revision_num}]"
 
@@ -138,6 +147,15 @@ class ParsedPage(models.Model):
         unique_together = ('document', 'page_number')
         verbose_name = "Распознанная страница"
         verbose_name_plural = "📊 Кэш распознанных листов"
+
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.document.title} — лист {self.page_number}"
@@ -182,6 +200,15 @@ class ItrStaff(models.Model):
         verbose_name = "Инженер ИТР"
         verbose_name_plural = "🪪 Линейный состав ПТО (Кадры)"
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.name} ({self.role_type})"
 
@@ -212,6 +239,15 @@ class WarehouseTmc(models.Model):
         verbose_name = "Материал ТМЦ"
         verbose_name_plural = "🛒 Оперативные остатки ТМЦ (Склад)"
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.item_code} — {self.nomenclature}"
 
@@ -226,6 +262,15 @@ class TowerCrane(models.Model):
     class Meta:
         verbose_name = "Башенный кран"
         verbose_name_plural = "🏗️ Башенные краны и техника"
+
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.code} ({self.model_name}) — {self.corpus}"
@@ -248,6 +293,15 @@ class WorkFront(models.Model):
         verbose_name = "Фронт работ (Захватка)"
         verbose_name_plural = "🏢 Фронты работ по этажам и бригадам"
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.corpus} | {self.floor_label} | {self.brigade_type} — {self.work_name}"
 
@@ -260,6 +314,15 @@ class SectionDict(models.Model):
     class Meta:
         verbose_name = "Шифр раздела (Справочник)"
         verbose_name_plural = "Справочник шифров РД и СП"
+
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.code} — {self.section}"
@@ -324,6 +387,15 @@ class PurchaseRequest(models.Model):
         verbose_name = "Позиция спецификации / Заявка"
         verbose_name_plural = "🛒 Заявки, ТЭПы и Допуски ПТО"
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"[{self.get_record_type_display()}] {self.material_name} ({self.deficit_qty} {self.unit})"
 
@@ -368,6 +440,15 @@ class BrigadeSafetyPass(models.Model):
         verbose_name = "Допуск бригады и журнал ОТ и ТБ"
         verbose_name_plural = "Реестр бригад и журнал ОТ и ТБ"
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"[{self.discipline}] {self.contractor_name} ({self.workers_count} чел.)"
 
@@ -407,6 +488,15 @@ class PartnerVendorLead(models.Model):
         verbose_name = "B2B-поставщик из проекта"
         verbose_name_plural = "B2B-радар поставщиков"
         unique_together = ("vendor_name", "contact_email", "source_document")
+
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.vendor_name} ({self.region})"
@@ -470,6 +560,15 @@ class BimCrossLink(models.Model):
     def qty_delta(self):
         return self.source_qty - self.target_qty
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.bim_tag} ({self.source_discipline} ↔ {self.target_discipline}) [{self.get_link_status_display()}]"
 
@@ -518,6 +617,15 @@ class PhotoIntake(models.Model):
         verbose_name_plural = "Фотодокументы со стройки (Шлюз 1С / ИД)"
         ordering = ["-created_at"]
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"#{self.id} [{self.get_photo_kind_display()}] {self.doc_number or self.created_at:%d.%m.%Y}"
 
@@ -563,6 +671,15 @@ class StockMovement(models.Model):
         verbose_name_plural = "\u0414\u0432\u0438\u0436\u0435\u043d\u0438\u0435 \u0422\u041c\u0426 \u0438 \u0410\u043a\u0442\u044b \u043f\u0435\u0440\u0435\u0434\u0430\u0447"
         ordering = ["-created_at"]
 
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"#{self.id} [{self.get_movement_kind_display()}] {self.material_name} ({self.qty} {self.unit})"
 
@@ -575,6 +692,15 @@ class TechSupervisionRule(models.Model):
     test_protocols = models.CharField(max_length=255)
     journals = models.CharField(max_length=255)
     is_active = models.BooleanField(default=True)
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.discipline_name
 
@@ -587,6 +713,15 @@ class MaterialPriceCatalog(models.Model):
     analog_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     supplier = models.CharField(max_length=160, default="ЭТМ Тула / Русский Свет")
     updated_at = models.DateTimeField(auto_now=True)
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.canonical_name} ({self.base_price} ₽)"
 
@@ -599,6 +734,15 @@ class KeyAliasRegistry(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     class Meta:
         unique_together = ("scope", "canonical_key", "alias_key")
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"[{self.scope}] {self.canonical_key} <-> {self.alias_key}"
 
@@ -609,6 +753,15 @@ class KeyChangeAuditLog(models.Model):
     old_alias = models.CharField(max_length=120, blank=True, default="")
     new_alias = models.CharField(max_length=120, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M:%S} | {self.action} | {self.canonical_key}: {self.old_alias} -> {self.new_alias}"
 
@@ -620,6 +773,15 @@ class JsonLdConfig(models.Model):
     class Meta:
         verbose_name = "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u0430 JSON-LD"
         verbose_name_plural = "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u0430 JSON-LD"
+
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.base_domain.rstrip('/')}{self.namespace_path}"
@@ -634,6 +796,12 @@ class JsonLdConfig(models.Model):
 
 class PortalComposerProfile(models.Model):
     customer_name = models.CharField("\u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a / \u041f\u0440\u043e\u0435\u043a\u0442", max_length=160, default="\u041e\u0441\u043d\u043e\u0432\u043d\u043e\u0439 \u043f\u043e\u0440\u0442\u0430\u043b FamilyMiro")
+    CLIENT_CHOICES = [
+        ("individual", "\u0424\u0438\u0437\u043b\u0438\u0446\u043e (\u0427\u0430\u0441\u0442\u043d\u044b\u0439 \u0434\u043e\u043c / \u041e\u0442\u0434\u0435\u043b\u043a\u0430)"),
+        ("ip", "\u0418\u041f (\u0423\u0421\u041d / \u041f\u0430\u0442\u0435\u043d\u0442)"),
+        ("ooo", "\u041e\u041e\u041e (\u0413\u0435\u043d\u043f\u043e\u0434\u0440\u044f\u0434 / \u0426\u041e\u0414 / \u041d\u0414\u0421)"),
+    ]
+    client_type = models.CharField("\u0422\u0438\u043f \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430 (\u0410\u0432\u0442\u043e-\u0441\u0431\u043e\u0440)", max_length=20, choices=CLIENT_CHOICES, default="individual")
     domain_or_ip = models.CharField("IP \u0438\u043b\u0438 \u0414\u043e\u043c\u0435\u043d", max_length=200, default="192.168.201.163:8080")
     bot_username = models.CharField("Telegram-\u0431\u043e\u0442 \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430", max_length=100, blank=True, default="@MiroFamilySecurityBot")
     mod_parser = models.BooleanField("\u041c\u043e\u0434\u0443\u043b\u044c 1: \u041f\u0430\u0440\u0441\u0435\u0440 PDF / DXF / \u0421\u043e\u043a\u043e\u043b", default=False)
@@ -647,6 +815,15 @@ class PortalComposerProfile(models.Model):
     class Meta:
         verbose_name = "\u041a\u043e\u043d\u0441\u0442\u0440\u0443\u043a\u0442\u043e\u0440 IP / \u0414\u043e\u043c\u0435\u043d\u0430 \u0438 \u0414\u0435\u043a\u043e\u043c\u043f\u043e\u0437\u0438\u0446\u0438\u0438"
         verbose_name_plural = "\u041a\u043e\u043d\u0441\u0442\u0440\u0443\u043a\u0442\u043e\u0440 IP / \u0414\u043e\u043c\u0435\u043d\u0430 \u0438 \u0414\u0435\u043a\u043e\u043c\u043f\u043e\u0437\u0438\u0446\u0438\u0438"
+
+    def save(self, *args, **kwargs):
+        if self.client_type == "individual":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = False; self.mod_1c_bitrix = False
+        elif self.client_type == "ip":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        elif self.client_type == "ooo":
+            self.mod_parser = True; self.mod_warehouse = True; self.mod_commercial = True; self.mod_journals_aosr = True; self.mod_1c_bitrix = True
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.customer_name} ({self.domain_or_ip})"
