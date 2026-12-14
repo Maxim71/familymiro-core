@@ -33,6 +33,21 @@ def client_cabinet_view(request, profile_id=None):
         resp["Content-Disposition"] = 'attachment; filename="Plan_90m2_270m2_walls.dxf"'
         return resp
 
+
+    new_house = request.GET.get("new_house", "").strip()
+    if new_house:
+        base = PortalComposerProfile.objects.filter(is_active=True).first()
+        host = base.domain_or_ip if base else "127.0.0.1:8080"
+        prof = PortalComposerProfile.objects.create(customer_name=new_house[:120], domain_or_ip=host, bot_username="@web_client")
+        pid = prof.id
+        cname = prof.customer_name
+        notice = f"&#127968; \u041f\u0435\u0440\u0441\u043e\u043d\u0430\u043b\u044c\u043d\u044b\u0439 \u043a\u0430\u0431\u0438\u043d\u0435\u0442 \u0441\u043e\u0437\u0434\u0430\u043d! \u0412\u0430\u0448\u0430 \u0441\u0441\u044b\u043b\u043a\u0430: <b>/client/{pid}/</b>"
+
+    defect = request.GET.get("defect", "").strip()
+    if defect:
+        KeyChangeAuditLog.objects.create(action="CLIENT_DEFECT_REPORT", canonical_key=f"CLIENT-{pid}", old_alias="DEFECT_STOP", new_alias=defect[:80], scope="client_cabinet")
+        notice = f"&#9888; \u0417\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0435 \u0437\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u043d\u043e (\u0432\u044b\u043f\u043b\u0430\u0442\u0430 \u044d\u0442\u0430\u043f\u0430 \u043f\u0440\u0438\u043e\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0430 \u0434\u043e \u0443\u0441\u0442\u0440\u0430\u043d\u0435\u043d\u0438\u044f): <b>{defect}</b>"
+
     if request.GET.get("approve") == "1":
         KeyChangeAuditLog.objects.create(action="CLIENT_STAGE_APPROVED", canonical_key=f"CLIENT-{pid}", old_alias="ESTIMATE_90M2", new_alias="APPROVED_BY_OWNER", scope="client_cabinet")
         notice = "&#9989; \u0421\u043c\u0435\u0442\u0430 \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u044b \u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u043e\u043c!"
@@ -90,6 +105,30 @@ def client_cabinet_view(request, profile_id=None):
       </table>
     </div>"""
 
+
+    defects_list = list(KeyChangeAuditLog.objects.filter(canonical_key=f"CLIENT-{pid}", action="CLIENT_DEFECT_REPORT").order_by("-id").values_list("new_alias", flat=True)[:4])
+    defects_html = "".join(f"<div style='color:#b91c1c;font-size:12px;margin-top:4px;'>&#9888; \u0417\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0435: <b>{d}</b> (\u043d\u0430 \u0443\u0441\u0442\u0440\u0430\u043d\u0435\u043d\u0438\u0438)</div>" for d in defects_list)
+    live_feed_html = f"""
+    <div style='background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px 18px;margin-bottom:14px;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;'>
+        <b style='font-size:15px;'>&#128276; \u041b\u0435\u043d\u0442\u0430 \u0441\u043e\u0431\u044b\u0442\u0438\u0439 \u043e\u0431\u044a\u0435\u043a\u0442\u0430 (\u0414\u043e\u0441\u0442\u0430\u0432\u043a\u0430, \u041e\u043f\u043b\u0430\u0442\u044b, \u0410\u043a\u0442\u044b \u0438 \u0424\u043e\u0442\u043e)</b>
+        <form method='get' style='display:flex;gap:6px;'>
+          <input type='text' name='new_house' placeholder='\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u043d\u043e\u0432\u044b\u0439 \u0434\u043e\u043c (\u0418\u043c\u044f, \u043e\u0431\u044a\u0435\u043a\u0442, \u043c2)...' style='padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;'>
+          <button type='submit' style='padding:5px 10px;border-radius:8px;border:none;background:#0f172a;color:#fff;font-size:12px;font-weight:700;cursor:pointer;'>+ \u041e\u0431\u044a\u0435\u043a\u0442</button>
+        </form>
+      </div>
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;font-size:12px;'>
+        <div style='background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px;'><b>&#128666; \u0423\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u0435 \u043e \u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0435:</b><br><span style='color:#0369a1;'>{LABELS.get(st['LOGISTICS'], st['LOGISTICS'])} &mdash; \u0433\u043e\u0442\u043e\u0432\u043e \u043a \u043e\u0442\u0433\u0440\u0443\u0437\u043a\u0435 \u043f\u043e \u044d\u0442\u0430\u043f\u0443 1</span></div>
+        <div style='background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:10px;'><b>&#128179; \u0421\u0442\u0430\u0442\u0443\u0441 \u043e\u043f\u043b\u0430\u0442 \u0438 \u0441\u0442\u0440\u0430\u0445\u043e\u0432\u043a\u0438:</b><br><span style='color:#047857;'>\u041e\u043f\u043b\u0430\u0447\u0435\u043d\u043e: 0 &#8381; &middot; \u0420\u0435\u0437\u0435\u0440\u0432 \u0437\u0430\u0449\u0438\u0442\u044b 10%: <b>{reserve_10:,.0f} &#8381;</b></span></div>
+        <div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;'><b>&#128248; \u0424\u043e\u0442\u043e \u0438 \u0410\u043a\u0442\u044b \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u0440\u0430\u0431\u043e\u0442:</b><br><span style='color:#475569;'>\u0410\u043a\u0442 \u21161 (\u0433\u0438\u0434\u0440\u043e\u0438\u0437\u043e\u043b\u044f\u0446\u0438\u044f) &mdash; \u043e\u0436\u0438\u0434\u0430\u0435\u0442 \u0444\u043e\u0442\u043e \u0434\u043e \u0437\u0430\u043a\u0440\u044b\u0442\u0438\u044f</span></div>
+      </div>
+      <form method='get' style='display:flex;gap:8px;margin-top:10px;'>
+        <input type='text' name='defect' placeholder='\u0417\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0434\u0435\u0444\u0435\u043a\u0442 / \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0435 (\u0431\u043b\u043e\u043a\u0438\u0440\u0443\u0435\u0442 \u043e\u043f\u043b\u0430\u0442\u0443 \u044d\u0442\u0430\u043f\u0430 \u0434\u043e \u0438\u0441\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u044f)...' style='flex:1;padding:7px 12px;border-radius:8px;border:1px solid #fca5a5;background:#fef2f2;font-size:12px;'>
+        <button type='submit' style='padding:7px 14px;border-radius:8px;border:none;background:#ef4444;color:#fff;font-weight:700;font-size:12px;cursor:pointer;'>&#9888; \u0417\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0434\u0435\u0444\u0435\u043a\u0442</button>
+      </form>
+      {defects_html}
+    </div>"""
+
     banner = f"<div style='background:#ecfdf5;border:1px solid #10b981;color:#065f46;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:700;'>{notice}</div>" if notice else ""
 
     html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 &middot; {cname}</title></head>
@@ -99,7 +138,7 @@ def client_cabinet_view(request, profile_id=None):
           <div><span style='background:#e0f2fe;color:#0284c7;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>&#127968; \u041b\u0418\u0427\u041d\u042b\u0419 \u041a\u0410\u0411\u0418\u041d\u0415\u0422</span><h1 style='margin:6px 0 2px;font-size:22px;'>{cname}</h1><div style='font-size:13px;color:#64748b;'>\u041e\u0442\u0434\u0435\u043b\u043a\u0430 &middot; <b>90 \u043c&sup2;</b> &middot; \u0401\u0436\u0438\u043a</div></div>
           <div style='text-align:right;'><div style='font-size:12px;color:#64748b;'>\u0411\u044e\u0434\u0436\u0435\u0442:</div><div style='font-size:24px;font-weight:900;color:#059669;'>{kp['total_rub']:,.0f} &#8381;</div></div>
         </div>
-        {banner}
+        {banner}{live_feed_html}
         <div style='background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px;margin-bottom:14px;'>
           <h3 style='margin:0 0 8px;font-size:16px;'>1. \u0412\u044b\u0431\u043e\u0440 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u043e\u0432:</h3>
           <div style='font-size:12px;color:#0284c7;margin-bottom:10px;'>\u041e\u0442\u043c\u0435\u0447\u0435\u043d\u043e: {saved_html}</div>
