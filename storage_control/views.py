@@ -2876,3 +2876,37 @@ def manager_brigade_analytics_api(request):
         </div>
       </div>
     </body></html>""")
+
+
+def prorab_cabinet_view(request):
+    from django.http import HttpResponse
+    from storage_control.models import KeyChangeAuditLog
+    area = float(request.GET.get("area", 90) or 90)
+    walls = float(request.GET.get("walls", 270) or 270)
+    k = round(area / 90.0, 2)
+    crew = [
+        {"role": "\u041c\u0430\u043b\u044f\u0440-\u0448\u0442\u0443\u043a\u0430\u0442\u0443\u0440 (2 \u0447\u0435\u043b.)", "days": max(1, round(14 * k)), "day_rate": 8200, "total": round(14 * k * 8200 * 2), "scope": f"\u0428\u0442\u0443\u043a\u0430\u0442\u0443\u0440\u043a\u0430, \u0448\u043f\u0430\u043a\u043b\u0451\u0432\u043a\u0430, \u043e\u0431\u043e\u0438 ({walls} \u043c2)"},
+        {"role": "\u041f\u043b\u0438\u0442\u043e\u0447\u043d\u0438\u043a-\u0443\u043d\u0438\u0432\u0435\u0440\u0441\u0430\u043b (1 \u0447\u0435\u043b.)", "days": max(1, round(10 * k)), "day_rate": 9500, "total": round(10 * k * 9500), "scope": "\u0413\u0438\u0434\u0440\u043e\u0438\u0437\u043e\u043b\u044f\u0446\u0438\u044f, \u043f\u043b\u0438\u0442\u043a\u0430, \u043e\u0442\u043a\u043e\u0441\u044b, 11 \u043f\u043e\u0434\u043e\u043a\u043e\u043d\u043d\u0438\u043a\u043e\u0432"},
+        {"role": "\u041c\u043e\u043d\u0442\u0430\u0436\u043d\u0438\u043a \u043f\u043e\u043b\u043e\u0432 \u0438 \u0434\u0432\u0435\u0440\u0435\u0439 (1 \u0447\u0435\u043b.)", "days": max(1, round(5 * k)), "day_rate": 8800, "total": round(5 * k * 8800), "scope": f"\u0423\u043a\u043b\u0430\u0434\u043a\u0430 \u043f\u043e\u043b\u0430 ({area} \u043c2) + \u0434\u0432\u0435\u0440\u0438"},
+    ]
+    fot = sum(c["total"] for c in crew)
+    prorab_fee = round(fot * 0.10)
+    defects = list(KeyChangeAuditLog.objects.filter(action="CLIENT_DEFECT_REPORT").order_by("-id").values_list("new_alias", flat=True)[:5])
+    defects_html = "".join(f"<div style='padding:6px 10px;background:#7f1d1d44;border-left:3px solid #ef4444;margin-top:6px;font-size:13px;color:#fca5a5;'>&#9888; \u0417\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0435 \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430: <b>{d}</b></div>" for d in defects) or "<div style='color:#34d399;font-size:13px;'>&#9989; \u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0445 \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0439 \u043d\u0435\u0442</div>"
+    rows = "".join(f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:10px;font-weight:700;color:#fff;'>{c['role']}</td><td style='padding:10px;color:#94a3b8;font-size:13px;'>{c['scope']}</td><td style='padding:10px;text-align:right;'>{c['days']} \u0434\u043d.</td><td style='padding:10px;text-align:right;color:#fbbf24;font-weight:700;'>{c['day_rate']:,} &#8381;/\u0434\u0435\u043d\u044c</td><td style='padding:10px;text-align:right;color:#34d399;font-weight:800;'>{c['total']:,} &#8381;</td></tr>" for c in crew)
+    return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 &middot; \u0411\u0440\u0438\u0433\u0430\u0434\u0430 \u0438 \u041a\u0430\u0447\u0435\u0441\u0442\u0432\u043e</title></head>
+    <body style='background:#050914;color:#e2e8f0;font-family:system-ui;padding:22px;max-width:1000px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px;'>
+        <div><span style='background:#f59e0b22;color:#fbbf24;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>&#128119; \u041a\u0410\u0411\u0418\u041d\u0415\u0422 \u041f\u0420\u041e\u0420\u0410\u0411\u0410 (\u0421\u0422\u0420\u041e\u0419\u041a\u0410 \u0418 \u0411\u0420\u0418\u0413\u0410\u0414\u0410)</span><h2 style='margin:6px 0 0;'>\u0420\u0430\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u043c\u0430\u0441\u0442\u0435\u0440\u043e\u0432, \u0441\u0442\u0430\u0432\u043a\u0438 \u0438 \u043f\u0440\u0438\u0451\u043c\u043a\u0430 \u044d\u0442\u0430\u043f\u043e\u0432 ({area} \u043c&sup2;)</h2></div>
+        <div style='display:flex;gap:12px;font-size:13px;'><a href='/manager/analytics/' style='color:#38bdf8;text-decoration:none;'>\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440</a><a href='/client/' style='color:#34d399;text-decoration:none;'>\u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a</a></div>
+      </div>
+      <div style='display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;'>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><small style='color:#94a3b8;'>\u0412\u044b\u0434\u0435\u043b\u0435\u043d\u043d\u044b\u0439 \u0444\u043e\u043d\u0434 \u0431\u0440\u0438\u0433\u0430\u0434\u0435:</small><div style='font-size:21px;font-weight:800;color:#fbbf24;'>{fot:,} &#8381;</div></div>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><small style='color:#94a3b8;'>\u0412\u043e\u0437\u043d\u0430\u0433\u0440\u0430\u0436\u0434\u0435\u043d\u0438\u0435 \u041f\u0440\u043e\u0440\u0430\u0431\u0430:</small><div style='font-size:21px;font-weight:800;color:#38bdf8;'>{prorab_fee:,} &#8381;</div></div>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><small style='color:#94a3b8;'>\u0421\u0440\u043e\u043a \u043f\u043e \u0433\u0440\u0430\u0444\u0438\u043a\u0443:</small><div style='font-size:21px;font-weight:800;color:#34d399;'>28 \u0440\u0430\u0431. \u0434\u043d\u0435\u0439</div></div>
+      </div>
+      <div style='background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:16px;margin-bottom:14px;'>
+        <table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;'><th style='padding:10px;'>\u041c\u0430\u0441\u0442\u0435\u0440</th><th style='padding:10px;'>\u0423\u0447\u0430\u0441\u0442\u043e\u043a \u0440\u0430\u0431\u043e\u0442</th><th style='padding:10px;text-align:right;'>\u0414\u043d\u0438</th><th style='padding:10px;text-align:right;'>\u0412 \u0434\u0435\u043d\u044c</th><th style='padding:10px;text-align:right;'>\u041d\u0430 \u0440\u0443\u043a\u0438</th></tr></thead><tbody>{rows}</tbody></table>
+      </div>
+      <div style='background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:16px;'><b>&#128203; \u041a\u043e\u043d\u0442\u0440\u043e\u043b\u044c \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u0430 \u0438 \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u044f \u043e\u0442 \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430:</b>{defects_html}</div>
+    </body></html>""")

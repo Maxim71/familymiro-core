@@ -28,6 +28,7 @@ from .views import (
 app_name = 'storage_control'
 
 urlpatterns = [
+    path("prorab/", views.prorab_cabinet_view, name="prorab_cabinet"),
     path("manager/analytics/", views.manager_brigade_analytics_api, name="manager_brigade_analytics"),
     path("client/", client_cabinet_view, name="client_cabinet_default"),
     path("client/<int:profile_id>/", client_cabinet_view, name="client_cabinet"),

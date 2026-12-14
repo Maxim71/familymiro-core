@@ -35,6 +35,9 @@ def client_cabinet_view(request, profile_id=None):
     st = _get_client_state(pid)
     kp = build_house_finishing_kp(area_m2=90.0, client_name=cname, save_to_db=False)
     final_total = kp["total_rub"] + sum(PRICE_DELTA.get(v, 0) for v in st.values())
+    pub = KeyChangeAuditLog.objects.filter(canonical_key=f"CLIENT-{pid}", action="MANAGER_KP_PUBLISHED").order_by("-id").first()
+    if pub and pub.new_alias.isdigit():
+        final_total = int(pub.new_alias) + sum(PRICE_DELTA.get(v, 0) for v in st.values())
     s1, s2, s3 = round(final_total * 0.35 * 0.90), round(final_total * 0.30 * 0.90), round(final_total * 0.25 * 0.90)
     reserve_10 = final_total - (s1 + s2 + s3)
     rows_html = "".join(f"<tr style='border-bottom:1px solid #e2e8f0;'><td style='padding:10px;font-weight:700;'>{r['zone']}</td><td style='padding:10px;font-size:13px;'>{r['work']}<br><small style='color:#64748b;'>{r['material']}</small></td><td style='padding:10px;text-align:right;'>{r['qty']} {r['unit']}</td><td style='padding:10px;text-align:right;font-weight:800;color:#059669;'>{r['sum_rub']:,.0f} &#8381;</td></tr>" for r in kp["rows"])
