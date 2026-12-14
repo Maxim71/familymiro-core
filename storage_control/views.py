@@ -2816,6 +2816,7 @@ def client_cabinet_view(request, profile_id=None):
 
 
 
+
 def manager_brigade_analytics_api(request):
     from django.http import HttpResponse, JsonResponse
     from storage_control.models import PortalComposerProfile, KeyChangeAuditLog
