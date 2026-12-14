@@ -65,7 +65,15 @@ def client_cabinet_view(request, profile_id=None):
     yozhik_box = f"<div style='background:#f0f9ff;border:1px solid #7dd3fc;border-radius:14px;padding:12px 16px;margin-bottom:14px;'><div style='font-size:13px;color:#0c4a6e;margin-bottom:8px;'>{yozhik_reply}</div><form method='get' style='display:flex;gap:8px;'><input type='hidden' name='view' value='{request.GET.get('view','')}'><input type='text' name='ask_yozhik' placeholder='\u0421\u043f\u0440\u043e\u0441\u0438\u0442\u044c \u0401\u0436\u0438\u043a\u0430 \u043f\u043e \u0441\u043c\u0435\u0442\u0435, \u0448\u0442\u0443\u043a\u0430\u0442\u0443\u0440\u043a\u0435, \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u0430\u043c \u0438\u043b\u0438 \u0433\u0430\u0440\u0430\u043d\u0442\u0438\u0438...' style='flex:1;padding:8px 12px;border-radius:8px;border:1px solid #bae6fd;font-size:13px;'><button type='submit' style='padding:8px 16px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;font-size:13px;cursor:pointer;'>&#129428; \u0421\u043f\u0440\u043e\u0441\u0438\u0442\u044c</button></form></div>"
 
     if request.GET.get("view") == "kp":
-        return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u041f &middot; {cname}</title></head>
+        return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u041f &middot; {cname}</title><style>
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  body { background: #fff !important; padding: 0 !important; zoom: 0.78; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  td, th { padding: 5px 7px !important; }
+  button, a { display: none !important; }
+}
+</style></head>
         <body style='background:#f8fafc;color:#0f172a;font-family:system-ui;padding:24px;'>
           <div style='max-width:860px;margin:auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;'>
             <div style='display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:14px;margin-bottom:18px;flex-wrap:wrap;gap:12px;'>
@@ -87,7 +95,15 @@ def client_cabinet_view(request, profile_id=None):
         return f"<a href='?{param}={code}' style='display:inline-block;margin:3px 4px;padding:7px 13px;border-radius:10px;background:{'#0284c7' if active else '#f1f5f9'};color:{'#fff' if active else '#1e293b'};border:{'2px solid #0284c7' if active else '1px solid #cbd5e1'};text-decoration:none;font-weight:700;font-size:13px;'>{LABELS[code]}</a>"
 
     banner = f"<div style='background:#ecfdf5;border:1px solid #10b981;color:#065f46;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:700;'>{notice}</div>" if notice else ""
-    return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 &middot; {cname}</title></head>
+    return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 &middot; {cname}</title><style>
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  body { background: #fff !important; padding: 0 !important; zoom: 0.78; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  td, th { padding: 5px 7px !important; }
+  button, a { display: none !important; }
+}
+</style></head>
     <body style='background:#f1f5f9;color:#0f172a;font-family:system-ui;margin:0;padding:18px;'>
       <div style='max-width:980px;margin:auto;'>
         <div style='background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;'>
