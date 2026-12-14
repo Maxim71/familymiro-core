@@ -2836,7 +2836,7 @@ def manager_brigade_analytics_api(request):
         {"role": "\u041c\u043e\u043d\u0442\u0430\u0436\u043d\u0438\u043a \u043f\u043e\u043b\u043e\u0432 \u0438 \u0434\u0432\u0435\u0440\u0435\u0439 (1 \u043c\u0430\u0441\u0442\u0435\u0440)", "days": max(1, round(5 * k_area / k_skill)), "day_rate": round(8800 * k_skill), "total": round(5 * k_area * 8800), "scope": f"\u041f\u043e\u043b ({area} \u043c2) + \u0434\u0432\u0435\u0440\u0438"},
     ]
     fot_masters = sum(c["total"] for c in crew)
-    prorab_pay = round(fot_masters * 0.10)
+    prorab_pay = round(fot_masters * 0.20)
     manager_pay = round(72000 * k_area)
     amort_dops = round(58000 * k_area)
     quality_materials = round(235000 * k_area + mat_delta)
@@ -2890,7 +2890,7 @@ def prorab_cabinet_view(request):
         {"role": "\u041c\u043e\u043d\u0442\u0430\u0436\u043d\u0438\u043a \u043f\u043e\u043b\u043e\u0432 \u0438 \u0434\u0432\u0435\u0440\u0435\u0439 (1 \u0447\u0435\u043b.)", "days": max(1, round(5 * k)), "day_rate": 8800, "total": round(5 * k * 8800), "scope": f"\u0423\u043a\u043b\u0430\u0434\u043a\u0430 \u043f\u043e\u043b\u0430 ({area} \u043c2) + \u0434\u0432\u0435\u0440\u0438"},
     ]
     fot = sum(c["total"] for c in crew)
-    prorab_fee = round(fot * 0.10)
+    prorab_fee = round(fot * 0.20)
     defects = list(KeyChangeAuditLog.objects.filter(action="CLIENT_DEFECT_REPORT").order_by("-id").values_list("new_alias", flat=True)[:5])
     defects_html = "".join(f"<div style='padding:6px 10px;background:#7f1d1d44;border-left:3px solid #ef4444;margin-top:6px;font-size:13px;color:#fca5a5;'>&#9888; \u0417\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0435 \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430: <b>{d}</b></div>" for d in defects) or "<div style='color:#34d399;font-size:13px;'>&#9989; \u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0445 \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u0439 \u043d\u0435\u0442</div>"
     rows = "".join(f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:10px;font-weight:700;color:#fff;'>{c['role']}</td><td style='padding:10px;color:#94a3b8;font-size:13px;'>{c['scope']}</td><td style='padding:10px;text-align:right;'>{c['days']} \u0434\u043d.</td><td style='padding:10px;text-align:right;color:#fbbf24;font-weight:700;'>{c['day_rate']:,} &#8381;/\u0434\u0435\u043d\u044c</td><td style='padding:10px;text-align:right;color:#34d399;font-weight:800;'>{c['total']:,} &#8381;</td></tr>" for c in crew)
