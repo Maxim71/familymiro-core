@@ -26,6 +26,51 @@ def client_cabinet_view(request, profile_id=None):
     saved = list(KeyChangeAuditLog.objects.filter(canonical_key=f"CLIENT-{pid}", scope="client_cabinet").order_by("-id").values_list("old_alias", "new_alias")[:6])
     saved_html = " &middot; ".join(f"<b>{k}:</b> {v}" for k, v in saved) or "\u043f\u043e\u043a\u0430 \u043d\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043e"
 
+
+    seq_html = """
+    <div style='background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:14px;overflow-x:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;'>
+        <h3 style='margin:0;font-size:16px;'>&#129940; 5. \u041f\u043e\u0441\u043b\u0435\u0434\u043e\u0432\u0430\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u044c \u0440\u0430\u0431\u043e\u0442, \u0441\u0442\u0430\u0434\u0438\u0438 \u0441\u0434\u0430\u0447\u0438, \u0430\u043a\u0442\u044b \u0433\u0430\u0440\u0430\u043d\u0442\u0438\u0438 \u0438 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e (\u0434\u043b\u044f \u0401\u0436\u0438\u043a\u0430)</h3>
+        <span style='background:#e0f2fe;color:#0369a1;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>\u0413\u0430\u0440\u0430\u043d\u0442\u0438\u044f 24 \u043c\u0435\u0441. + \u041a\u043e\u043d\u0442\u0440\u043e\u043b\u044c \u0401\u0436\u0438\u043a\u0430</span>
+      </div>
+      <table style='width:100%;border-collapse:collapse;font-size:13px;'>
+        <thead>
+          <tr style='background:#f8fafc;text-align:left;color:#475569;font-size:12px;'>
+            <th style='padding:9px;'>\u0421\u0442\u0430\u0434\u0438\u044f \u0438 \u0442\u0438\u043f \u0440\u0430\u0431\u043e\u0442</th>
+            <th style='padding:9px;'>\u041f\u043e\u0441\u043b\u0435\u0434\u043e\u0432\u0430\u0442\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u044c \u0432\u044b\u043f\u043e\u043b\u043d\u0435\u043d\u0438\u044f</th>
+            <th style='padding:9px;'>\u0410\u043a\u0442 \u0441\u0434\u0430\u0447\u0438 \u0438 \u0433\u0430\u0440\u0430\u043d\u0442\u0438\u0438</th>
+            <th style='padding:9px;'>\u041a\u0430\u0447\u0435\u0441\u0442\u0432\u043e \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u043e\u0432 (\u0401\u0436\u0438\u043a)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style='border-bottom:1px solid #e2e8f0;'>
+            <td style='padding:9px;'><b>\u0421\u0442\u0430\u0434\u0438\u044f 1</b><br><span style='color:#0284c7;font-size:11px;'>\u0422\u0438\u043f: \u0427\u0435\u0440\u043d\u043e\u0432\u044b\u0435 \u0438 \u0441\u043a\u0440\u044b\u0442\u044b\u0435</span></td>
+            <td style='padding:9px;'>1. \u0413\u0440\u0443\u043d\u0442\u043e\u0432\u043a\u0430 &rarr; 2. \u0428\u043f\u0430\u043a\u043b\u0451\u0432\u043a\u0430 \u0431\u0430\u0437\u0430 &rarr; 3. \u0413\u0438\u0434\u0440\u043e\u0438\u0437\u043e\u043b\u044f\u0446\u0438\u044f \u0441\u0430\u043d\u0443\u0437\u043b\u0430</td>
+            <td style='padding:9px;color:#059669;'><b>\u0410\u043a\u0442 \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u0440\u0430\u0431\u043e\u0442 \u21161</b> + \u0444\u043e\u0442\u043e \u0434\u043e \u0437\u0430\u043a\u0440\u044b\u0442\u0438\u044f</td>
+            <td style='padding:9px;color:#475569;'>\u0421\u0440\u043e\u043a \u0433\u043e\u0434\u043d\u043e\u0441\u0442\u0438 \u0441\u043c\u0435\u0441\u0435\u0439, \u0433\u0440\u0443\u043d\u0442 \u0433\u043b\u0443\u0431. \u043f\u0440\u043e\u043d\u0438\u043a\u043d\u043e\u0432\u0435\u043d\u0438\u044f</td>
+          </tr>
+          <tr style='border-bottom:1px solid #e2e8f0;'>
+            <td style='padding:9px;'><b>\u0421\u0442\u0430\u0434\u0438\u044f 2</b><br><span style='color:#0284c7;font-size:11px;'>\u0422\u0438\u043f: \u041f\u043b\u0438\u0442\u043e\u0447\u043d\u044b\u0435 \u0438 \u043e\u043a\u043e\u043d\u043d\u044b\u0435</span></td>
+            <td style='padding:9px;'>4. \u041f\u043b\u0438\u0442\u043a\u0430 \u0432\u0430\u043d\u043d\u0430\u044f/\u0434\u0443\u0448\u0435\u0432\u0430\u044f + \u0437\u0430\u0442\u0438\u0440\u043a\u0430 &rarr; 5. \u041e\u0442\u043a\u043e\u0441\u044b \u0438 \u043f\u043e\u0434\u043e\u043a\u043e\u043d\u043d\u0438\u043a\u0438</td>
+            <td style='padding:9px;color:#059669;'><b>\u0410\u043a\u0442 \u043f\u0440\u0438\u0451\u043c\u043a\u0438 \u044d\u0442\u0430\u043f\u0430 \u21162</b> (\u0443\u043a\u043b\u043e\u043d \u0442\u0440\u0430\u043f\u0430, \u0443\u0440\u043e\u0432\u0435\u043d\u044c)</td>
+            <td style='padding:9px;color:#475569;'>\u041a\u0430\u043b\u0438\u0431\u0440/\u0442\u043e\u043d \u043f\u043b\u0438\u0442\u043a\u0438, \u043a\u043b\u0435\u0439 \u043a\u043b\u0430\u0441\u0441\u0430 C2, \u0447\u0435\u043a\u0438 \u0434\u0438\u043b\u0435\u0440\u0430</td>
+          </tr>
+          <tr style='border-bottom:1px solid #e2e8f0;'>
+            <td style='padding:9px;'><b>\u0421\u0442\u0430\u0434\u0438\u044f 3</b><br><span style='color:#0284c7;font-size:11px;'>\u0422\u0438\u043f: \u0427\u0438\u0441\u0442\u043e\u0432\u0430\u044f \u043e\u0442\u0434\u0435\u043b\u043a\u0430</span></td>
+            <td style='padding:9px;'>6. \u0424\u0438\u043d\u0438\u0448\u043d\u0430\u044f \u0448\u043f\u0430\u043a\u043b\u0451\u0432\u043a\u0430 \u0438 \u043e\u0431\u043e\u0438 &rarr; 7. \u041f\u043e\u043b (SPC/\u043f\u0430\u0440\u043a\u0435\u0442) \u0438 \u0434\u0432\u0435\u0440\u0438</td>
+            <td style='padding:9px;color:#059669;'><b>\u0410\u043a\u0442 \u0447\u0438\u0441\u0442\u043e\u0432\u043e\u0439 \u043e\u0442\u0434\u0435\u043b\u043a\u0438 \u21163</b> (\u043e\u0441\u043c\u043e\u0442\u0440 \u043f\u0440\u0438 \u0441\u0432\u0435\u0442\u0435)</td>
+            <td style='padding:9px;color:#475569;'>\u041e\u0434\u043d\u0430 \u043f\u0430\u0440\u0442\u0438\u044f \u043e\u0431\u043e\u0435\u0432, \u0437\u0430\u043c\u043a\u0438 \u043b\u0430\u043c\u0435\u043b\u0435\u0439, \u0441\u0435\u0440\u0442\u0438\u0444\u0438\u043a\u0430\u0442\u044b</td>
+          </tr>
+          <tr style='background:#fffbeb;'>
+            <td style='padding:9px;'><b>\u0421\u0442\u0430\u0434\u0438\u044f 4</b><br><span style='color:#b45309;font-size:11px;'>\u0422\u0438\u043f: \u0421\u0434\u0430\u0447\u0430 \u0438 \u0413\u0430\u0440\u0430\u043d\u0442\u0438\u044f</span></td>
+            <td style='padding:9px;'>8. \u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0432\u0441\u0435\u0445 \u0443\u0437\u043b\u043e\u0432 &rarr; 9. \u0412\u044b\u043f\u043b\u0430\u0442\u0430 <b>10% \u0441\u0442\u0440\u0430\u0445\u043e\u0432\u043a\u0438</b></td>
+            <td style='padding:9px;color:#b45309;'><b>\u0418\u0442\u043e\u0433\u043e\u0432\u044b\u0439 \u0410\u043a\u0442 + \u0413\u0430\u0440\u0430\u043d\u0442\u0438\u0439\u043d\u044b\u0439 \u0441\u0435\u0440\u0442\u0438\u0444\u0438\u043a\u0430\u0442 24 \u043c\u0435\u0441.</b></td>
+            <td style='padding:9px;color:#92400e;'>\u0426\u0438\u0444\u0440\u043e\u0432\u043e\u0439 \u043f\u0430\u0441\u043f\u043e\u0440\u0442 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u043e\u0432 \u0438 \u0447\u0435\u043a\u043e\u0432 \u0432 \u0430\u0440\u0445\u0438\u0432\u0435 \u0401\u0436\u0438\u043a\u0430</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>"""
+
     banner = f"<div style='background:#ecfdf5;border:1px solid #10b981;color:#065f46;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:700;'>{notice}</div>" if notice else ""
 
     html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 &middot; {cname}</title></head>
