@@ -66,13 +66,13 @@ def client_cabinet_view(request, profile_id=None):
 
     if request.GET.get("view") == "kp":
         return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u041f &middot; {cname}</title><style>
-@media print {{
-  @page {{ size: A4 portrait; margin: 8mm; }}
-  body {{ background: #fff !important; padding: 0 !important; zoom: 0.62; }}
-  tr {{ break-inside: avoid; page-break-inside: avoid; }}
-  td, th {{ padding: 5px 7px !important; }}
-  button, a {{ display: none !important; }}
-}}
+@media print {{{
+  @page {{{ size: A4 portrait; margin: 8mm; }}}
+  body {{ background: #fff !important; padding: 0 !important; zoom: 0.62; }}}
+  tr {{ break-inside: avoid; page-break-inside: avoid; }}}
+  td, th {{ padding: 5px 7px !important; }}}
+  button, a {{ display: none !important; }}}
+}}}
 </style></head>
         <body style='background:#f8fafc;color:#0f172a;font-family:system-ui;padding:24px;'>
           <div style='max-width:860px;margin:auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;'>
@@ -96,13 +96,13 @@ def client_cabinet_view(request, profile_id=None):
 
     banner = f"<div style='background:#ecfdf5;border:1px solid #10b981;color:#065f46;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:700;'>{notice}</div>" if notice else ""
     return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 &middot; {cname}</title><style>
-@media print {
-  @page { size: A4 portrait; margin: 8mm; }
-  body { background: #fff !important; padding: 0 !important; zoom: 0.62; }
-  tr { break-inside: avoid; page-break-inside: avoid; }
-  td, th { padding: 5px 7px !important; }
-  button, a { display: none !important; }
-}
+@media print {{
+  @page {{ size: A4 portrait; margin: 8mm; }}
+  body { background: #fff !important; padding: 0 !important; zoom: 0.62; }}
+  tr { break-inside: avoid; page-break-inside: avoid; }}
+  td, th { padding: 5px 7px !important; }}
+  button, a { display: none !important; }}
+}}
 </style></head>
     <body style='background:#f1f5f9;color:#0f172a;font-family:system-ui;margin:0;padding:18px;'>
       <div style='max-width:980px;margin:auto;'>
