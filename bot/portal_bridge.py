@@ -104,3 +104,29 @@ def process_tg_photo(filename: str, caption: str, raw_bytes: bytes) -> str:
     res = archive_and_judge_site_photo(None, filename, caption, raw_bytes)
     icon = "\u2705" if res["accepted"] else "\U0001f6ab"
     return f"{icon} {res['bot_reply']}\n\U0001f477 {res['brigade_next']}"
+
+
+from storage_control.models import PortalComposerProfile
+
+def onboard_tg_client(user_id: int, username: str, raw_text: str) -> str:
+    tag = f"@tg_{user_id}"
+    prof = PortalComposerProfile.objects.filter(bot_username=tag).first()
+    txt = (raw_text or "").strip()
+    if not prof:
+        if txt.startswith("/") or len(txt) < 2:
+            return (
+                "\U0001f3e0 \u0414\u043e\u0431\u0440\u043e \u043f\u043e\u0436\u0430\u043b\u043e\u0432\u0430\u0442\u044c! \u042f \u043f\u043e\u043c\u043e\u0433\u0443 \u0440\u0430\u0441\u0441\u0447\u0438\u0442\u0430\u0442\u044c \u043e\u0442\u0434\u0435\u043b\u043a\u0443 \u0438 \u0441\u043e\u0431\u0440\u0430\u0442\u044c \u043f\u043b\u0430\u043d \u0432\u0430\u0448\u0435\u0433\u043e \u0434\u043e\u043c\u0430.\n"
+                "\u041d\u0430\u043f\u0438\u0448\u0438\u0442\u0435 \u0432 \u043e\u0434\u043d\u043e\u0439 \u0441\u0442\u0440\u043e\u043a\u0435: <b>\u0412\u0430\u0448\u0435 \u0438\u043c\u044f \u0438 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0434\u043e\u043c\u0430 / \u043f\u043b\u043e\u0449\u0430\u0434\u044c</b> (\u043d\u0430\u043f\u0440\u0438\u043c\u0435\u0440: <i>\u0410\u043b\u0435\u043a\u0441\u0435\u0439, \u0414\u043e\u043c \u0432 \u0418\u0441\u0442\u0440\u0435 90 \u043c2</i>)."
+            )
+        base = PortalComposerProfile.objects.filter(is_active=True).first()
+        host = base.domain_or_ip if base else "127.0.0.1:8080"
+        prof = PortalComposerProfile.objects.create(
+            customer_name=txt[:120],
+            domain_or_ip=host,
+            bot_username=tag,
+        )
+        return (
+            f"\u2705 \u041e\u0431\u044a\u0435\u043a\u0442 \u0441\u043e\u0437\u0434\u0430\u043d: <b>{prof.customer_name}</b>!\n"
+            f"\U0001f449 \u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0432\u0430\u0448 \u0438\u043c\u0435\u043d\u043d\u043e\u0439 \u043a\u0430\u0431\u0438\u043d\u0435\u0442 \u0438 \u0441\u043c\u0435\u0442\u0443: http://{prof.domain_or_ip}/client/{prof.id}/"
+        )
+    return f"\U0001f3e0 \u0412\u0430\u0448 \u043e\u0431\u044a\u0435\u043a\u0442: <b>{prof.customer_name}</b>\n\U0001f449 \u041a\u0430\u0431\u0438\u043d\u0435\u0442: http://{prof.domain_or_ip}/client/{prof.id}/"
