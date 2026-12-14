@@ -129,6 +129,43 @@ def client_cabinet_view(request, profile_id=None):
       {defects_html}
     </div>"""
 
+
+    if request.GET.get("view") == "kp":
+        kp_html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u041f \u0438 \u041f\u0440\u0435\u0437\u0435\u043d\u0442\u0430\u0446\u0438\u044f &middot; {cname}</title></head>
+        <body style='background:#f8fafc;color:#0f172a;font-family:system-ui;margin:0;padding:24px;'>
+          <div style='max-width:860px;margin:auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 32px;box-shadow:0 4px 16px rgba(15,23,42,.05);'>
+            <div style='display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:14px;margin-bottom:18px;flex-wrap:wrap;gap:12px;'>
+              <div>
+                <div style='font-size:12px;color:#0284c7;font-weight:800;letter-spacing:1px;'>\u041a\u041e\u041c\u041c\u0415\u0420\u0427\u0415\u0421\u041a\u041e\u0415 \u041f\u0420\u0415\u0414\u041b\u041e\u0416\u0415\u041d\u0418\u0415 &middot; FAMILYMIRO</div>
+                <h1 style='margin:4px 0;font-size:24px;'>{cname}</h1>
+                <div style='font-size:13px;color:#475569;'>\u041f\u043b\u043e\u0449\u0430\u0434\u044c \u043f\u043e\u043b\u0430: <b>90 \u043c&sup2;</b> &middot; \u041f\u043b\u043e\u0449\u0430\u0434\u044c \u0441\u0442\u0435\u043d: <b>270 \u043c&sup2;</b> &middot; \u0421\u0440\u043e\u043a: <b>~28 \u0440\u0430\u0431. \u0434\u043d\u0435\u0439</b></div>
+              </div>
+              <div style='text-align:right;'>
+                <div style='font-size:12px;color:#64748b;'>\u0418\u0442\u043e\u0433\u043e\u0432\u0430\u044f \u0441\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c:</div>
+                <div style='font-size:26px;font-weight:900;color:#059669;'>{final_total:,.0f} &#8381;</div><div style='margin-top:6px;'><a href='?view=kp' style='display:inline-block;padding:5px 12px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:12px;font-weight:700;'>&#128196; \u041f\u0440\u0435\u0437\u0435\u043d\u0442\u0430\u0446\u0438\u044f / \u041a\u041f</a></div>
+                <div style='margin-top:6px;display:flex;gap:6px;justify-content:flex-end;'>
+                  <button type='button' onclick='window.print()' style='padding:6px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;font-size:12px;cursor:pointer;'>&#128424; \u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c PDF</button>
+                  <a href='?' style='padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;color:#334155;text-decoration:none;font-size:12px;font-weight:700;'>&larr; \u0412 \u043a\u0430\u0431\u0438\u043d\u0435\u0442</a>
+                </div>
+              </div>
+            </div>
+            <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:18px;font-size:13px;'>
+              <div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;'><b>1. \u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0435 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</b><br><span style='color:#475569;'>\u041f\u043e\u043b: {LABELS.get(st['FLOOR'],'')}<br>\u041f\u043b\u0438\u0442\u043a\u0430: {LABELS.get(st['TILE'],'')}<br>\u0421\u0442\u0435\u043d\u044b/\u043e\u043a\u043d\u0430: {LABELS.get(st['WALL'],'')} / {LABELS.get(st['SILL'],'')}</span></div>
+              <div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;'><b>2. \u041b\u043e\u0433\u0438\u0441\u0442\u0438\u043a\u0430 \u0438 \u0443\u0441\u043b\u043e\u0432\u0438\u044f</b><br><span style='color:#475569;'>\u0414\u043e\u0441\u0442\u0430\u0432\u043a\u0430: {LABELS.get(st['LOGISTICS'],'')}<br>\u041e\u043f\u043b\u0430\u0442\u0430: {LABELS.get(st['PARTNER'],'')}</span></div>
+              <div style='background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;'><b>3. \u0413\u0430\u0440\u0430\u043d\u0442\u0438\u044f \u0438 \u0441\u0442\u0440\u0430\u0445\u043e\u0432\u043a\u0430</b><br><span style='color:#92400e;'>\u042d\u0442\u0430\u043f\u044b: {s1:,.0f} / {s2:,.0f} / {s3:,.0f} &#8381;<br>\u0420\u0435\u0437\u0435\u0440\u0432 \u0437\u0430\u0449\u0438\u0442\u044b 10%: <b>{reserve_10:,.0f} &#8381;</b><br>\u0413\u0430\u0440\u0430\u043d\u0442\u0438\u044f \u043f\u043e \u0430\u043a\u0442\u0443: <b>24 \u043c\u0435\u0441.</b></span></div>
+            </div>
+            <table style='width:100%;border-collapse:collapse;font-size:13px;margin-bottom:18px;'>
+              <thead><tr style='background:#f1f5f9;text-align:left;color:#475569;'><th style='padding:9px;'>\u0423\u0437\u0435\u043b</th><th style='padding:9px;'>\u0420\u0430\u0431\u043e\u0442\u044b \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</th><th style='padding:9px;text-align:right;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:9px;text-align:right;'>\u0421\u0443\u043c\u043c\u0430</th></tr></thead>
+              <tbody>{rows_html}</tbody>
+            </table>
+            <div style='display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;padding-top:14px;font-size:13px;color:#475569;'>
+              <span>\u0410\u043a\u0442\u044b \u0441\u043a\u0440\u044b\u0442\u044b\u0445 \u0440\u0430\u0431\u043e\u0442, \u0444\u043e\u0442\u043e-\u043e\u0442\u0447\u0451\u0442\u044b \u0438 \u043f\u0430\u0441\u043f\u043e\u0440\u0442\u0430 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u043e\u0432 \u043f\u0440\u0438\u043b\u0430\u0433\u0430\u044e\u0442\u0441\u044f.</span>
+              <a href='?approve=1' style='padding:10px 20px;border-radius:10px;background:#10b981;color:#fff;font-weight:800;text-decoration:none;'>&#9989; \u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u0442\u044c \u041a\u041f</a>
+            </div>
+          </div>
+        </body></html>"""
+        return HttpResponse(kp_html)
+
     banner = f"<div style='background:#ecfdf5;border:1px solid #10b981;color:#065f46;padding:12px;border-radius:12px;margin-bottom:14px;font-weight:700;'>{notice}</div>" if notice else ""
 
     html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 &middot; {cname}</title></head>
