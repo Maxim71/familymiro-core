@@ -37,7 +37,14 @@ def client_cabinet_view(request, profile_id=None):
 
     if request.GET.get("approve") == "1":
         KeyChangeAuditLog.objects.create(action="CLIENT_APPROVED", canonical_key=f"CLIENT-{pid}", old_alias="FINAL_KP", new_alias="APPROVED", scope="client_cabinet")
-        notice = "&#9989; \u0421\u043c\u0435\u0442\u0430 \u0438 \u0443\u0441\u043b\u043e\u0432\u0438\u044f \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u044b!"
+        from storage_control.models import PurchaseRequest
+        DocM = PurchaseRequest._meta.get_field("document").related_model
+        doc = DocM.objects.order_by("-id").first()
+        if doc:
+            for r in kp["rows"]:
+                PurchaseRequest.objects.get_or_create(document=doc, material_name=f"[\u041f\u0430\u0440\u0442\u043d\u0451\u0440\u044b / {cname[:20]}] {r['zone'][:60]}", defaults={"required_qty": r["qty"], "unit": r["unit"]})
+        KeyChangeAuditLog.objects.create(action="CLIENT_PUSH_ALERT", canonical_key=f"CLIENT-{pid}", old_alias="APPROVED_KP", new_alias=f"\u041a\u041f \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u043e ({final_total:,.0f} \u20bd) -> \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u0432 \u0437\u0430\u043a\u0443\u043f\u043a\u0443", scope="manager_push")
+        notice = "&#9989; \u041a\u041f \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u043e! \u041f\u043e\u0437\u0438\u0446\u0438\u0438 \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u044b \u0432 \u0412\u0438\u0442\u0440\u0438\u043d\u0443 \u043f\u0430\u0440\u0442\u043d\u0451\u0440\u043e\u0432 \u0438 \u0441\u043d\u0430\u0431\u0436\u0435\u043d\u0438\u0435."
     st = _get_client_state(pid)
     kp = build_house_finishing_kp(area_m2=90.0, client_name=cname, save_to_db=False)
     final_total = kp["total_rub"] + sum(PRICE_DELTA.get(v, 0) for v in st.values())
@@ -102,7 +109,27 @@ def client_cabinet_view(request, profile_id=None):
 </div><table style='width:100%;border-collapse:collapse;font-size:13px;margin-bottom:18px;'><thead><tr style='background:#f1f5f9;text-align:left;'><th style='padding:9px;'>\u0423\u0437\u0435\u043b</th><th style='padding:9px;'>\u0420\u0430\u0431\u043e\u0442\u044b \u0438 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</th><th style='padding:9px;text-align:right;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:9px;text-align:right;'>\u0420\u0430\u0431\u043e\u0442\u0430 (\u0444\u0438\u043a\u0441)</th><th style='padding:9px;text-align:right;'>\u0427\u0438\u0441\u0442\u043e\u0432\u043e\u0439 \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b</th></tr></thead><tbody>{rows_html}</tbody></table>
             <div style='text-align:right;'><a href='?approve=1' style='padding:10px 20px;border-radius:10px;background:#10b981;color:#fff;font-weight:800;text-decoration:none;'>&#9989; \u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u0442\u044c \u041a\u041f</a></div>
           </div>
-        </body></html>""")
+        <div id='pPrevModal' style='display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center;padding:16px;'>
+  <div style='background:#fff;border-radius:16px;padding:20px;max-width:460px;width:100%;box-shadow:0 10px 30px rgba(15,23,42,.2);font-family:system-ui;'>
+    <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;'>
+      <b style='color:#0284c7;font-size:14px;'>&#127978; \u0412\u0438\u0442\u0440\u0438\u043d\u0430 \u043f\u0430\u0440\u0442\u043d\u0451\u0440\u043e\u0432 (\u0441\u043a\u0438\u0434\u043a\u0430 \u0434\u043b\u044f \u043a\u043b\u0438\u0435\u043d\u0442\u0430 10&ndash;15%)</b>
+      <button type='button' onclick="document.getElementById('pPrevModal').style.display='none'" style='background:none;border:none;font-size:20px;cursor:pointer;color:#64748b;'>&times;</button>
+    </div>
+    <h3 id='pPrevTitle' style='margin:10px 0 8px;font-size:16px;color:#0f172a;'></h3>
+    <div id='pPrevBody' style='font-size:13px;color:#334155;line-height:1.6;'></div>
+    <div style='margin-top:14px;padding:10px;background:#f0f9ff;border-radius:10px;font-size:12px;color:#0369a1;'>&#128161; \u041f\u043e\u0441\u043b\u0435 \u043d\u0430\u0436\u0430\u0442\u0438\u044f <b>\u00ab\u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u0442\u044c \u041a\u041f\u00bb</b> \u043c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442 \u043e\u043f\u0442\u043e\u0432\u0443\u044e \u0446\u0435\u043d\u0443 \u0443 \u043f\u0430\u0440\u0442\u043d\u0451\u0440\u043e\u0432 \u0438 \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442 \u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0443.</div>
+  </div>
+</div>
+<script>
+function openPartnerPreview(zone, baseRub) {{
+  document.getElementById('pPrevTitle').textContent = zone;
+  document.getElementById('pPrevBody').innerHTML =
+    '<div>&bull; <b>\u0412\u0430\u0440\u0438\u0430\u043d\u0442 \u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442:</b> ~' + baseRub.toLocaleString() + ' &#8381; (\u0441\u043a\u0438\u0434\u043a\u0430 10% \u043e\u0442 \u0440\u043e\u0437\u043d\u0438\u0446\u044b)</div>' +
+    '<div>&bull; <b>\u0412\u0430\u0440\u0438\u0430\u043d\u0442 \u041e\u043f\u0442\u0438\u043c\u0430:</b> ~' + Math.round(baseRub*1.25).toLocaleString() + ' &#8381; (\u0441\u043a\u0438\u0434\u043a\u0430 12% + \u0432 \u043d\u0430\u043b\u0438\u0447\u0438\u0438)</div>' +
+    '<div>&bull; <b>\u0412\u0430\u0440\u0438\u0430\u043d\u0442 \u041f\u0440\u0435\u043c\u0438\u0443\u043c:</b> ~' + Math.round(baseRub*1.65).toLocaleString() + ' &#8381; (\u0441\u043a\u0438\u0434\u043a\u0430 15% + \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442 \u043e\u0442\u0433\u0440\u0443\u0437\u043a\u0438)</div>';
+  document.getElementById('pPrevModal').style.display = 'flex';
+}}
+</script></body></html>""")
 
     def btn(param, code, cur):
         active = (code == cur)
@@ -141,4 +168,24 @@ def client_cabinet_view(request, profile_id=None):
           <div style='margin-top:14px;text-align:right;'><a href='?approve=1' style='padding:11px 22px;border-radius:12px;background:#10b981;color:#fff;font-weight:800;text-decoration:none;font-size:14px;'>&#9989; \u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u0442\u044c \u0441\u043c\u0435\u0442\u0443</a></div>
         </div>
       </div>
-    </body></html>""")
+    <div id='pPrevModal' style='display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center;padding:16px;'>
+  <div style='background:#fff;border-radius:16px;padding:20px;max-width:460px;width:100%;box-shadow:0 10px 30px rgba(15,23,42,.2);font-family:system-ui;'>
+    <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;'>
+      <b style='color:#0284c7;font-size:14px;'>&#127978; \u0412\u0438\u0442\u0440\u0438\u043d\u0430 \u043f\u0430\u0440\u0442\u043d\u0451\u0440\u043e\u0432 (\u0441\u043a\u0438\u0434\u043a\u0430 \u0434\u043b\u044f \u043a\u043b\u0438\u0435\u043d\u0442\u0430 10&ndash;15%)</b>
+      <button type='button' onclick="document.getElementById('pPrevModal').style.display='none'" style='background:none;border:none;font-size:20px;cursor:pointer;color:#64748b;'>&times;</button>
+    </div>
+    <h3 id='pPrevTitle' style='margin:10px 0 8px;font-size:16px;color:#0f172a;'></h3>
+    <div id='pPrevBody' style='font-size:13px;color:#334155;line-height:1.6;'></div>
+    <div style='margin-top:14px;padding:10px;background:#f0f9ff;border-radius:10px;font-size:12px;color:#0369a1;'>&#128161; \u041f\u043e\u0441\u043b\u0435 \u043d\u0430\u0436\u0430\u0442\u0438\u044f <b>\u00ab\u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u0442\u044c \u041a\u041f\u00bb</b> \u043c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442 \u043e\u043f\u0442\u043e\u0432\u0443\u044e \u0446\u0435\u043d\u0443 \u0443 \u043f\u0430\u0440\u0442\u043d\u0451\u0440\u043e\u0432 \u0438 \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442 \u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0443.</div>
+  </div>
+</div>
+<script>
+function openPartnerPreview(zone, baseRub) {{
+  document.getElementById('pPrevTitle').textContent = zone;
+  document.getElementById('pPrevBody').innerHTML =
+    '<div>&bull; <b>\u0412\u0430\u0440\u0438\u0430\u043d\u0442 \u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442:</b> ~' + baseRub.toLocaleString() + ' &#8381; (\u0441\u043a\u0438\u0434\u043a\u0430 10% \u043e\u0442 \u0440\u043e\u0437\u043d\u0438\u0446\u044b)</div>' +
+    '<div>&bull; <b>\u0412\u0430\u0440\u0438\u0430\u043d\u0442 \u041e\u043f\u0442\u0438\u043c\u0430:</b> ~' + Math.round(baseRub*1.25).toLocaleString() + ' &#8381; (\u0441\u043a\u0438\u0434\u043a\u0430 12% + \u0432 \u043d\u0430\u043b\u0438\u0447\u0438\u0438)</div>' +
+    '<div>&bull; <b>\u0412\u0430\u0440\u0438\u0430\u043d\u0442 \u041f\u0440\u0435\u043c\u0438\u0443\u043c:</b> ~' + Math.round(baseRub*1.65).toLocaleString() + ' &#8381; (\u0441\u043a\u0438\u0434\u043a\u0430 15% + \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442 \u043e\u0442\u0433\u0440\u0443\u0437\u043a\u0438)</div>';
+  document.getElementById('pPrevModal').style.display = 'flex';
+}}
+</script></body></html>""")
