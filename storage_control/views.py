@@ -2815,36 +2815,63 @@ def client_cabinet_view(request, profile_id=None):
     return HttpResponse(html)
 
 
+
 def manager_brigade_analytics_api(request):
     from django.http import HttpResponse, JsonResponse
+    from storage_control.models import PortalComposerProfile, KeyChangeAuditLog
+    from storage_control.client_cabinet import _get_client_state, PRICE_DELTA
     area = float(request.GET.get("area", 90) or 90)
     walls = float(request.GET.get("walls", 270) or 270)
-    k = round(area / 90.0, 2)
+    speed = request.GET.get("speed", "std")
+    k_area = round(area / 90.0, 2)
+    k_skill = 1.15 if speed == "fast" else 1.0
+    prof = PortalComposerProfile.objects.order_by("-id").first()
+    pid = getattr(prof, "id", 1)
+    mat_delta = sum(PRICE_DELTA.get(v, 0) for v in _get_client_state(pid).values())
+
     crew = [
-        {"role": "\u041c\u0430\u043b\u044f\u0440-\u0448\u0442\u0443\u043a\u0430\u0442\u0443\u0440 (2 \u043c\u0430\u0441\u0442\u0435\u0440\u0430)", "days": max(1, round(14 * k)), "day_rate": 8200, "workers": 2, "total": round(14 * k * 8200 * 2), "scope": f"\u0428\u043f\u0430\u043a\u043b\u0451\u0432\u043a\u0430 + \u043e\u0431\u043e\u0438 ({walls} \u043c2)"},
-        {"role": "\u041f\u043b\u0438\u0442\u043e\u0447\u043d\u0438\u043a-\u0443\u043d\u0438\u0432\u0435\u0440\u0441\u0430\u043b (1 \u043c\u0430\u0441\u0442\u0435\u0440)", "days": max(1, round(10 * k)), "day_rate": 9500, "workers": 1, "total": round(10 * k * 9500), "scope": "\u0412\u0430\u043d\u043d\u0430\u044f, \u0434\u0443\u0448, \u043e\u0442\u043a\u043e\u0441\u044b, 11 \u043f\u043e\u0434\u043e\u043a\u043e\u043d\u043d\u0438\u043a\u043e\u0432"},
-        {"role": "\u041c\u043e\u043d\u0442\u0430\u0436\u043d\u0438\u043a \u043f\u043e\u043b\u043e\u0432 \u0438 \u0434\u0432\u0435\u0440\u0435\u0439 (1 \u043c\u0430\u0441\u0442\u0435\u0440)", "days": max(1, round(5 * k)), "day_rate": 8800, "workers": 1, "total": round(5 * k * 8800), "scope": f"\u041f\u043e\u043b SPC/\u043f\u0430\u0440\u043a\u0435\u0442 ({area} \u043c2) + \u0434\u0432\u0435\u0440\u0438"},
+        {"role": "\u041c\u0430\u043b\u044f\u0440-\u0448\u0442\u0443\u043a\u0430\u0442\u0443\u0440 (2 \u043c\u0430\u0441\u0442\u0435\u0440\u0430)", "days": max(1, round(14 * k_area / k_skill)), "day_rate": round(8200 * k_skill), "total": round(14 * k_area * 8200 * 2), "scope": f"\u0428\u043f\u0430\u043a\u043b\u0451\u0432\u043a\u0430 + \u043e\u0431\u043e\u0438 ({walls} \u043c2)"},
+        {"role": "\u041f\u043b\u0438\u0442\u043e\u0447\u043d\u0438\u043a-\u0443\u043d\u0438\u0432\u0435\u0440\u0441\u0430\u043b (1 \u043c\u0430\u0441\u0442\u0435\u0440)", "days": max(1, round(10 * k_area / k_skill)), "day_rate": round(9500 * k_skill), "total": round(10 * k_area * 9500), "scope": "\u0412\u0430\u043d\u043d\u0430\u044f, \u0434\u0443\u0448, \u043e\u0442\u043a\u043e\u0441\u044b, 11 \u043f\u043e\u0434\u043e\u043a\u043e\u043d\u043d\u0438\u043a\u043e\u0432"},
+        {"role": "\u041c\u043e\u043d\u0442\u0430\u0436\u043d\u0438\u043a \u043f\u043e\u043b\u043e\u0432 \u0438 \u0434\u0432\u0435\u0440\u0435\u0439 (1 \u043c\u0430\u0441\u0442\u0435\u0440)", "days": max(1, round(5 * k_area / k_skill)), "day_rate": round(8800 * k_skill), "total": round(5 * k_area * 8800), "scope": f"\u041f\u043e\u043b ({area} \u043c2) + \u0434\u0432\u0435\u0440\u0438"},
     ]
-    fot = sum(c["total"] for c in crew)
-    revenue = round(718000 * k)
-    materials = round(225000 * k)
-    margin = revenue - materials - fot
-    if request.GET.get("format") == "json":
-        return JsonResponse({"area_m2": area, "walls_m2": walls, "revenue_rub": revenue, "materials_rub": materials, "masters_fot_rub": fot, "manager_margin_rub": margin, "crew": crew}, json_dumps_params={"ensure_ascii": False, "indent": 2})
-    rows = "".join(f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:10px;font-weight:700;color:#fff;'>{c['role']}</td><td style='padding:10px;color:#94a3b8;font-size:13px;'>{c['scope']}</td><td style='padding:10px;text-align:right;'>{c['days']} \u0434\u043d.</td><td style='padding:10px;text-align:right;color:#fbbf24;font-weight:700;'>{c['day_rate']:,} &#8381;/\u0434\u0435\u043d\u044c</td><td style='padding:10px;text-align:right;color:#34d399;font-weight:800;'>{c['total']:,} &#8381;</td></tr>" for c in crew)
-    return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><title>\u0412\u0430\u0433\u043e\u043d 8 &middot; \u0410\u043d\u0430\u043b\u0438\u0442\u0438\u043a\u0430 \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440\u0430 \u0438 \u0411\u0440\u0438\u0433\u0430\u0434</title></head>
-    <body style='background:#050914;color:#e2e8f0;font-family:system-ui;padding:24px;max-width:1040px;margin:auto;'>
-      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px;'>
-        <div><span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>\u0412\u0410\u0413\u041e\u041d 8 &middot; \u041c\u0415\u041d\u0415\u0414\u0416\u0415\u0420 \u041e\u0411\u042a\u0415\u041a\u0422\u0410</span><h2 style='margin:6px 0 0;'>\u041a\u0430\u043a\u0438\u0445 \u043c\u0430\u0441\u0442\u0435\u0440\u043e\u0432 \u0438\u0441\u043a\u0430\u0442\u044c, \u0441\u043a\u043e\u043b\u044c\u043a\u043e \u0432 \u0434\u0435\u043d\u044c \u0438 \u041c\u0430\u0440\u0436\u0430 ({area} \u043c&sup2;)</h2></div>
-        <div><a href='/client/' style='color:#38bdf8;text-decoration:none;font-size:13px;margin-right:12px;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430</a><a href='/' style='color:#94a3b8;text-decoration:none;font-size:13px;'>\u041d\u0430 \u0433\u043b\u0430\u0432\u043d\u0443\u044e</a></div>
+    fot_masters = sum(c["total"] for c in crew)
+    prorab_pay = round(fot_masters * 0.10)
+    manager_pay = round(72000 * k_area)
+    amort_dops = round(58000 * k_area)
+    quality_materials = round(235000 * k_area + mat_delta)
+    cost_base = fot_masters + prorab_pay + manager_pay + amort_dops + quality_materials
+    company_profit = round(cost_base * 0.10)
+    final_kp = cost_base + company_profit
+
+    banner = ""
+    if request.GET.get("publish_kp") == "1":
+        KeyChangeAuditLog.objects.create(action="MANAGER_KP_PUBLISHED", canonical_key=f"CLIENT-{pid}", old_alias="COST_MODEL", new_alias=str(final_kp), scope="client_cabinet")
+        banner = f"<div style='background:#064e3b;border:1px solid #10b981;color:#34d399;padding:12px;border-radius:10px;margin-bottom:14px;font-weight:700;'>&#9989; \u041a\u041f ({final_kp:,} &#8381;) \u0441\u0444\u043e\u0440\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u043e \u0438 \u043f\u0435\u0440\u0435\u0434\u0430\u043d\u043e \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0443!</div>"
+
+    rows = "".join(f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:9px;font-weight:700;color:#fff;'>{c['role']}</td><td style='padding:9px;color:#94a3b8;font-size:13px;'>{c['scope']}</td><td style='padding:9px;text-align:right;'>{c['days']} \u0434\u043d.</td><td style='padding:9px;text-align:right;color:#fbbf24;font-weight:700;'>{c['day_rate']:,} &#8381;/\u0434\u0435\u043d\u044c</td><td style='padding:9px;text-align:right;color:#34d399;font-weight:800;'>{c['total']:,} &#8381;</td></tr>" for c in crew)
+    return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><title>\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u043f\u0440\u043e\u0435\u043a\u0442\u0430 &middot; \u041a\u041f</title></head>
+    <body style='background:#050914;color:#e2e8f0;font-family:system-ui;padding:22px;max-width:1060px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap;gap:10px;'>
+        <div><span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>\u041c\u0415\u041d\u0415\u0414\u0416\u0415\u0420 \u041f\u0420\u041e\u0415\u041a\u0422\u0410 &middot; \u0420\u0410\u0421\u0427\u0401\u0422 \u041a\u041f</span><h2 style='margin:6px 0 0;'>\u041c\u0430\u0441\u0442\u0435\u0440\u0430, \u041f\u0440\u043e\u0440\u0430\u0431, \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440, \u0410\u043c\u043e\u0440\u0442\u0438\u0437\u0430\u0446\u0438\u044f, \u0414\u043e\u043f\u044b \u0438 \u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</h2></div>
+        <div style='display:flex;gap:8px;align-items:center;'>
+          <a href='?speed=std' style='padding:6px 12px;border-radius:8px;background:{'#0ea5e9' if speed=='std' else '#0f172a'};color:{'#020617' if speed=='std' else '#94a3b8'};text-decoration:none;font-size:12px;font-weight:700;'>\u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442 (28 \u0434\u043d.)</a>
+          <a href='?speed=fast' style='padding:6px 12px;border-radius:8px;background:{'#f59e0b' if speed=='fast' else '#0f172a'};color:{'#020617' if speed=='fast' else '#94a3b8'};text-decoration:none;font-size:12px;font-weight:700;'>\u041f\u0440\u043e\u0444\u0438-\u0441\u043a\u043e\u0440\u043e\u0441\u0442\u044c (+15%)</a>
+          <a href='/client/' style='color:#38bdf8;text-decoration:none;font-size:13px;margin-left:8px;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 &rarr;</a>
+        </div>
       </div>
-      <div style='display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;'>
-        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><small style='color:#94a3b8;'>\u0411\u044e\u0434\u0436\u0435\u0442 \u043e\u0431\u044a\u0435\u043a\u0442\u0430:</small><div style='font-size:20px;font-weight:800;color:#fff;'>{revenue:,} &#8381;</div></div>
-        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><small style='color:#94a3b8;'>\u041c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b + \u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0430:</small><div style='font-size:20px;font-weight:800;color:#38bdf8;'>{materials:,} &#8381;</div></div>
-        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;'><small style='color:#94a3b8;'>\u0424\u041e\u0422 \u043c\u0430\u0441\u0442\u0435\u0440\u043e\u0432 (4 \u0447\u0435\u043b.):</small><div style='font-size:20px;font-weight:800;color:#fbbf24;'>{fot:,} &#8381;</div></div>
-        <div style='background:#064e3b66;border:1px solid #10b981;border-radius:12px;padding:14px;'><small style='color:#6ee7b7;'>\u041c\u0430\u0440\u0436\u0430 \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440\u0430:</small><div style='font-size:20px;font-weight:800;color:#34d399;'>{margin:,} &#8381;</div></div>
+      {banner}
+      <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px;'>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px;'><small style='color:#94a3b8;'>\u041c\u0430\u0441\u0442\u0435\u0440\u0430 (4 \u0447\u0435\u043b.):</small><div style='font-size:18px;font-weight:800;color:#fbbf24;'>{fot_masters:,} &#8381;</div></div>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px;'><small style='color:#94a3b8;'>\u041f\u0440\u043e\u0440\u0430\u0431 + \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440:</small><div style='font-size:18px;font-weight:800;color:#38bdf8;'>{prorab_pay + manager_pay:,} &#8381;</div></div>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px;'><small style='color:#94a3b8;'>\u0410\u043c\u043e\u0440\u0442\u0438\u0437\u0430\u0446\u0438\u044f + \u0414\u043e\u043f\u044b:</small><div style='font-size:18px;font-weight:800;color:#c084fc;'>{amort_dops:,} &#8381;</div></div>
+        <div style='background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px;'><small style='color:#94a3b8;'>\u041a\u0430\u0447\u0435\u0441\u0442\u0432. \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b:</small><div style='font-size:18px;font-weight:800;color:#e2e8f0;'>{quality_materials:,} &#8381;</div></div>
+        <div style='background:#064e3b66;border:1px solid #10b981;border-radius:12px;padding:12px;'><small style='color:#6ee7b7;'>\u0418\u0442\u043e\u0433\u043e\u0432\u043e\u0435 \u041a\u041f \u043a\u043b\u0438\u0435\u043d\u0442\u0443:</small><div style='font-size:19px;font-weight:900;color:#34d399;'>{final_kp:,} &#8381;</div></div>
       </div>
       <div style='background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:16px;'>
-        <table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;'><th style='padding:10px;'>\u041a\u043e\u0433\u043e \u0438\u0441\u043a\u0430\u0442\u044c (\u0441\u043f\u0435\u0446\u0438\u0430\u043b\u044c\u043d\u043e\u0441\u0442\u044c)</th><th style='padding:10px;'>\u0424\u0440\u043e\u043d\u0442 \u0440\u0430\u0431\u043e\u0442</th><th style='padding:10px;text-align:right;'>\u0421\u0440\u043e\u043a</th><th style='padding:10px;text-align:right;'>\u0412 \u0434\u0435\u043d\u044c \u043d\u0430 \u043c\u0430\u0441\u0442\u0435\u0440\u0430</th><th style='padding:10px;text-align:right;'>\u0418\u0442\u043e\u0433\u043e \u0437\u0430 \u044d\u0442\u0430\u043f</th></tr></thead><tbody>{rows}</tbody></table>
+        <table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;'><th style='padding:9px;'>\u0421\u043f\u0435\u0446\u0438\u0430\u043b\u044c\u043d\u043e\u0441\u0442\u044c</th><th style='padding:9px;'>\u0424\u0440\u043e\u043d\u0442 \u0440\u0430\u0431\u043e\u0442</th><th style='padding:9px;text-align:right;'>\u0421\u0440\u043e\u043a</th><th style='padding:9px;text-align:right;'>\u0421\u0442\u0430\u0432\u043a\u0430 / \u0434\u0435\u043d\u044c</th><th style='padding:9px;text-align:right;'>\u0421\u0443\u043c\u043c\u0430</th></tr></thead><tbody>{rows}</tbody></table>
+        <div style='margin-top:14px;display:flex;justify-content:space-between;align-items:center;'>
+          <span style='font-size:12px;color:#94a3b8;'>\u041f\u0440\u0438\u0431\u044b\u043b\u044c \u043a\u043e\u043c\u043f\u0430\u043d\u0438\u0438: <b style='color:#34d399;'>{company_profit:,} &#8381;</b> &middot; \u041f\u0440\u043e\u0440\u0430\u0431: <b>{prorab_pay:,} &#8381;</b> &middot; \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440: <b>{manager_pay:,} &#8381;</b></span>
+          <a href='?publish_kp=1&speed={speed}' style='padding:10px 18px;border-radius:10px;background:#10b981;color:#020617;font-weight:800;text-decoration:none;font-size:13px;'>&#9989; \u0423\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044c \u041a\u041f \u0438 \u043f\u0435\u0440\u0435\u0434\u0430\u0442\u044c \u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0443</a>
+        </div>
       </div>
     </body></html>""")
