@@ -1224,17 +1224,17 @@ def id_registry_export_view(request):
 
 def new_client_wizard_view(request):
 
-        try:
-            from storage_control.models import PortalComposerProfile, KeyChangeAuditLog
-            cname = (request.POST.get("customer") or request.GET.get("customer") or "\u0427\u0430\u0441\u0442\u043d\u044b\u0439 \u0434\u043e\u043c (\u0412\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u044f\u044f \u043e\u0442\u0434\u0435\u043b\u043a\u0430)").strip()
-            cobj = (request.POST.get("code") or request.GET.get("code") or "DOM-01").strip()
-            PortalComposerProfile.objects.get_or_create(
-                customer_name=f"{cname} [{cobj}]",
-                defaults={"domain_or_ip": "192.168.201.163:8080", "mod_parser": True, "mod_warehouse": True, "mod_commercial": True, "mod_journals_aosr": True, "mod_1c_bitrix": False, "is_active": True}
-            )
-            KeyChangeAuditLog.objects.create(action="NEW_CLIENT_ADMIN_PUSH", canonical_key=cobj, old_alias="WAGON_1", new_alias=cname[:60], scope="admin_rights")
-        except Exception:
-            pass
+    try:
+        from storage_control.models import PortalComposerProfile, KeyChangeAuditLog
+        cname = (request.POST.get("customer") or request.GET.get("customer") or "\u0427\u0430\u0441\u0442\u043d\u044b\u0439 \u0434\u043e\u043c (\u0412\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u044f\u044f \u043e\u0442\u0434\u0435\u043b\u043a\u0430)").strip()
+        cobj = (request.POST.get("code") or request.GET.get("code") or "DOM-01").strip()
+        PortalComposerProfile.objects.get_or_create(
+            customer_name=f"{cname} [{cobj}]",
+            defaults={"domain_or_ip": "192.168.201.163:8080", "mod_parser": True, "mod_warehouse": True, "mod_commercial": True, "mod_journals_aosr": True, "mod_1c_bitrix": False, "is_active": True}
+        )
+        KeyChangeAuditLog.objects.create(action="NEW_CLIENT_ADMIN_PUSH", canonical_key=cobj, old_alias="WAGON_1", new_alias=cname[:60], scope="admin_rights")
+    except Exception:
+        pass
     import re
     from django.shortcuts import redirect
     from storage_control.services.id_template_engine import save_object_passport
