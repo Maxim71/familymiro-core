@@ -29,6 +29,7 @@ from .views import (
 app_name = 'storage_control'
 
 urlpatterns = [
+    path("tg-demo/", views.telegram_bot_live_demo, name="telegram_bot_live_demo"),
     path("api/v2/", ninja_api.urls),
     path("prorab/", views.prorab_cabinet_view, name="prorab_cabinet"),
     path("manager/analytics/", views.manager_brigade_analytics_api, name="manager_brigade_analytics"),

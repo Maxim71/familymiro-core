@@ -3027,3 +3027,38 @@ def prorab_cabinet_view(request):
       </script>
     </body></html>"""
     return HttpResponse(html)
+
+def telegram_bot_live_demo(request):
+    from django.http import HttpResponse
+    from bot.portal_bridge import onboard_tg_client, process_tg_text
+    msg = request.GET.get("msg", "").strip()
+    if msg:
+        if any(w in msg.lower() for w in ("\u0434\u043e\u043c", "\u043c2", "\u043c\u00b2", "\u0440\u044b\u0431\u043a\u0438\u043d", "/start")):
+            reply = onboard_tg_client(77001, "client_demo", msg)
+        else:
+            reply = process_tg_text(msg)
+    else:
+        reply = onboard_tg_client(77001, "client_demo", "/start")
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Telegram Bot &middot; @MiroFamilySecurityBot</title></head>
+    <body style='background:#0e1621;color:#fff;font-family:system-ui;margin:0;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:16px;'>
+      <div style='width:100%;max-width:460px;background:#17212b;border-radius:18px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5);border:1px solid #242f3d;'>
+        <div style='background:#242f3d;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;'>
+          <div><b style='font-size:15px;'>&#129428; @MiroFamilySecurityBot</b><div style='font-size:12px;color:#6ab2f2;'>\u0431\u043e\u0442 &middot; \u0415\u0434\u0438\u043d\u043e\u0435 \u044f\u0434\u0440\u043e FamilyMiro</div></div>
+          <a href='/client/' style='color:#6ab2f2;font-size:12px;text-decoration:none;'>\u0412 \u043a\u0430\u0431\u0438\u043d\u0435\u0442 &rarr;</a>
+        </div>
+        <div style='padding:18px;min-height:220px;display:flex;flex-direction:column;gap:12px;'>
+          {f"<div style='align-self:flex-end;background:#2b5278;padding:10px 14px;border-radius:14px 14px 2px 14px;font-size:14px;max-width:82%;'>{msg}</div>" if msg else ""}
+          <div style='align-self:flex-start;background:#182533;border:1px solid #242f3d;padding:12px 14px;border-radius:14px 14px 14px 2px;font-size:14px;line-height:1.45;max-width:90%;'>{reply.replace(chr(10), "<br>")}</div>
+        </div>
+        <div style='padding:10px 14px;background:#242f3d;display:flex;gap:6px;flex-wrap:wrap;'>
+          <a href='?msg=%D0%90%D0%BB%D0%B5%D0%BA%D1%81%D0%B5%D0%B9%2C%20%D0%94%D0%BE%D0%BC%2090%20%D0%BC2' style='padding:5px 10px;border-radius:8px;background:#2b5278;color:#fff;font-size:11px;text-decoration:none;'>1. \u0421\u043e\u0437\u0434\u0430\u0442\u044c \u0434\u043e\u043c 90 \u043c&sup2;</a>
+          <a href='?msg=%D0%BB%D0%B0%D0%BC%D0%BF%D0%B0%20%D0%BF%D1%83%D0%BB%D1%8C%D1%81' style='padding:5px 10px;border-radius:8px;background:#2b5278;color:#fff;font-size:11px;text-decoration:none;'>2. \u041f\u0443%D0%BB%D1%8C%D1%81 \u0401\u0436\u0438\u043a\u0430 + \u0421\u043e\u043a\u043e\u043b</a>
+          <a href='?msg=%D1%81%D1%82%D0%B0%D1%82%D1%83%D1%81%20%D1%81%D0%BC%D0%B5%D1%82%D1%8B' style='padding:5px 10px;border-radius:8px;background:#2b5278;color:#fff;font-size:11px;text-decoration:none;'>3. \u0421\u043c\u0435\u0442\u0430 \u041a\u041f</a>
+        </div>
+        <form method='get' style='display:flex;padding:10px;background:#17212b;border-top:1px solid #242f3d;gap:8px;'>
+          <input type='text' name='msg' placeholder='\u041d\u0430\u043f\u0438\u0448\u0438\u0442\u0435 \u0431\u043e\u0442\u0443 (\u043d\u0430\u043f\u0440. \u0418\u0432\u0430\u043d, \u0414\u043e\u043c 120 \u043c2)...' style='flex:1;padding:10px;border-radius:10px;border:none;background:#242f3d;color:#fff;font-size:13px;'>
+          <button type='submit' style='padding:10px 16px;border-radius:10px;border:none;background:#5288c1;color:#fff;font-weight:700;cursor:pointer;'>&#10148;</button>
+        </form>
+      </div>
+    </body></html>"""
+    return HttpResponse(html)
