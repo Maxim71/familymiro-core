@@ -66,6 +66,9 @@ def client_cabinet_view(request, profile_id=None):
         return resp
 
     st = _get_client_state(pid)
+    prorab_done = list(KeyChangeAuditLog.objects.filter(action="PRORAB_STAGE_DONE").order_by("-id").values_list("new_alias", flat=True)[:3])
+    prorab_badge = ("&#9989; \u0421\u0434\u0430\u043d\u043e \u043f\u0440\u043e\u0440\u0430\u0431\u043e\u043c: <b>" + ", ".join(prorab_done) + "</b>") if prorab_done else "\u042d\u0442\u0430\u043f 1 \u0432 \u0440\u0430\u0431\u043e\u0442\u0435 \u0443 \u043c\u0430\u0441\u0442\u0435\u0440\u0430"
+
     kp = build_house_finishing_kp(area_m2=90.0, client_name=cname, save_to_db=False)
     final_total = kp["total_rub"] + sum(PRICE_DELTA.get(v, 0) for v in st.values())
     pub = KeyChangeAuditLog.objects.filter(canonical_key=f"CLIENT-{pid}", action="MANAGER_KP_PUBLISHED").order_by("-id").first()
@@ -265,6 +268,7 @@ function openPartnerPreview(zone, baseRub) {{
           <div style='margin-bottom:6px;font-size:13px;'><b>\u0414\u043e\u0441\u0442\u0430\u0432\u043a\u0430:</b> {btn('logistics','Manipulator',st['LOGISTICS'])}{btn('logistics','Staged_Delivery',st['LOGISTICS'])}{btn('logistics','Pickup',st['LOGISTICS'])}</div>
           <div style='font-size:13px;'><b>\u041e\u043f\u043b\u0430\u0442\u0430:</b> {btn('partner','Step_Pay',st['PARTNER'])}{btn('partner','Official_Contract',st['PARTNER'])}{btn('partner','Direct_Receipts',st['PARTNER'])}</div>
         </div>
+        <div style='background:#ecfdf5;border:1px solid #10b981;border-radius:14px;padding:12px 16px;margin-bottom:14px;font-size:13px;color:#065f46;'>&#129428; <b>\u0421\u0438\u043d\u0445\u0440\u043e\u043d\u0438\u0437\u0430\u0446\u0438\u044f \u0441\u043e \u0441\u0442\u0440\u043e\u0439\u043a\u043e\u0439 (\u0401\u0436\u0438\u043a + \u0421\u043e\u043a\u043e\u043b):</b> {prorab_badge} &middot; <a href='/journals/' style='color:#0284c7;font-weight:700;'>\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0436\u0443\u0440\u043d\u0430\u043b \u041e\u0416\u0420 &rarr;</a></div>
         <div style='background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:14px;'>
           <h3 style='margin:0 0 8px;font-size:15px;'>&#128737; \u041f\u043e\u044d\u0442\u0430\u043f\u043d\u043e + \u0421\u0442\u0440\u0430\u0445\u043e\u0432\u043a\u0430 10% (\u0420\u0435\u0437\u0435\u0440\u0432: {reserve_10:,.0f} &#8381;)</h3>
           <div style='font-size:13px;'>\u042d\u0442\u0430\u043f 1 (35%): <b>{s1:,.0f} &#8381;</b> &middot; \u042d\u0442\u0430\u043f 2 (30%): <b>{s2:,.0f} &#8381;</b> &middot; \u042d\u0442\u0430\u043f 3 (25%): <b>{s3:,.0f} &#8381;</b> &middot; \u0413\u0430\u0440\u0430\u043d\u0442\u0438\u044f 10%: <b style='color:#d97706;'>{reserve_10:,.0f} &#8381;</b></div>

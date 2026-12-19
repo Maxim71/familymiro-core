@@ -1,3 +1,4 @@
+from storage_control.api_ninja import api as ninja_api
 from storage_control.client_cabinet import client_cabinet_view
 # -*- coding: utf-8 -*-
 from django.urls import path
@@ -28,6 +29,7 @@ from .views import (
 app_name = 'storage_control'
 
 urlpatterns = [
+    path("api/v2/", ninja_api.urls),
     path("prorab/", views.prorab_cabinet_view, name="prorab_cabinet"),
     path("manager/analytics/", views.manager_brigade_analytics_api, name="manager_brigade_analytics"),
     path("client/", client_cabinet_view, name="client_cabinet_default"),

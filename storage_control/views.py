@@ -2849,17 +2849,31 @@ def manager_brigade_analytics_api(request):
 
 
 def prorab_cabinet_view(request):
+    import os, tempfile
     from django.http import HttpResponse
     from storage_control.models import PurchaseRequest, KeyChangeAuditLog
     from storage_control.services.finishing_estimator_yozhik import build_house_finishing_kp
     from storage_control.services.photo_stream_judge import archive_and_judge_site_photo
+    from storage_control.services.sokol_plan_ocr import analyze_photo_with_sokol
 
     notice = ""
     if request.method == "POST" and request.FILES.get("site_photo"):
         f = request.FILES["site_photo"]
+        raw_bytes = f.read()
         cap = request.POST.get("caption", f.name)
-        res = archive_and_judge_site_photo(None, f.name, cap, f.read())
-        notice = res.get("bot_reply", "\u0423\u0437\u0435\u043b \u041e\u0431\u044a\u0451\u043c??.")
+        res = archive_and_judge_site_photo(None, f.name, cap, raw_bytes)
+        sokol_info = ""
+        try:
+            suffix = os.path.splitext(f.name)[1] or ".jpg"
+            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                tmp.write(raw_bytes)
+                tmp_path = tmp.name
+            sr = analyze_photo_with_sokol(tmp_path)
+            os.unlink(tmp_path)
+            sokol_info = f" | \u0421\u043e\u043a\u043e\u043b OCR: {', '.join(sr.get('detected_areas_m2', []))} \u043c\u00b2, \u043a\u043e\u043d\u0442\u0443\u0440\u043e\u0432: {sr.get('contours_detected', 0)}"
+        except Exception:
+            pass
+        notice = res.get("bot_reply", "\u0424\u043e\u0442\u043e \u0443\u0437\u043b\u0430 \u043f\u0440\u0438\u043d\u044f\u0442\u043e.") + sokol_info
 
     if request.GET.get("stage_done"):
         st = request.GET.get("stage_done", "")[:60]
@@ -2870,38 +2884,40 @@ def prorab_cabinet_view(request):
             new_alias=st,
             scope="prorab_cabinet",
         )
-        notice = f"\u0423\u0437\u0435\u043b ?{st}? \u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430\u0423\u0437\u0435\u043b ? \u041e\u0431\u044a\u0451\u043c?? ? ??? / \u0423\u0437\u0435\u043b!"
+        notice = f"\u042d\u0442\u0430\u043f \u00ab{st}\u00bb \u043e\u0442\u043c\u0435\u0447\u0435\u043d \u043a\u0430\u043a \u0432\u044b\u043f\u043e\u043b\u043d\u0435\u043d\u043d\u044b\u0439!"
 
-    kp = build_house_finishing_kp(area_m2=90.0, client_name="?????? 90 ??", save_to_db=False)
+    kp = build_house_finishing_kp(area_m2=90.0, client_name="\u041e\u0431\u044a\u0435\u043a\u0442 90 \u043c\u00b2", save_to_db=False)
     items_cnt = PurchaseRequest.objects.count()
     logs = list(KeyChangeAuditLog.objects.filter(scope__in=("prorab_cabinet", "client_cabinet")).order_by("-id").values_list("action", "new_alias")[:6])
-    logs_html = "".join(f"<div style='padding:6px 0;border-bottom:1px solid #1e293b;font-size:12px;color:#cbd5e1;'>? <b>{a}</b>: {v}</div>" for a, v in logs) or "<div style='color:#64748b;font-size:12px;'>\u041e\u0431\u044a\u0451\u043c?? \u0423\u0437\u0435\u043b ???</div>"
+    logs_html = "".join(f"<div style='padding:6px 0;border-bottom:1px solid #1e293b;font-size:12px;color:#cbd5e1;'>\u2022 <b>{a}</b>: {v}</div>" for a, v in logs) or "<div style='color:#64748b;font-size:12px;'>\u0416\u0443\u0440\u043d\u0430\u043b \u043f\u0443\u0441\u0442</div>"
 
     stages_html = "".join(
         f"<tr style='border-bottom:1px solid #1e293b;'>"
         f"<td style='padding:10px;font-weight:700;color:#fbbf24;'>{r['zone']}</td>"
         f"<td style='padding:10px;font-size:13px;color:#e2e8f0;'>{r['work']}<br><small style='color:#94a3b8;'>{r['material']}</small></td>"
         f"<td style='padding:10px;text-align:right;color:#38bdf8;font-weight:700;'>{r['qty']} {r['unit']}</td>"
-        f"<td style='padding:10px;text-align:right;'><a href='?stage_done={r['zone'][:25]}' style='padding:5px 10px;border-radius:8px;background:#10b981;color:#020617;text-decoration:none;font-size:12px;font-weight:800;'>? ????? ????</a></td>"
+        f"<td style='padding:10px;text-align:right;'><a href='?stage_done={r['zone'][:25]}' style='padding:5px 10px;border-radius:8px;background:#10b981;color:#020617;text-decoration:none;font-size:12px;font-weight:800;'>\u2713 \u042d\u0442\u0430\u043f \u0441\u0434\u0430\u043d</a></td>"
         f"</tr>"
         for r in kp["rows"]
     )
     banner = f"<div style='background:#064e3b;border:1px solid #10b981;color:#34d399;padding:12px 16px;border-radius:12px;margin-bottom:14px;font-weight:700;'>{notice}</div>" if notice else ""
-
-    html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 ? FamilyMiro</title></head>
+    html = f"""<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 | FamilyMiro</title>
+    <script src='https://unpkg.com' defer></script></head>
     <body style='background:#050914;color:#e2e8f0;font-family:system-ui;margin:0;padding:18px;'>
       <div style='max-width:1080px;margin:auto;'>
         <div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px;'>
           <div>
-            <span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>\u041e\u0431\u044a\u0451\u043c?? \u041e\u0431\u044a\u0451\u043c? ? \u041e\u0431\u044a\u0451\u043c?</span>
-            <h2 style='margin:6px 0 0;font-size:20px;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 &middot; \u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f\u041e\u0431\u044a\u0451\u043c: <span style='color:#34d399;'>{items_cnt}</span></h2>
+            <span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'>\u0421\u0442\u0440\u043e\u0439\u043f\u043b\u043e\u0449\u0430\u0434\u043a\u0430 &middot; \u041a\u043e\u043d\u0442\u0440\u043e\u043b\u044c \u0421\u041c\u0420</span>
+            <h2 style='margin:6px 0 0;font-size:20px;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 &middot; \u041f\u043e\u0437\u0438\u0446\u0438\u0439: <span style='color:#34d399;'>{items_cnt}</span></h2>
           </div>
           <div style='display:flex;gap:8px;flex-wrap:wrap;'>
-            <a href='/client/' style='padding:8px 12px;border-radius:10px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;font-weight:700;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430??</a>
-            <a href='/journals/' style='padding:8px 12px;border-radius:10px;border:1px solid #c084fc;color:#c084fc;text-decoration:none;font-size:12px;font-weight:700;'>\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f</a>
+            <button type='button' onclick='openQrModal()' style='padding:8px 12px;border-radius:10px;border:1px solid #f59e0b;background:#f59e0b22;color:#fbbf24;cursor:pointer;font-size:12px;font-weight:800;'>\U0001f4f7 \u0421\u043a\u0430\u043d QR ::cuts (PWA)</button>
+            <a href='/client/' style='padding:8px 12px;border-radius:10px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;font-weight:700;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430</a>
+            <a href='/journals/' style='padding:8px 12px;border-radius:10px;border:1px solid #c084fc;color:#c084fc;text-decoration:none;font-size:12px;font-weight:700;'>\u0416\u0443\u0440\u043d\u0430\u043b\u044b \u0438 \u0410\u041e\u0421\u0420</a>
             <a href='/assistant/' style='padding:8px 12px;border-radius:10px;background:#1e293b;color:#e2e8f0;text-decoration:none;font-size:12px;'>\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a</a>
           </div>
         </div>
+        <div id='qr-toast' style='display:none;background:#1e1b4b;border:1px solid #818cf8;color:#c7d2fe;padding:12px 16px;border-radius:12px;margin-bottom:14px;font-size:13px;'></div>
         {banner}
         <div style='display:grid;grid-template-columns:1fr 310px;gap:16px;'>
           <div style='background:#0b1222;border:1px solid #1e293b;border-radius:16px;padding:16px;overflow-x:auto;'>
@@ -2913,19 +2929,101 @@ def prorab_cabinet_view(request):
           </div>
           <div style='display:flex;flex-direction:column;gap:14px;'>
             <div style='background:#0b1222;border:1px solid #10b981;border-radius:16px;padding:16px;'>
-              <h3 style='margin:0 0 8px;font-size:14px;color:#34d399;'>&#128247; ???\u0410\u0441\u0441\u0438\u0441\u0442\u0435\u043d\u0442 \u0401\u0436\u0438\u043a (\u041e\u0431\u044a\u0451\u043c)</h3>
-              <form method='post' enctype='multipart/form-data' style='display:flex;flex-direction:column;gap:8px;'>
-                <input type='text' name='caption' placeholder='\u0423\u0437\u0435\u043b / \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435? (\u0423\u0437\u0435\u043b. \u041e\u0431\u044a\u0451\u043c?, ??2)...' style='padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;'>
-                <input type='file' name='site_photo' accept='image/*' required style='font-size:12px;color:#cbd5e1;'>
-                <button type='submit' style='padding:10px;border-radius:10px;border:none;background:#10b981;color:#020617;font-weight:800;font-size:13px;cursor:pointer;'>\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043d\u0430 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443</button>
+              <h3 style='margin:0 0 8px;font-size:14px;color:#34d399;'>\U0001f4f8 \u0424\u043e\u0442\u043e\u0444\u0438\u043a\u0441\u0430\u0446\u0438\u044f \u0443\u0437\u043b\u0430 (\u0421\u043e\u043a\u043e\u043b + \u0401\u0436\u0438\u043a)</h3>
+              <form method='post' enctype='multipart/form-data'>
+                <input type='file' name='site_photo' accept='image/*' capture='environment' required style='width:100%;margin-bottom:8px;font-size:12px;color:#cbd5e1;'>
+                <input type='text' name='caption' placeholder='\u0423\u0437\u0435\u043b / \u043a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0439...' style='width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;margin-bottom:8px;font-size:12px;'>
+                <button type='submit' style='width:100%;padding:9px;border:none;border-radius:10px;background:#10b981;color:#020617;font-weight:800;cursor:pointer;'>\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043d\u0430 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443</button>
               </form>
             </div>
             <div style='background:#0b1222;border:1px solid #1e293b;border-radius:16px;padding:16px;'>
-              <h3 style='margin:0 0 8px;font-size:14px;color:#fbbf24;'>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u041f\u0440\u043e\u0440\u0430\u0431\u0430 ? \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435\u0423\u0437\u0435\u043b</h3>
+              <h3 style='margin:0 0 8px;font-size:14px;color:#fbbf24;'>\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0435 \u043e\u0442\u043c\u0435\u0442\u043a\u0438 \u043f\u043e \u043e\u0431\u044a\u0435\u043a\u0442\u0443</h3>
               {logs_html}
             </div>
           </div>
         </div>
       </div>
+      <div id='qr-modal' style='display:none;position:fixed;inset:0;background:rgba(2,6,23,0.88);z-index:999;align-items:center;justify-content:center;padding:16px;'>
+        <div style='background:#0b1222;border:1px solid #f59e0b;border-radius:16px;padding:18px;max-width:420px;width:100%;'>
+          <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>
+            <b style='color:#fbbf24;font-size:15px;'>\u0421\u043a\u0430\u043d\u0435\u0440 QR / __turtle ::cuts</b>
+            <button type='button' onclick='closeQrModal()' style='background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;'>&times;</button>
+          </div>
+          <video id='qr-video' playsinline style='width:100%;border-radius:10px;background:#000;max-height:240px;'></video>
+          <div id='qr-reader' style='width:100%;'></div>
+          <label style='display:block;margin-top:10px;padding:10px;border-radius:10px;border:1px dashed #38bdf8;background:#0ea5e918;color:#38bdf8;text-align:center;font-size:12px;font-weight:800;cursor:pointer;'>
+            \U0001f4f8 \u0420\u0435\u0437\u0435\u0440\u0432: \u0441\u043d\u0438\u043c\u043e\u043a \u043a\u0430\u043c\u0435\u0440\u043e\u0439 (Tesseract + QR)
+            <input type='file' accept='image/*' capture='environment' onchange='sendQrPhotoFallback(this)' style='display:none;'>
+          </label>
+          <div style='display:flex;gap:6px;margin-top:10px;'>
+            <input id='qr-manual' type='text' placeholder='\u0428\u0438\u0444\u0440 \u0443\u0437\u043b\u0430 (doc_80 / FM-WC01)...' style='flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;'>
+            <button type='button' onclick="sendQrPulse(document.getElementById('qr-manual').value)" style='padding:8px 12px;border:none;border-radius:8px;background:#f59e0b;color:#020617;font-weight:800;cursor:pointer;font-size:12px;'>OK</button>
+          </div>
+        </div>
+      </div>
+      <script>
+      let qrStream = null, qrLoop = null, html5Qr = null;
+      function showNinjaToast(data, fallbackText) {{
+        const toast = document.getElementById('qr-toast');
+        toast.style.display = 'block';
+        toast.innerHTML = '<b>\u26a1 Ninja ::cuts Pulse:</b> ' + (data.message || fallbackText) + ' &rarr; <a href="' + (data.etalon_url || '/wagon/1/#turtle-cuts') + '" style="color:#fbbf24;font-weight:800;">\u041e\u0442\u043a\u0440\u044b\u0442\u044c __turtle ::cuts</a>';
+      }}
+      async function sendQrPulse(token) {{
+        if (!token || !token.trim()) return;
+        const clean = token.trim();
+        closeQrModal();
+        const docMatch = clean.match(/doc[_-]?(\d+)/i);
+        const etalonUrl = docMatch ? `/wagon/1/?doc_id=${{docMatch[1]}}#turtle-cuts` : '/wagon/1/#turtle-cuts';
+        const res = await fetch('/api/v2/fm/qr-pulse/', {{
+          method: 'POST',
+          headers: {{ 'Content-Type': 'application/json' }},
+          body: JSON.stringify({{
+            qr_token: clean,
+            activate_skills: ['sokol_ocr', 'turtle_etalon', 'yozhik_audit', 'cold_gaze_cuts'],
+            etalon_url: etalonUrl,
+            zone: '__turtle::cuts'
+          }})
+        }});
+        showNinjaToast(await res.json(), clean);
+      }}
+      async function sendQrPhotoFallback(inp) {{
+        if (!inp.files || !inp.files[0]) return;
+        const fd = new FormData();
+        fd.append('photo', inp.files[0]);
+        closeQrModal();
+        const res = await fetch('/api/v2/fm/qr-photo/', {{ method: 'POST', body: fd }});
+        showNinjaToast(await res.json(), inp.files[0].name);
+      }}
+      async function openQrModal() {{
+        document.getElementById('qr-modal').style.display = 'flex';
+        const video = document.getElementById('qr-video');
+        if ('BarcodeDetector' in window) {{
+          try {{
+            qrStream = await navigator.mediaDevices.getUserMedia({{ video: {{ facingMode: 'environment' }} }});
+            video.srcObject = qrStream;
+            await video.play();
+            const detector = new BarcodeDetector({{ formats: ['qr_code', 'code_128', 'ean_13'] }});
+            qrLoop = setInterval(async () => {{
+              try {{
+                const codes = await detector.detect(video);
+                if (codes && codes.length) sendQrPulse(codes[0].rawValue);
+              }} catch (e) {{}}
+            }}, 450);
+            return;
+          }} catch (e) {{}}
+        }}
+        video.style.display = 'none';
+        if (window.Html5Qrcode) {{
+          html5Qr = new Html5Qrcode('qr-reader');
+          html5Qr.start({{ facingMode: 'environment' }}, {{ fps: 10, qrbox: 220 }}, (txt) => sendQrPulse(txt)).catch(() => {{}});
+        }}
+      }}
+      function closeQrModal() {{
+        document.getElementById('qr-modal').style.display = 'none';
+        if (qrLoop) {{ clearInterval(qrLoop); qrLoop = null; }}
+        if (qrStream) {{ qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }}
+        if (html5Qr) {{ html5Qr.stop().catch(() => {{}}); html5Qr = null; }}
+      }}
+      </script>
     </body></html>"""
     return HttpResponse(html)
