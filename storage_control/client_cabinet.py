@@ -1,3 +1,4 @@
+from storage_control.services.active_client_sync import get_active_client, register_and_sync_new_client
 from django.http import HttpResponse
 from storage_control.models import PortalComposerProfile, KeyChangeAuditLog
 from storage_control.services.finishing_estimator_yozhik import build_house_finishing_kp
@@ -69,7 +70,8 @@ def client_cabinet_view(request, profile_id=None):
     prorab_done = list(KeyChangeAuditLog.objects.filter(action="PRORAB_STAGE_DONE").order_by("-id").values_list("new_alias", flat=True)[:3])
     prorab_badge = ("&#9989; \u0421\u0434\u0430\u043d\u043e \u043f\u0440\u043e\u0440\u0430\u0431\u043e\u043c: <b>" + ", ".join(prorab_done) + "</b>") if prorab_done else "\u042d\u0442\u0430\u043f 1 \u0432 \u0440\u0430\u0431\u043e\u0442\u0435 \u0443 \u043c\u0430\u0441\u0442\u0435\u0440\u0430"
 
-    kp = build_house_finishing_kp(area_m2=90.0, client_name=cname, save_to_db=False)
+    _ctx = get_active_client()
+    kp = build_house_finishing_kp(area_m2=_ctx["area_m2"], client_name=cname, save_to_db=False)
     final_total = kp["total_rub"] + sum(PRICE_DELTA.get(v, 0) for v in st.values())
     pub = KeyChangeAuditLog.objects.filter(canonical_key=f"CLIENT-{pid}", action="MANAGER_KP_PUBLISHED").order_by("-id").first()
     if pub and pub.new_alias.isdigit():
