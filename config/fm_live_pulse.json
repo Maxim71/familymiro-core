@@ -1,0 +1,14 @@
+{
+  "last_qr_pulse": {
+    "ts": "2026-12-19T18:11:53",
+    "qr_token": "doc_80::FM-WC01",
+    "activate_skills": [
+      "sokol_ocr",
+      "turtle_etalon",
+      "tesseract_ocr"
+    ],
+    "etalon_url": "/wagon/1/?doc_id=80#turtle-cuts",
+    "zone": "__turtle::cuts",
+    "audit_id": 54
+  }
+}

@@ -1,3 +1,4 @@
+from storage_control.services.yozhik_central_router import handle_yozhik_input
 from storage_control.services.tech_supervision_registry import get_project_registry_rows
 
 def _turtle_auto_compass():

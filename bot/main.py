@@ -14,11 +14,10 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
 django.setup()
 
-import asyncio, socket
+import asyncio
 import qrcode
 from pathlib import Path
 from aiogram import Bot, Dispatcher, F
-from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.filters import CommandStart
 from aiogram.types import Message, BufferedInputFile, ReplyKeyboardMarkup, KeyboardButton
 from aiogram.fsm.context import FSMContext
@@ -35,8 +34,8 @@ try:
 except ImportError:
     VideoCapsule = UserProtectionShield = None
 
-TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-bot = Bot(token=TOKEN)
+TOKEN = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip().strip('"').strip("'")
+bot = Bot(token=TOKEN) if TOKEN and ":" in TOKEN else None
 dp = Dispatcher()
 
 # КЛАВИАТУРА ВЫБОРА ЩИТА
@@ -269,33 +268,12 @@ async def handle_site_photo_stream(message: Message):
     photo = message.photo[-1]
     buf = io.BytesIO()
     await message.bot.download(photo, destination=buf)
-    import asyncio, socket
+    import asyncio
     reply_txt = await asyncio.to_thread(process_tg_photo, f"tg_{photo.file_unique_id}.jpg", message.caption or "", buf.getvalue())
     await message.answer(reply_txt)
 
 @dp.message(F.text)
 async def handle_yozhik_portal_chat(message: Message):
-    import asyncio, socket
+    import asyncio
     reply_txt = await asyncio.to_thread(process_tg_text, message.text or "")
     await message.answer(reply_txt)
-
-
-async def _run_portal_bot():
-    import urllib.request
-    sys_proxies = urllib.request.getproxies()
-    proxy_url = os.getenv("TELEGRAM_PROXY") or sys_proxies.get("https") or sys_proxies.get("http")
-    sess = AiohttpSession(proxy=proxy_url) if proxy_url else AiohttpSession()
-    sess._connector_init["family"] = socket.AF_INET
-    active_bot = Bot(token=TOKEN)
-    print(f">>> @MiroFamilySecurityBot STARTING (proxy={proxy_url or 'DIRECT/VPN'})...")
-    while True:
-        try:
-            await active_bot.delete_webhook(drop_pending_updates=True)
-            print(">>> @MiroFamilySecurityBot ONLINE & LISTENING ON PHONE!")
-            await dp.start_polling(active_bot)
-        except Exception as e:
-            print(f"[NET WAIT] ??? ??????? ? api.telegram.org ({e.__class__.__name__}). ???????? VPN ?? ?? ? ?????? ????? 5 ???...")
-            await asyncio.sleep(5)
-
-if __name__ == "__main__":
-    asyncio.run(_run_portal_bot())
