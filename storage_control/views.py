@@ -3063,3 +3063,49 @@ def bronepoezd_proxy_logs_view(request):
         <table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#0f172a;text-align:left;color:#94a3b8;'><th style='padding:8px;'>\u0412\u0440\u0435\u043c\u044f</th><th style='padding:8px;'>\u041a\u043b\u0438\u0435\u043d\u0442 IPv4</th><th style='padding:8px;'>\u0426\u0435\u043b\u044c</th><th style='padding:8px;'>\u0421\u0442\u0430\u0442\u0443\u0441</th><th style='padding:8px;text-align:right;'>\u0422\u0440\u0430\u0444\u0438\u043a</th></tr></thead><tbody>{tbl}</tbody></table>
       </div>
     </body></html>""")
+
+
+def dag_montecarlo_pulse_view(request):
+    from django.http import HttpResponse, JsonResponse
+    from storage_control.services.dag_montecarlo_engine import run_yozhik_dag_montecarlo, register_qr_pass
+    from storage_control.services.active_client_sync import get_active_client
+    ctx = get_active_client()
+    brigade = request.GET.get("brigade", "BRIGADE-01").strip()
+    qr_msg = ""
+    if request.GET.get("qr_worker"):
+        res = register_qr_pass(
+            worker=request.GET.get("qr_worker", "Worker"),
+            brigade=brigade,
+            node_code=request.GET.get("node_code", "NODE-01-PREP"),
+            mode=request.GET.get("mode", "EXISTING_NODE"),
+            event=request.GET.get("event", "IN"),
+        )
+        qr_msg = f"&#9989; QR-\u043f\u0440\u043e\u043f\u0443\u0441\u043a: <b>{res['worker']}</b> ({res['brigade']}) &rarr; <b>{res['node_code']}</b> [{res['mode']} / {res['event']}]"
+    sim = getattr(request, "yozhik_pulse", None) or run_yozhik_dag_montecarlo(brigade=brigade, area_m2=ctx["area_m2"])
+    if request.GET.get("format") == "json":
+        return JsonResponse(sim, json_dumps_params={"ensure_ascii": False, "indent": 2})
+    nodes_html = ""
+    for n in sim["nodes"]:
+        sols = "".join(f"<div style='font-size:12px;color:#fbbf24;margin-top:4px;'>&#9888; {s['problem']} &rarr; <span style='color:#34d399;'>{s['solution']} (+{s['extra_hours']} \u0447)</span></div>" for s in n["typical_solutions"])
+        deps = ", ".join(n["depends_on"]) or "\u0421\u0442\u0430\u0440\u0442 DAG"
+        nodes_html += f"<tr style='border-bottom:1px solid #1e293b;'><td style='padding:10px;'><b style='color:#38bdf8;'>{n['code']}</b><br><small style='color:#94a3b8;'>{n['gesn_code']}</small></td><td style='padding:10px;'><b>{n['title']}</b><br><small style='color:#64748b;'>DAG: {deps}</small>{sols}</td><td style='padding:10px;text-align:right;'>{n['qty']} {n['unit']}</td><td style='padding:10px;text-align:right;font-weight:700;color:#fff;'>P50: {n['p50_days']} \u0434\u043d.<br><small style='color:#fbbf24;'>P90: {n['p90_days']} \u0434\u043d.</small></td></tr>"
+    return HttpResponse(f"""<!doctype html><html><head><meta charset='utf-8'><title>DAG &middot; \u0413\u042d\u0421\u041d/\u0424\u0415\u0420 &middot; QR &middot; NumPy 1000</title></head>
+    <body style='background:#050914;color:#e2e8f0;font-family:system-ui;padding:22px;max-width:1080px;margin:auto;'>
+      <div style='display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap;gap:10px;'>
+        <div><span style='background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;'>YAML SHA256: {sim['yaml_integrity']} &middot; {sim['norms_standard']}</span><h2 style='margin:6px 0 0;'>\u0414\u0432\u0438\u0433\u0430\u0442\u0435\u043b\u044c DAG + QR-\u043f\u0440\u043e\u043f\u0443\u0441\u043a + NumPy (1 000 \u0441\u0446\u0435\u043d\u0430\u0440\u0438\u0435\u0432)</h2></div>
+        <div style='text-align:right;background:#064e3b;border:1px solid #10b981;padding:10px 16px;border-radius:12px;'><small style='color:#6ee7b7;'>\u0416\u0438\u0432\u0430\u044f \u0432\u0435\u0440\u043e\u044f\u0442\u043d\u043e\u0441\u0442\u044c \u0401\u0436\u0438\u043a\u0430 \u0432 \u0441\u0440\u043e\u043a:</small><div style='font-size:24px;font-weight:900;color:#34d399;'>{sim['prob_on_time_pct']}% <small style='font-size:12px;'>(K \u0440\u0438\u0442\u043c\u0430: {sim['brigade_pace_k']}x)</small></div></div>
+      </div>
+      {f"<div style='background:#0f172a;border:1px solid #38bdf8;padding:10px 14px;border-radius:10px;margin-bottom:14px;'>{qr_msg}</div>" if qr_msg else ""}
+      <form method='get' style='background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;'>
+        <b style='font-size:13px;color:#38bdf8;'>&#127915; QR-\u043f\u0440\u043e\u043f\u0443\u0441\u043a:</b>
+        <input type='text' name='qr_worker' placeholder='\u0421\u043c\u0435\u043d\u0449\u0438\u043a / \u041f\u043e\u0434\u0440\u044f\u0434\u0447\u0438\u043a' style='padding:7px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;'>
+        <input type='text' name='brigade' value='{brigade}' style='width:110px;padding:7px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;'>
+        <input type='text' name='node_code' value='NODE-02-PLASTER' style='width:140px;padding:7px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;'>
+        <select name='mode' style='padding:7px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;font-size:12px;'><option value='EXISTING_NODE'>\u041f\u0440\u0438\u0432\u044f\u0437\u043a\u0430 \u043a \u0442\u0435\u043a\u0443\u0449\u0435\u043c\u0443 \u0443\u0437\u043b\u0443</option><option value='NEW_NODE'>\u041d\u043e\u0432\u044b\u0439 \u0443\u0437\u0435\u043b \u0440\u0430\u0431\u043e\u0442</option></select>
+        <select name='event' style='padding:7px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;font-size:12px;'><option value='IN'>\u0412\u0445\u043e\u0434 \u043d\u0430 \u0441\u043c\u0435\u043d\u0443 (IN)</option><option value='OUT'>\u0421\u0434\u0430\u0447\u0430 \u0443\u0437\u043b\u0430 (OUT)</option></select>
+        <button type='submit' style='padding:7px 14px;border-radius:8px;border:none;background:#10b981;color:#020617;font-weight:800;font-size:12px;cursor:pointer;'>&#9989; \u0424\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u0442\u044c QR \u0438 \u043f\u0435\u0440\u0435\u0441\u0447\u0438\u0442\u0430\u0442\u044c</button>
+      </form>
+      <div style='background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:14px;'>
+        <table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;'><th style='padding:10px;'>\u0423\u0437\u0435\u043b / \u0413\u042d\u0421\u041d</th><th style='padding:10px;'>DAG-\u0437\u0430\u0432\u0438\u0441\u0438\u043c\u043e\u0441\u0442\u0438 \u0438 \u0410\u043b\u044c\u0431\u043e\u043c \u0442\u0438\u043f\u043e\u0432\u044b\u0445 \u0440\u0435\u0448\u0435\u043d\u0438\u0439</th><th style='padding:10px;text-align:right;'>\u041e\u0431\u044a\u0451\u043c</th><th style='padding:10px;text-align:right;'>\u041f\u0440\u043e\u0433\u043d\u043e\u0437 NumPy</th></tr></thead><tbody>{nodes_html}</tbody></table>
+      </div>
+    </body></html>""")
