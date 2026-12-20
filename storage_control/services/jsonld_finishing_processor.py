@@ -1,4 +1,4 @@
-from storage_control.models import PurchaseRequest
+﻿from storage_control.models import PurchaseRequest
 from storage_control.services.turtle_ninja_tracer import trace_turtle_ninja_pools
 
 MEP_WORDS = (
@@ -72,8 +72,8 @@ def build_finishing_jsonld_package(doc) -> dict:
         ],
         "fm:eventFeed": [{"event": "ONTOLOGY_SYNCED", "items": len(chars)}],
         "fm:characteristics": chars,
-        "fm:wagon2QcChecklist": [{"db_id": c["id"], "name": c["name"], "qc_rule": "EI60 / GOST check"} for c in chars],
-        "fm:sphereCubeVertices": [{"vertex": f"V{i+1}", "@id": c["@id"], "db_id": c["id"], "link": "Sphere<->Cube"} for i, c in enumerate(chars[:8])],
+        "fm:wagon2QcChecklist": [{"db_id": c.get("id", 0), "name": c["name"], "qc_rule": "EI60 / GOST check"} for c in chars],
+        "fm:sphereCubeVertices": [{"vertex": f"V{i+1}", "@id": c["@id"], "db_id": c.get("id", 0), "link": "Sphere<->Cube"} for i, c in enumerate(chars[:8])],
         "fm:ninjaPools": list(pools.values()) if isinstance(pools, dict) else list(pools),
         "fm:cost": {"currency": "RUB", "itemsCount": len(chars)},
         "fm:deadline": {"stage1": "2026-12-20", "stage4": "2026-12-30"},
