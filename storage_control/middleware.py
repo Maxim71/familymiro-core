@@ -7,8 +7,7 @@ class YozhikPulseMiddleware:
     def __call__(self, request):
         if request.path.startswith(("/engine/", "/prorab/", "/manager/")):
             try:
-                pulse = run_yozhik_dag_montecarlo(brigade=request.GET.get("brigade", "DEFAULT"))
-                request.yozhik_pulse = pulse
+                request.yozhik_pulse = run_yozhik_dag_montecarlo(brigade=request.GET.get("brigade", "DEFAULT"))
             except Exception:
                 request.yozhik_pulse = None
         response = self.get_response(request)
