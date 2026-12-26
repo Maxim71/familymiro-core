@@ -150,3 +150,5 @@ from storage_control.db_assets import db_ui_asset_view
 urlpatterns += [path("assets/db/<str:asset_name>", db_ui_asset_view)]
 from django.views.generic import RedirectView
 urlpatterns += [path("prorab-cabinet/", RedirectView.as_view(url="/wagon/3/", permanent=False))]
+from storage_control.db_assets import pwa_manifest_view, pwa_sw_view
+urlpatterns += [path("manifest.webmanifest", pwa_manifest_view), path("sw.js", pwa_sw_view)]

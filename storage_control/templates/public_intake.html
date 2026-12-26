@@ -53,6 +53,7 @@
     .btn-submit { width: 100%; padding: 15px 22px; border-radius: 12px; border: none; background: linear-gradient(135deg, #0284c7, #059669); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25); }
     .btn-submit:hover { opacity: 0.95; }
   </style>
+  <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f766e">
 </head>
 <body>
   <section class="parallax-hero">
@@ -143,5 +144,6 @@
       if (gl) gl.style.setProperty("--scroll-glow", (y * 0.2) + "px");
     }, { passive: true });
   </script>
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 </body>
 </html>

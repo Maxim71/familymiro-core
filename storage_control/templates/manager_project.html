@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Менеджер проектов · 4 этапа и фото узлов</title>
+  <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f766e">
 </head>
 <body style="background:#050914;color:#e2e8f0;font-family:system-ui;padding:20px;max-width:1240px;margin:auto;">
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
@@ -179,5 +180,6 @@
       <button type="submit" style="padding:7px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Записать</button>
     </form>
   </div>
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 </body>
 </html>

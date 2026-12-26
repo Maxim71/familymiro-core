@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Кабинет прораба · #{{ client.id }}</title>
   <link rel="stylesheet" href="/assets/db/prorab.css">
+  <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f766e">
 </head>
 <body>
   <header class="hero">
@@ -85,5 +86,6 @@
     </details>
   </main>
   <script src="/assets/db/prorab.js" defer></script>
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 </body>
 </html>
