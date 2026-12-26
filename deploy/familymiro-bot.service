@@ -1,0 +1,21 @@
+[Unit]
+Description=FamilyMiro Telegram Bot and Yozhik Assistant (bot/main.py)
+After=network-online.target familymiro-web.service
+Wants=network-online.target familymiro-web.service
+
+[Service]
+Type=simple
+User=familymiro
+Group=familymiro
+WorkingDirectory=/srv/familymiro/app
+EnvironmentFile=/srv/familymiro/app/deploy/.env.vps
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/familymiro/venv/bin/python /srv/familymiro/app/bot/main.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

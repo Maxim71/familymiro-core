@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вечность · Поиск по объектам, файлам и комментариям</title>
+</head>
+<body style="background:#050914;color:#e2e8f0;font-family:system-ui;padding:20px;max-width:980px;margin:auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <span style="background:#10b98122;color:#34d399;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">ВЕЧНОСТЬ В ПОРТАЛЕ · ЗА СТРОЙКОЙ</span>
+      <h1 style="margin:6px 0 0;font-size:20px;">Поиск по названию, файлу или комментарию</h1>
+    </div>
+    <a href="/manager-project/" style="padding:8px 13px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:12px;font-weight:700;">&larr; К стройке</a>
+  </div>
+
+  <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+    <input type="text" name="q" value="{{ q }}" placeholder="Название объекта, имя PDF/фото или слово из комментария..." style="flex:1;min-width:230px;padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#0b1222;color:#fff;font-size:13px;">
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1;padding:0 6px;">
+      <input type="checkbox" name="all" value="1" {% if show_all %}checked{% endif %}> Включая активные
+    </label>
+    <button type="submit" style="padding:10px 16px;border-radius:10px;border:none;background:#10b981;color:#020617;font-weight:800;font-size:13px;cursor:pointer;">Найти</button>
+  </form>
+
+  <div style="display:grid;gap:10px;">
+    {% for r in rows %}
+      <div style="background:#0b1222;border:1px solid #1e293b;border-radius:12px;padding:13px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <b style="font-size:14px;color:#fff;">#{{ r.id }} {{ r.name }}</b>
+          <span style="font-size:11px;font-weight:700;color:{% if r.archived %}#fbbf24{% else %}#34d399{% endif %};">{% if r.archived %}В вечности{% else %}В стройке{% endif %}</span>
+        </div>
+        {% if r.files %}
+          <div style="font-size:12px;color:#38bdf8;margin-top:6px;">Файлы: {{ r.files|join:" · " }}</div>
+        {% endif %}
+        {% if r.comments %}
+          <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">Комментарии: {{ r.comments|join:" · " }}</div>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px;">
+          {% csrf_token %}
+          <input type="hidden" name="client_id" value="{{ r.id }}">
+          <input type="hidden" name="vault_action" value="restore">
+          <input type="file" name="vault_pdf" accept=".pdf,.png,.jpg,.jpeg,.txt,.csv" style="font-size:11px;color:#94a3b8;">
+          <input type="text" name="comment" placeholder="Комментарий при возврате" style="padding:5px 8px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:11px;">
+          <button type="submit" style="padding:6px 11px;border-radius:7px;border:none;background:#10b981;color:#020617;font-size:11px;font-weight:800;cursor:pointer;">Вернуть в стройку</button>
+        </form>
+        <form method="post" enctype="multipart/form-data" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;">
+          {% csrf_token %}
+          <input type="hidden" name="client_id" value="{{ r.id }}">
+          <input type="hidden" name="vault_action" value="yozhik_keep">
+          <select name="kind" style="padding:5px;border-radius:6px;background:#0f172a;color:#cbd5e1;border:1px solid #334155;font-size:11px;">
+            <option value="видеопослание">Видеопослание</option>
+            <option value="инцидент">Инцидент на стройке</option>
+            <option value="изъян">Изъян узла</option>
+          </select>
+          <input type="file" name="vault_pdf" accept="video/*,audio/*,image/*,.pdf" style="font-size:11px;color:#94a3b8;">
+          <input type="text" name="comment" placeholder="Описание для Ёжика" style="flex:1;min-width:150px;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid #334155;font-size:11px;">
+          <button type="submit" style="padding:5px 10px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Ёжик &rarr; в Вечность</button>
+        </form>
+        {% for em in r.eternity_msgs %}
+          <div style="font-size:11px;color:#cbd5e1;margin-top:5px;">
+            <b style="color:#38bdf8;">[{{ em.object_name }} · {{ em.kind }}]</b> {{ em.note }}{% if em.file %} <span style="color:#64748b;">({{ em.file }})</span>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% empty %}
+      <div style="background:#0b1222;border:1px solid #1e293b;border-radius:12px;padding:16px;color:#64748b;font-size:13px;">По запросу ничего не найдено.</div>
+    {% endfor %}
+  </div>
+</body>
+</html>

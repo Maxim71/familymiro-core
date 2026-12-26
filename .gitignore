@@ -8,4 +8,9 @@ media/pdfs/
 
 static_root/
 test_*.png
-
+deploy/sqlite_export.json
+deploy/.env.vps
+db.sqlite3
+db.sqlite3-wal
+db.sqlite3-shm
+_archive_old/

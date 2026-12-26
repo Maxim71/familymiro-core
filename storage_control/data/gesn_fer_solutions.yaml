@@ -1,4 +1,4 @@
-﻿version: "1.0-STRICT"
+version: "1.0-STRICT"
 norms_standard: "GESN-2026 / FER"
 nodes:
   - code: "NODE-01-PREP"

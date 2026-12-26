@@ -1,4 +1,4 @@
-﻿from storage_control.models import PurchaseRequest
+from storage_control.models import PurchaseRequest
 from storage_control.services.turtle_ninja_tracer import trace_turtle_ninja_pools
 
 MEP_WORDS = (

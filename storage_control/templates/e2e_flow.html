@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Сквозной поток · Вагон 1 → Вагон 2 → Сокол → Цифровой ИД (АОСР + АУС)</title></head>
+<body style="background:#050914;color:#e2e8f0;font-family:system-ui;padding:22px;max-width:1180px;margin:auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+    <div><span style="background:#10b98122;color:#34d399;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">UNIFIED STREAM &middot; СМЕТА + СКЛАД + СОКОЛ + ЦИФРОВОЙ ИД (АОСР/АУС) + УВЕДОМЛЕНИЯ</span><h2 style="margin:6px 0 0;">Сквозной поток стройки: {{ client.name }}</h2></div>
+    <div style="display:flex;gap:8px;"><a href="/wagon/1/" style="padding:7px 12px;border-radius:8px;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;">Вагон 1</a><a href="/partner-seo/" style="padding:7px 12px;border-radius:8px;background:#0f172a;border:1px solid #fbbf24;color:#fbbf24;text-decoration:none;font-size:12px;">Поиск/Лига</a><a href="/journals/" style="padding:7px 12px;border-radius:8px;background:#0f172a;border:1px solid #10b981;color:#34d399;text-decoration:none;font-size:12px;">Журналы ОЖР</a></div>
+  </div>
+  <div style="background:#064e3b55;border:1px solid #10b981;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#6ee7b7;">&#129428; <b>Понимание стройки (Ёжик):</b> {{ yozhik_summary }}</div>
+  <table style="width:100%;border-collapse:collapse;background:#0b1222;border-radius:12px;font-size:12px;">
+    <thead><tr style="background:#0f172a;text-align:left;color:#94a3b8;"><th style="padding:10px;">Марка / Изделие</th><th style="padding:10px;">Смета + Поставщик</th><th style="padding:10px;">Вагон 2 + Фото Сокола</th><th style="padding:10px;">Цифровой ИД (АОСР + АУС)</th><th style="padding:10px;text-align:right;">Действие в 1 клик</th></tr></thead>
+    <tbody>
+      {% for x in items %}
+      <tr style="border-bottom:1px solid #1e293b;">
+        <td style="padding:10px;"><b style="color:#38bdf8;">{{ x.mark }}</b> ({{ x.qty }} {{ x.unit }})<br><small style="color:#cbd5e1;">{{ x.name }}</small></td>
+        <td style="padding:10px;"><b>{{ x.total_rub }} &#8381;</b><br><small style="color:#94a3b8;">{{ x.supply_partner }}</small></td>
+        <td style="padding:10px;">{% if x.wagon2_accepted %}<span style="color:#34d399;font-weight:700;">&#9989; Принято (Вагон 2)</span>{% else %}<span style="color:#fbbf24;">&#9203; Ждёт приёмку</span>{% endif %}<br><small style="color:#94a3b8;">{{ x.sokol_photo }}</small></td>
+        <td style="padding:10px;"><b style="color:#fff;">{{ x.digital_id_status }}</b><br><small style="color:#6ee7b7;">{{ x.notification }}</small></td>
+        <td style="padding:10px;text-align:right;"><a href="?item_id={{ x.id }}&action=FULL_AUTO_CLOSE" style="display:inline-block;padding:7px 12px;border-radius:8px;background:#10b981;color:#020617;font-weight:800;text-decoration:none;">&#9889; Принять &rarr; Сокол &rarr; ИД</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body></html>

@@ -1,4 +1,4 @@
-﻿app_name = 'storage_control'
+app_name = 'storage_control'
 from storage_control.views import *
 from storage_control.views import AdvancedConstructionControlView
 from django.urls import path
@@ -116,3 +116,37 @@ urlpatterns += [
 
 
 
+
+from storage_control.maneuver_gatekeeper import turtle_geometry_audit_view
+urlpatterns += [path("turtle-audit/", turtle_geometry_audit_view)]
+
+
+from storage_control.maneuver_gatekeeper import e2e_stream_view
+urlpatterns += [path("e2e-flow/", e2e_stream_view)]
+
+from storage_control.maneuver_gatekeeper import public_intake_view
+urlpatterns += [path('intake/', public_intake_view)]
+
+from storage_control.maneuver_gatekeeper import public_intake_view
+urlpatterns += [path("intake/", public_intake_view)]
+
+from storage_control.maneuver_gatekeeper import manager_project_cockpit_view
+urlpatterns += [path("manager-project/", manager_project_cockpit_view)]
+
+from storage_control.staff_auth_gate import staff_login_view, staff_logout_view
+urlpatterns += [path("staff-login/", staff_login_view), path("staff-logout/", staff_logout_view)]
+
+from storage_control.site_issue_resolver import site_issue_resolver_view
+urlpatterns += [path("site-issues/", site_issue_resolver_view)]
+
+from storage_control.eternity_search import eternity_portal_view
+urlpatterns += [path("eternity/", eternity_portal_view)]
+
+from storage_control.client_return_pack import client_return_pack_view
+urlpatterns += [path("client/<int:profile_id>/proposal/", client_return_pack_view)]
+from storage_control.seo_blog_bridge import seo_blog_article_view, seo_blog_index_view, seo_blog_sitemap_view
+urlpatterns += [path("blog/", seo_blog_index_view), path("blog/sitemap.xml", seo_blog_sitemap_view), path("blog/<slug:slug>/", seo_blog_article_view)]
+from storage_control.db_assets import db_ui_asset_view
+urlpatterns += [path("assets/db/<str:asset_name>", db_ui_asset_view)]
+from django.views.generic import RedirectView
+urlpatterns += [path("prorab-cabinet/", RedirectView.as_view(url="/wagon/3/", permanent=False))]

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кабинет прораба · #{{ client.id }}</title>
+  <link rel="stylesheet" href="/assets/db/prorab.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-layer" id="heroLayer"></div>
+    <div class="hero-inner">
+      <div>
+        <div style="font-size:11px;opacity:0.85;font-weight:700;">КАБИНЕТ ПРОРАБА · CSS/JS ИЗ БД</div>
+        <h1 style="margin:4px 0 2px;font-size:20px;">#{{ client.id }} {{ client.name }}</h1>
+        <div style="font-size:13px;opacity:0.9;">
+          {% if buy_plan.pending_count > 0 %}К заказу снабженцу: {{ buy_plan.pending_count }} поз.{% else %}Срочных заказов нет.{% endif %}
+        </div>
+      </div>
+      <a href="/manager-project/?client_id={{ client.id }}" style="padding:9px 14px;border-radius:10px;background:rgba(255,255,255,0.16);color:#fff;text-decoration:none;font-size:13px;font-weight:600;">К менеджеру</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <div class="chips">
+        {% for p in profiles %}
+          <a href="?client_id={{ p.id }}" class="chip {% if p.id == client.id %}active{% endif %}">#{{ p.id }} {{ p.customer_name|truncatechars:22 }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card" style="overflow-x:auto;">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <b style="font-size:15px;">Что купить (к заказу: {{ buy_plan.pending_count }})</b>
+        <span style="font-size:13px;color:#4b5563;">Ориентир: <b>{{ buy_plan.total_estimated_rub }} &#8381;</b></span>
+      </div>
+      <table>
+        <thead><tr><th>Позиция</th><th>Кол-во</th><th>Цена</th><th>Снабженец</th><th>Действие</th></tr></thead>
+        <tbody>
+          {% for it in buy_plan.items %}
+            <tr>
+              <td>{{ it.name }}</td>
+              <td style="white-space:nowrap;">{{ it.qty }} {{ it.unit }}</td>
+              <td>{% if it.unit_price > 0 %}<b>{{ it.unit_price }} &#8381;</b> · {{ it.supplier }}{% else %}<span style="color:#92400e;">Нужен счёт</span>{% endif %}</td>
+              <td style="color:#4b5563;">{{ it.buyer_behavior }}</td>
+              <td>
+                {% if it.ordered %}<span style="color:#0f766e;font-weight:600;">{{ it.prorab_signal }}</span>{% else %}
+                <form method="post" style="margin:0;">{% csrf_token %}<input type="hidden" name="prorab_action" value="order_material"><input type="hidden" name="material_note" value="{{ it.name }} ({{ it.qty }} {{ it.unit }})"><button type="submit" class="btn btn-warn" style="min-height:34px;padding:5px 11px;font-size:12px;">В заказ</button></form>{% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" style="color:#6b7280;">Позиций закупки пока нет.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <details class="card" {% if buy_plan.pending_count == 0 %}open{% endif %}>
+      <summary>Фото узла ({{ photos|length }})</summary>
+      <form method="post" enctype="multipart/form-data" style="display:grid;gap:8px;margin-top:10px;">
+        {% csrf_token %}<input type="hidden" name="prorab_action" value="upload_photo">
+        <select name="node_code">{% for n in nodes %}<option value="{{ n.code }}">{{ n.code }} — {{ n.title|truncatechars:40 }}</option>{% endfor %}</select>
+        <input type="text" name="caption" placeholder="Подпись узла">
+        <input type="file" name="node_photo" accept="image/*" required>
+        <button type="submit" class="btn" style="justify-self:start;">Сохранить фото</button>
+      </form>
+    </details>
+    <details class="card">
+      <summary>Фоновый OCR ({{ ocr_jobs|length }})</summary>
+      <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        {% csrf_token %}<input type="hidden" name="prorab_action" value="queue_ocr">
+        <input type="file" name="ocr_pdf" accept=".pdf" required>
+        <button type="submit" class="btn">В очередь</button>
+      </form>
+      {% for j in ocr_jobs %}<div style="font-size:12px;color:#4b5563;margin-top:5px;">#{{ j.id }} <b>{{ j.status }}</b> · стр.: {{ j.pages_processed }}</div>{% endfor %}
+    </details>
+    <details class="card">
+      <summary>ЭДО: Диадок / СБИС ({{ edo_list|length }})</summary>
+      <form method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px;">
+        {% csrf_token %}<input type="hidden" name="prorab_action" value="send_edo">
+        <select name="provider"><option value="DIADOC">Контур.Диадок</option><option value="SBIS">СБИС</option></select>
+        <select name="doc_kind"><option value="AOSR">АОСР</option><option value="KS2">КС-2</option><option value="KS3">КС-3</option><option value="UPD">УПД</option></select>
+        <input type="text" name="recipient_inn" placeholder="ИНН получателя">
+        <button type="submit" class="btn">Сформировать</button>
+      </form>
+      {% for e in edo_list %}<div style="font-size:12px;color:#4b5563;margin-top:5px;">{{ e.provider }} · {{ e.doc_kind }} · <b>{{ e.status }}</b></div>{% endfor %}
+    </details>
+  </main>
+  <script src="/assets/db/prorab.js" defer></script>
+</body>
+</html>

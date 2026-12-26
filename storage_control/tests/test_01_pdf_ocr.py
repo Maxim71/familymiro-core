@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 from django.test import TestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
 from storage_control.models import Document, ParsedPage

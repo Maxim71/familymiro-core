@@ -1,4 +1,4 @@
-﻿from storage_control.services.tech_supervision_registry import get_project_registry_rows
+from storage_control.services.tech_supervision_registry import get_project_registry_rows
 
 def _turtle_auto_compass():
     import re

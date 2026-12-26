@@ -1,0 +1,160 @@
+storage_control\client_cabinet.py:24: prof = PortalComposerProfile.objects.filter(id=profile_id).first() if profile_id else PortalComposerProfile.objects.orde
+storage_control\client_cabinet.py:44: doc = DocM.objects.order_by("-id").first()
+storage_control\client_cabinet.py:91: pub = KeyChangeAuditLog.objects.filter(canonical_key=f"CLIENT-{pid}", action="MANAGER_KP_PUBLISHED").order_by("-id").fir
+storage_control\gatekeeper_audit.py:6: "/wagon/9/aosr/?doc_id=82", "/docs/fm/cube/", "/journals/", "/prorab/",
+storage_control\gatekeeper_audit.py:8: "/warehouse/m15/", "/full-path/", "/maneuver/", "/classic/", "/turtle-audit/", "/api/ninja/turtle-audit", "/api/ninja/ex
+storage_control\kzh_cabinet_middleware.py:36: last_p = PortalComposerProfile.objects.order_by("-id").first()
+storage_control\services\active_client_sync.py:16: prof = PortalComposerProfile.objects.filter(id=profile_id).first() if profile_id else PortalComposerProfile.objects.orde
+storage_control\services\active_client_sync.py:37: doc = DocM.objects.order_by("-id").first()
+storage_control\services\assistant_copilot.py:34: doc = DocM.objects.order_by("-id").first()
+storage_control\services\building_twin.py:129: all_pages.append({"doc_id": pg.document_id, "doc_title": pg.document.title if pg.document else "", "page_number": pg.pag
+storage_control\services\clean_home_portal.py:11: doc = DocM.objects.order_by("-id").first()
+storage_control\services\clean_home_portal.py:18: ("fm:node[1,1]", "1. \u041f\u0440\u043e\u0435\u043a\u0442 \u0438 \u043e\u043d\u0442\u043e\u043b\u043e\u0433\u0438\u044f"
+storage_control\services\clean_home_portal.py:19: ("fm:node[1,2]", f"2. \u0421\u043a\u043b\u0430\u0434 ({g['accepted_count']}/{g['total_count']})", "\u041f\u0440\u0438\u0
+storage_control\services\clean_home_portal.py:20: ("fm:node[2,1]", "3. \u0423\u0447\u0430\u0441\u0442\u043e\u043a \u043f\u0440\u043e\u0440\u0430\u0431\u0430", "\u041f\u04
+storage_control\services\clean_home_portal.py:21: ("fm:node[2,2]", "4. \u0410\u043a\u0442\u044b \u0410\u041e\u0421\u0420 344/\u043f\u0440", "\u0426\u0435\u043f\u043e\u044
+storage_control\services\clean_home_portal.py:29: <a href='/nodes/?doc_id={did}' style='padding:7px 12px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-dec
+storage_control\services\clean_home_portal.py:31: <a href='/tasks/grid/?doc_id={did}' style='padding:7px 12px;border-radius:8px;border:1px solid #10b981;color:#34d399;tex
+storage_control\services\cold_gaze_lean_engine.py:66: it = PurchaseRequest.objects.order_by("-id").first()
+storage_control\services\export_customer_gpr.py:81: def build_customer_gpr_excel(doc_id=None, start_date: date = None) -> bytes:
+storage_control\services\export_customer_gpr.py:109: if doc_id:
+storage_control\services\export_customer_gpr.py:110: docs_qs = docs_qs.filter(id=doc_id)
+storage_control\services\integration_gateway.py:11: doc = DocM.objects.order_by("-id").first()
+storage_control\services\pipeline_gatekeeper.py:27: step, title, reason, n_url, n_lbl = 1, "\u0428\u0430\u0433 1: \u041f\u0443\u0441\u0442\u0430\u044f \u0441\u043f\u0435\u0
+storage_control\services\pipeline_gatekeeper.py:29: step, title, reason, n_url, n_lbl = 2, "\u0421\u0422\u041e\u041f-\u0417\u0410\u041c\u041e\u041a: \u041c\u0430\u0442\u043
+storage_control\services\pipeline_gatekeeper.py:31: step, title, reason, n_url, n_lbl = 9, "\u0412\u0441\u0435 \u043a\u043e\u043d\u0442\u0443\u0440\u044b \u043f\u043e\u0434
+storage_control\services\price_radar.py:5: def sync_all_tomes_prices(query: str = "", doc_id=None, allowed_doc_ids=None) -> dict:
+storage_control\services\price_radar.py:8: base_docs = DocModel.objects.filter(id__in=allowed_doc_ids) if isinstance(allowed_doc_ids, list) else DocModel.objects.a
+storage_control\services\price_radar.py:11: if doc_id and str(doc_id).isdigit():
+storage_control\services\price_radar.py:12: reqs_qs = reqs_qs.filter(document_id=int(doc_id))
+storage_control\services\public_intake_pipeline.py:178: doc = DocM.objects.order_by("-id").first()
+storage_control\services\route_tracer.py:256: "doc_id": req.document_id or 0,
+storage_control\services\tech_supervision_registry.py:51: def get_wagon8_full_package(project_code: str, compass: dict, doc_id=None) -> dict:
+storage_control\services\tech_supervision_registry.py:62: if doc_id and str(doc_id).isdigit():
+storage_control\services\tech_supervision_registry.py:63: did = int(doc_id)
+storage_control\services\turtle_geometry.py:365: def extract_scaled_node_cuts_from_pdf(pdf_path: str, doc_id: int, page_numbers: list[int], query_hint: str = "") -> list
+storage_control\services\turtle_geometry.py:369: out_dir = os.path.join(settings.MEDIA_ROOT, "turtle_cuts", f"doc_{doc_id}")
+storage_control\services\turtle_geometry.py:371: media_prefix = f"{settings.MEDIA_URL}turtle_cuts/doc_{doc_id}/"
+storage_control\services\turtle_geometry.py:462: def slice_gost_raster_sheet(pdf_path: str, doc_id: int, page_number: int) -> dict:
+storage_control\services\turtle_geometry.py:471: out_dir = os.path.join(settings.MEDIA_ROOT, "turtle_cuts", f"doc_{doc_id}")
+storage_control\services\turtle_geometry.py:473: media_prefix = f"{settings.MEDIA_URL}turtle_cuts/doc_{doc_id}/"
+storage_control\services\turtle_geometry.py:498: def extract_matrix_table_and_red_notes(pdf_path: str, doc_id: int, page_number: int) -> dict:
+storage_control\services\turtle_geometry.py:508: out_dir = os.path.join(settings.MEDIA_ROOT, "turtle_cuts", f"doc_{doc_id}")
+storage_control\services\turtle_geometry.py:510: media_prefix = f"{settings.MEDIA_URL}turtle_cuts/doc_{doc_id}/"
+storage_control\services\turtle_geometry.py:577: def analyze_external_network_plan(pdf_path: str, doc_id: int, page_number: int) -> dict:
+storage_control\services\turtle_geometry.py:587: out_dir = os.path.join(settings.MEDIA_ROOT, "turtle_cuts", f"doc_{doc_id}")
+storage_control\services\turtle_geometry.py:589: media_prefix = f"{settings.MEDIA_URL}turtle_cuts/doc_{doc_id}/"
+storage_control\services\turtle_geometry.py:638: def build_sheet_decision_engine(pdf_path: str, doc_id: int, doc_title: str, page_number: int, query_hint: str = "") -> d
+storage_control\services\turtle_geometry.py:647: net_info = analyze_external_network_plan(pdf_path, doc_id, page_number)
+storage_control\services\turtle_geometry.py:648: matrix_info = extract_matrix_table_and_red_notes(pdf_path, doc_id, page_number)
+storage_control\services\turtle_geometry.py:649: gost_zones = slice_gost_raster_sheet(pdf_path, doc_id, page_number)
+storage_control\services\turtle_geometry.py:650: node_cuts = extract_scaled_node_cuts_from_pdf(pdf_path, doc_id, list((page_number,)), query_hint=query_hint)
+storage_control\services\turtle_geometry.py:661: "doc_id": doc_id,
+storage_control\services\vault_binary_pack.py:62: doc = doc_model.objects.order_by("-id").first()
+storage_control\services\warehouse_etazon_engine.py:5: item = PurchaseRequest.objects.filter(id=item_id).first() or PurchaseRequest.objects.order_by("-id").first()
+storage_control\services\warehouse_etazon_engine.py:11: doc_id = getattr(getattr(item, "document", None), "id", 80)
+storage_control\services\warehouse_etazon_engine.py:36: canonical_key=f"DOC-{doc_id}:ITEM-{item.id}",
+storage_control\services\warehouse_etazon_engine.py:45: "item_id": item.id, "doc_id": doc_id, "material": item.material_name,
+storage_control\services\warehouse_etazon_engine.py:46: "next_url": f"/wagon/9/aosr/?doc_id={doc_id}&accepted_item={item.id}",
+storage_control\services\warehouse_etazon_engine.py:47: "journal_url": f"/journals/?doc_id={doc_id}&accepted_item={item.id}",
+storage_control\services\warehouse_etazon_engine.py:58: return {"ok": True, "status": "STOP_FACTOR", "next_url": f"/bronetrain/?doc_id={doc_id}"}
+storage_control\services\yozhik_auto_healer.py:7: def reconcile_pdf_pages_volumes(doc_id: int) -> list[tuple[str, float, str]]:
+storage_control\services\yozhik_auto_healer.py:9: doc = DocM.objects.filter(id=doc_id).first()
+storage_control\services\yozhik_auto_healer.py:37: def auto_heal_document(doc_id: int | None, force: bool = False) -> int:
+storage_control\services\yozhik_auto_healer.py:38: if not doc_id:
+storage_control\services\yozhik_auto_healer.py:40: ckey = f"yozhik_healed_doc_{doc_id}"
+storage_control\services\yozhik_auto_healer.py:45: for r in PurchaseRequest.objects.filter(document_id=doc_id).order_by("id"):
+storage_control\services\yozhik_auto_healer.py:66: reconcile_pdf_pages_volumes(doc_id)
+storage_control\tests\test_05_staff_excel.py:64: url = f"{reverse('storage_control:export_staff_excel')}?doc_id={self.doc.id}"
+storage_control\tests\test_06_grid_and_router.py:101: url = f"{reverse('storage_control:export_dynamic_table')}?doc_id={doc.id}&idx=0"
+storage_control\tests\test_07_aosr_docx.py:30: "doc_id": self.doc.id,
+storage_control\tests\test_07_render_and_speed_benchmark.py:67: resp = client.get(f"/?doc_id={self.doc.id}")
+storage_control\tests\test_14_bronetrain_wagon1_continuity.py:19: f"/partner-league/?doc_id={doc.id}",
+storage_control\tests\test_14_bronetrain_wagon1_continuity.py:20: f"/executive-summary/?doc_id={doc.id}",
+storage_control\tests\test_14_bronetrain_wagon1_continuity.py:21: f"/ks2-ks3/?doc_id={doc.id}",
+storage_control\tests\test_35_wagon9_aosr_cube_api.py:13: self.assertEqual(self.client.get(f"/wagon/9/aosr/?doc_id={d.id}").status_code, 200)
+storage_control\tests\test_35_wagon9_aosr_cube_api.py:14: self.assertEqual(self.client.get(f"/api/fm/cube/?doc_id={d.id}").status_code, 200)
+storage_control\tests\test_39_reestr_344pr_export.py:9: self.assertEqual(self.client.get(f"/wagon/9/export-344pr/?doc_id={d.id}").status_code, 403)
+storage_control\tests\test_39_reestr_344pr_export.py:13: self.assertEqual(self.client.get(f"/wagon/9/export-344pr/?doc_id={d.id}").status_code, 200)
+storage_control\views.py:251: selected_doc_id = request.GET.get('doc_id')
+storage_control\views.py:254: if selected_doc_id and selected_doc_id.isdigit():
+storage_control\views.py:255: active_doc = Document.objects.filter(owner=current_owner, id=int(selected_doc_id)).first()
+storage_control\views.py:434: def _background_turbo_parse(target_doc_id: int, operator_label: str, do_tg: bool):
+storage_control\views.py:438: d_obj = Document.objects.filter(id=target_doc_id).first()
+storage_control\views.py:456: return redirect(f"{reverse('storage_control:dashboard')}?doc_id={doc.id}")
+storage_control\views.py:484: 'doc_id': None,
+storage_control\views.py:526: 'doc_id': page.document.id,
+storage_control\views.py:644: doc_id = request.GET.get("doc_id")
+storage_control\views.py:645: doc = Document.objects.filter(id=int(doc_id)).first() if (doc_id and doc_id.isdigit()) else None
+storage_control\views.py:661: doc_id = request.GET.get("doc_id")
+storage_control\views.py:662: parsed_id = int(doc_id) if (doc_id and doc_id.isdigit()) else None
+storage_control\views.py:664: xlsx_bytes = build_customer_gpr_excel(doc_id=parsed_id)
+storage_control\views.py:678: doc_id = request.GET.get("doc_id")
+storage_control\views.py:679: doc = Document.objects.filter(id=int(doc_id)).first() if (doc_id and doc_id.isdigit()) else Document.objects.order_by("-
+storage_control\views.py:755: selected_doc_id = (request.GET.get("doc_id") or "").strip()
+storage_control\views.py:760: if selected_doc_id.isdigit():
+storage_control\views.py:761: pages_qs = pages_qs.filter(document_id=int(selected_doc_id))
+storage_control\views.py:779: c["doc_id"] = doc_obj.id
+storage_control\views.py:784: ctx["selected_doc_id"] = selected_doc_id
+storage_control\views.py:837: doc_id = request.GET.get("doc_id")
+storage_control\views.py:839: doc = Document.objects.filter(id=doc_id).first()
+storage_control\views.py:1520: sel_doc_pl = request.GET.get("doc_id") or ""
+storage_control\views.py:1521: radar = sync_all_tomes_prices(allowed_doc_ids=(None if request.GET.get("staff") == "1" else request.session.get("client_
+storage_control\views.py:1688: cids = request.session.get("client_doc_ids", [])
+storage_control\views.py:1691: request.session["client_doc_ids"] = cids
+storage_control\views.py:1694: last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first()
+storage_control\views.py:1699: cids = request.session.get("client_doc_ids", [])
+storage_control\views.py:1702: request.session["client_doc_ids"] = cids
+storage_control\views.py:1706: request.session["client_doc_ids"] = []
+storage_control\views.py:1715: cids = request.session.get("client_doc_ids")
+storage_control\views.py:1722: last_d = DocM.objects.order_by("-id").first()
+storage_control\views.py:1738: active_doc_obj = next((d for d in docs_list if str(d.id) == str(request.GET.get("doc_id"))), next(iter(docs_list), None)
+storage_control\views.py:1785: last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first()
+storage_control\views.py:1790: cids = list(request.session.get("client_doc_ids", []))
+storage_control\views.py:1793: request.session["client_doc_ids"] = cids
+storage_control\views.py:1854: did = request.GET.get("doc_id")
+storage_control\views.py:1855: doc = DocM.objects.filter(id=did).first() if did else DocM.objects.order_by("-id").first()
+storage_control\views.py:1864: did = request.GET.get("doc_id")
+storage_control\views.py:1866: doc = DocM.objects.filter(id=did).first() if did else DocM.objects.order_by("-id").first()
+storage_control\views.py:1903: did = request.GET.get("doc_id")
+storage_control\views.py:1984: doc_id = request.GET.get("doc_id")
+storage_control\views.py:1985: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2014: <a href='/wagon/2/?doc_id={did}' style='color:#38bdf8;'>← Вагон 2 (Склад)</a> |
+storage_control\views.py:2019: <input type='hidden' name='doc_id' value='{did}'>
+storage_control\views.py:2035: doc_id = request.GET.get("doc_id") or request.POST.get("doc_id")
+storage_control\views.py:2036: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2049: <div><a href='/wagon/2/?doc_id={did}' style='color:#38bdf8;'>← Склад</a> | <a href='/wagon/3/?doc_id={did}' style='color
+storage_control\views.py:2052: <input type='hidden' name='doc_id' value='{did}'>
+storage_control\views.py:2082: doc_id = request.GET.get("doc_id")
+storage_control\views.py:2083: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2125: doc_id = request.GET.get("doc_id")
+storage_control\views.py:2126: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2149: <div><a href='/wagon/3/?doc_id={did}' style='color:#38bdf8;'>← Вагон 3</a> | <a href='/wagon/9/export-344pr/?doc_id={did
+storage_control\views.py:2163: doc_id = request.GET.get("doc_id")
+storage_control\views.py:2164: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2173: doc = DocM.objects.order_by("-id").first()
+storage_control\views.py:2189: <a href='/wagon/2/?doc_id={did}' style='background:#0f172a;border:1px solid #0ea5e9;border-radius:12px;padding:14px;text
+storage_control\views.py:2190: <a href='/wagon/2/ttn/?doc_id={did}' style='background:#0f172a;border:1px solid #0ea5e9;border-radius:12px;padding:14px;
+storage_control\views.py:2191: <a href='/wagon/3/?doc_id={did}&area=120' style='background:#0f172a;border:1px solid #10b981;border-radius:12px;padding:
+storage_control\views.py:2192: <a href='/wagon/9/aosr/?doc_id={did}' style='background:#0f172a;border:1px solid #10b981;border-radius:12px;padding:14px
+storage_control\views.py:2210: doc = DocM.objects.order_by("-id").first()
+storage_control\views.py:2219: f"<div>{f'<a href="{m["url"]}?doc_id={did}" style="color:#38bdf8;font-size:12px;font-weight:700;">\u041e\u0442\u043a\u04
+storage_control\views.py:2247: doc_id = request.GET.get("doc_id")
+storage_control\views.py:2248: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2283: doc_id = request.GET.get("doc_id")
+storage_control\views.py:2284: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2305: <a href='/tasks/grid/?doc_id={did}&format=docx' style='padding:7px 14px;border-radius:8px;background:#0ea5e9;color:#0206
+storage_control\views.py:2306: <a href='/tasks/grid/?doc_id={did}&format=jsonld' style='padding:7px 14px;border-radius:8px;border:1px solid #34d399;col
+storage_control\views.py:2323: doc = DocM.objects.order_by("-id").first()
+storage_control\views.py:2341: doc = DocM.objects.order_by("-id").first()
+storage_control\views.py:2366: <a href='/wagon/9/aosr/?doc_id={did}' style='padding:9px 16px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;t
+storage_control\views.py:2382: doc = DocM.objects.order_by("-id").first()
+storage_control\views.py:2422: doc_id = request.GET.get("doc_id")
+storage_control\views.py:2423: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2455: doc = DocM.objects.order_by("-id").first()
+storage_control\views.py:2506: doc = DocM.objects.order_by("-id").first()
+storage_control\views.py:2590: <a href='/tasks/grid/?doc_id={did}&format=docx' style='display:block;padding:9px 12px;background:#1e293b;color:#c084fc;b
+storage_control\views.py:2666: doc_id = request.GET.get("doc_id")
+storage_control\views.py:2667: doc = DocM.objects.filter(id=doc_id).first() if doc_id else DocM.objects.order_by("-id").first()
+storage_control\views.py:2760: prof = PortalComposerProfile.objects.filter(id=profile_id).first() if profile_id else PortalComposerProfile.objects.orde
+storage_control\views.py:2976: const etalonUrl = docMatch ? `/wagon/1/?doc_id=${{docMatch[1]}}#turtle-cuts` : '/wagon/1/#turtle-cuts';

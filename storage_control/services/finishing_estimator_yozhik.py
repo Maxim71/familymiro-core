@@ -1,105 +1,67 @@
-import json, os, re
 from datetime import datetime
-from storage_control.models import PurchaseRequest, KeyChangeAuditLog
+from storage_control.models import KeyChangeAuditLog
 
-FINISHING_TEMPLATES = [
-    {
-        "zone": "\u0421\u0442\u0435\u043d\u044b (\u0433\u0430\u0437\u043e\u0431\u043b\u043e\u043a \u0440\u043e\u0432\u043d\u044b\u0439 \u2192 \u043f\u043e\u0434 \u043e\u0431\u043e\u0438)",
-        "work": "\u0413\u0440\u0443\u043d\u0442\u043e\u0432\u043a\u0430, \u0431\u0430\u0437\u043e\u0432\u0430\u044f + \u0444\u0438\u043d\u0438\u0448\u043d\u0430\u044f \u0448\u043f\u0430\u043a\u043b\u0451\u0432\u043a\u0430, \u043f\u043e\u043a\u043b\u0435\u0439\u043a\u0430 \u043e\u0431\u043e\u0435\u0432",
-        "material": "\u0413\u0440\u0443\u043d\u0442 \u0433\u043b\u0443\u0431. \u043f\u0440\u043e\u043d\u0438\u043a\u043d., \u0448\u043f\u0430\u043a\u043b\u0451\u0432\u043a\u0430 \u043f\u043e\u043b\u0438\u043c\u0435\u0440\u043d\u0430\u044f, \u043a\u043b\u0435\u0439 + \u043e\u0431\u043e\u0438 (\u043a\u043e\u044d\u0444. \u0441\u0442\u0435\u043d 2.4)",
-        "area_mult": 2.4,
-        "unit": "\u043c2",
-        "rate_rub": 1450.0,
-        "client_question": "\u041a\u0430\u043a\u0438\u0435 \u043e\u0431\u043e\u0438 \u0432\u044b\u0431\u0438\u0440\u0430\u0435\u043c (\u0444\u043b\u0438\u0437\u0435\u043b\u0438\u043d / \u0432\u0438\u043d\u0438\u043b / \u043f\u043e\u0434 \u043f\u043e\u043a\u0440\u0430\u0441\u043a\u0443) \u0438 \u043a\u0430\u043a\u043e\u0439 \u0446\u0432\u0435\u0442/\u043e\u0442\u0442\u0435\u043d\u043e\u043a?"
-    },
-    {
-        "zone": "\u041e\u043a\u043e\u043d\u043d\u044b\u0435 \u043f\u0440\u043e\u0451\u043c\u044b + \u043f\u043e\u0434\u043e\u043a\u043e\u043d\u043d\u0438\u043a\u0438",
-        "work": "\u0423\u0442\u0435\u043f\u043b\u0435\u043d\u0438\u0435 \u0438 \u043e\u0442\u0434\u0435\u043b\u043a\u0430 \u043e\u0442\u043a\u043e\u0441\u043e\u0432 + \u043c\u043e\u043d\u0442\u0430\u0436 \u043f\u043e\u0434\u043e\u043a\u043e\u043d\u043d\u0438\u043a\u043e\u0432",
-        "material": "\u041f\u043e\u0434\u043e\u043a\u043e\u043d\u043d\u0438\u043a (\u041f\u0412\u0425 Danke/Moeller \u0438\u043b\u0438 \u0434\u0435\u0440\u0435\u0432\u043e), \u0441\u044d\u043d\u0434\u0432\u0438\u0447-\u043f\u0430\u043d\u0435\u043b\u0438, \u043f\u0435\u043d\u0430, \u0433\u0435\u0440\u043c\u0435\u0442\u0438\u043a",
-        "area_mult": 0.12,
-        "unit": "\u043f\u0440\u043e\u0451\u043c",
-        "rate_rub": 6800.0,
-        "client_question": "\u041f\u043e\u0434\u043e\u043a\u043e\u043d\u043d\u0438\u043a\u0438 \u0441\u0442\u0430\u0432\u0438\u043c \u0431\u0435\u043b\u044b\u0435 \u043c\u0430\u0442\u043e\u0432\u044b\u0435, \u043f\u043e\u0434 \u0434\u0435\u0440\u0435\u0432\u043e \u0438\u043b\u0438 \u043a\u0430\u043c\u0435\u043d\u044c?"
-    },
-    {
-        "zone": "\u0412\u0430\u043d\u043d\u0430\u044f + \u043c\u0430\u043b\u0435\u043d\u044c\u043a\u0430\u044f \u0434\u0443\u0448\u0435\u0432\u0430\u044f (\u043f\u043e\u043b\u044b \u0438 \u0441\u0442\u0435\u043d\u044b)",
-        "work": "\u0413\u0438\u0434\u0440\u043e\u0438\u0437\u043e\u043b\u044f\u0446\u0438\u044f \u043c\u043e\u043a\u0440\u044b\u0445 \u0437\u043e\u043d, \u0443\u043a\u043b\u0430\u0434\u043a\u0430 \u043f\u043b\u0438\u0442\u043a\u0438 \u043f\u043e\u043b/\u0441\u0442\u0435\u043d\u044b, \u0437\u0430\u0442\u0438\u0440\u043a\u0430",
-        "material": "\u0413\u0438\u0434\u0440\u043e\u0438\u0437\u043e\u043b\u044f\u0446\u0438\u044f + \u043b\u0435\u043d\u0442\u0430, \u043a\u043b\u0435\u0439 \u04212, \u043f\u043b\u0438\u0442\u043a\u0430/\u043a\u0435\u0440\u0430\u043c\u043e\u0433\u0440\u0430\u043d\u0438\u0442, \u044d\u043f\u043e\u043a\u0441\u0438\u0434\u043d\u0430\u044f \u0437\u0430\u0442\u0438\u0440\u043a\u0430",
-        "area_mult": 0.42,
-        "unit": "\u043c2",
-        "rate_rub": 3200.0,
-        "client_question": "\u041a\u0430\u043a\u043e\u0439 \u0444\u043e\u0440\u043c\u0430\u0442 \u0438 \u0446\u0432\u0435\u0442 \u043f\u043b\u0438\u0442\u043a\u0438 \u0432\u044b\u0431\u0440\u0430\u043b\u0438 \u0434\u043b\u044f \u0432\u0430\u043d\u043d\u043e\u0439 \u0438 \u043c\u0430\u043b\u0435\u043d\u044c\u043a\u043e\u0439 \u0434\u0443\u0448\u0435\u0432\u043e\u0439 (60\u00d760 / 120\u00d760 / \u043c\u043e\u0437\u0430\u0438\u043a\u0430)?"
-    },
-    {
-        "zone": "\u041f\u043e\u043b\u044b \u043f\u043e \u0434\u043e\u043c\u0443 (\u043a\u0432\u0430\u0440\u0446\u0432\u0438\u043d\u0438\u043b / \u043f\u0430\u0440\u043a\u0435\u0442\u043d\u0430\u044f \u0434\u043e\u0441\u043a\u0430 / \u043b\u0430\u043c\u0438\u043d\u0430\u0442)",
-        "work": "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430 \u043e\u0441\u043d\u043e\u0432\u0430\u043d\u0438\u044f, \u0443\u043a\u043b\u0430\u0434\u043a\u0430 \u043f\u043e\u043a\u0440\u044b\u0442\u0438\u044f + \u043c\u043e\u043d\u0442\u0430\u0436 \u043f\u043b\u0438\u043d\u0442\u0443\u0441\u0430",
-        "material": "\u041a\u0432\u0430\u0440\u0446\u0432\u0438\u043d\u0438\u043b SPC / \u041f\u0430\u0440\u043a\u0435\u0442\u043d\u0430\u044f \u0434\u043e\u0441\u043a\u0430 / \u041b\u0430\u043c\u0438\u043d\u0430\u0442 33 \u043a\u043b. + \u043f\u043e\u0434\u043b\u043e\u0436\u043a\u0430 + \u043f\u043b\u0438\u043d\u0442\u0443\u0441",
-        "area_mult": 0.88,
-        "unit": "\u043c2",
-        "rate_rub": 1650.0,
-        "client_question": "\u0427\u0442\u043e \u0443\u0442\u0432\u0435\u0440\u0436\u0434\u0430\u0435\u043c \u043d\u0430 \u043f\u043e\u043b\u044b \u0438 \u043a\u0430\u043a\u043e\u0439 \u0446\u0432\u0435\u0442 \u0434\u0435\u0440\u0435\u0432\u0430: 1) \u041a\u0432\u0430\u0440\u0446\u0432\u0438\u043d\u0438\u043b SPC, 2) \u041f\u0430\u0440\u043a\u0435\u0442\u043d\u0430\u044f \u0434\u043e\u0441\u043a\u0430, 3) \u041b\u0430\u043c\u0438\u043d\u0430\u0442?"
-    },
-]
+REGION_COEFFS = {
+    "TULA": {"title": "Тула и Тульская область (коммерч. индекс ТЕР-71)", "mult": 1.48},
+    "MOSCOW": {"title": "Москва и МО (коммерч. индекс ТСН)", "mult": 1.82},
+    "CFO": {"title": "ЦФО / Регионы РФ", "mult": 1.38},
+}
 
-def build_house_finishing_kp(area_m2: float = 90.0, client_name: str = "\u0420\u044b\u0431\u043a\u0438\u043d (\u0414\u043e\u043c)", save_to_db: bool = True) -> dict:
-    area = max(10.0, float(area_m2 or 90.0))
-    rows = [
-        {"zone": "0. \u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u0440\u0430\u0431\u043e\u0442\u044b \u0438 \u0437\u0430\u0449\u0438\u0442\u0430", "work": "\u0423\u043a\u0440\u044b\u0442\u0438\u0435 \u0434\u0432\u0435\u0440\u0438, \u043e\u043a\u043e\u043d, \u0440\u0430\u0434\u0438\u0430\u0442\u043e\u0440\u043e\u0432 \u0438 \u043f\u043e\u043b\u0430, \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 \u0441\u0432\u0435\u0442/\u0441\u0430\u043d\u0443\u0437\u0435\u043b, \u0432\u044b\u043d\u043e\u0441 \u043c\u0443\u0441\u043e\u0440\u0430", "material": "\u041e\u0440\u0433\u0430\u043b\u0438\u0442 (\u0414\u0412\u041f), \u043f\u043b\u0451\u043d\u043a\u0430 150 \u043c\u043a\u043c, \u043c\u0430\u043b\u044f\u0440\u043d\u044b\u0439 \u0441\u043a\u043e\u0442\u0447, \u043c\u0435\u0448\u043a\u0438 120\u043b", "qty": round(area_m2, 1), "unit": "\u043c2", "sum_rub": round(area_m2 * 250)},
-        {"zone": "\u041f\u043e\u0442\u043e\u043b\u043a\u0438 (\u043f\u043e \u0432\u0441\u0435\u043c\u0443 \u0434\u043e\u043c\u0443)", "work": "\u041c\u043e\u043d\u0442\u0430\u0436 \u043d\u0430\u0442\u044f\u0436\u043d\u044b\u0445 \u043f\u043e\u0442\u043e\u043b\u043a\u043e\u0432 + \u0437\u0430\u043a\u043b\u0430\u0434\u043d\u044b\u0435 \u043f\u043e\u0434 \u0441\u0432\u0435\u0442", "material": "\u041f\u043e\u043b\u043e\u0442\u043d\u043e \u041f\u0412\u0425 / \u0442\u043a\u0430\u043d\u044c, \u0442\u0435\u043d\u0435\u0432\u043e\u0439 \u043f\u0440\u043e\u0444\u0438\u043b\u044c", "qty": round(area_m2, 1), "unit": "\u043c2", "sum_rub": round(area_m2 * 1350)},
-        {"zone": "\u042d\u043b\u0435\u043a\u0442\u0440\u0438\u043a\u0430 (\u0448\u0442\u0440\u043e\u0431\u044b, \u043f\u043e\u0434\u0440\u043e\u0437\u0435\u0442\u043d\u0438\u043a\u0438, \u0449\u0438\u0442\u043e\u043a)", "work": "\u0428\u0442\u0440\u043e\u0431\u043b\u0435\u043d\u0438\u0435, \u043a\u0430\u0431\u0435\u043b\u044c \u0432 \u0433\u043e\u0444\u0440\u0435, \u0432\u043c\u0430\u0437\u043a\u0430 \u043f\u043e\u0434\u0440\u043e\u0437\u0435\u0442\u043d\u0438\u043a\u043e\u0432, \u0441\u0431\u043e\u0440\u043a\u0430 \u0449\u0438\u0442\u0430 \u0438 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0440\u043e\u0437\u0435\u0442\u043e\u043a/\u0432\u044b\u043a\u043b\u044e\u0447\u0430\u0442\u0435\u043b\u0435\u0439", "material": "\u0412\u0412\u0413\u043d\u0433-LS, \u0433\u043e\u0444\u0440\u0430, \u043f\u043e\u0434\u0440\u043e\u0437\u0435\u0442\u043d\u0438\u043a\u0438, \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u044b + \u0440\u0430\u043c\u043a\u0438/\u043c\u0435\u0445\u0430\u043d\u0438\u0437\u043c\u044b (\u043d\u0430 \u0441\u043e\u0433\u043b.)", "qty": round(area_m2 * 0.5), "unit": "\u0442\u043e\u0447\u0435\u043a", "sum_rub": round(area_m2 * 0.5 * 2200)},
-        {"zone": "\u041e\u0441\u0432\u0435\u0449\u0435\u043d\u0438\u0435, \u0431\u0440\u0430 \u0438 \u0434\u043e\u043c\u043e\u0444\u043e\u043d (\u0441\u043b\u0430\u0431\u043e\u0442\u043e\u0447\u043a\u0430)", "work": "\u0412\u044b\u0432\u043e\u0434\u044b \u0438 \u043c\u043e\u043d\u0442\u0430\u0436 \u0441\u0432\u0435\u0442\u0438\u043b\u044c\u043d\u0438\u043a\u043e\u0432/\u0431\u0440\u0430, \u043f\u0440\u043e\u043a\u043b\u0430\u0434\u043a\u0430 \u043b\u0438\u043d\u0438\u0438 \u0438 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043a\u0430 \u0434\u043e\u043c\u043e\u0444\u043e\u043d\u0430 / \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442\u0430", "material": "\u0421\u0432\u0435\u0442\u0438\u043b\u044c\u043d\u0438\u043a\u0438, \u0431\u0440\u0430, \u0432\u0438\u0434\u0435\u043e\u0434\u043e\u043c\u043e\u0444\u043e\u043d + \u0432\u044b\u0437\u044b\u0432\u043d\u0430\u044f \u043f\u0430\u043d\u0435\u043b\u044c (\u043d\u0430 \u0441\u043e\u0433\u043b.)", "qty": round(area_m2 * 0.2), "unit": "\u0442\u043e\u0447\u0435\u043a", "sum_rub": round(area_m2 * 0.2 * 2100)},
+def detect_region_code(text: str) -> str:
+    low = (text or "").lower()
+    if any(k in low for k in ("моск", "мск", "подмоск", "химки", "одинц", "подольск")):
+        return "MOSCOW"
+    if any(k in low for k in ("тул", "новомоск", "щекин", "алексин", "узлов", "71")):
+        return "TULA"
+    return "TULA"
 
-        {"zone": "\u0421\u0442\u0435\u043d\u044b (\u0432\u044b\u0440\u0430\u0432\u043d\u0438\u0432\u0430\u043d\u0438\u0435)", "work": "\u0428\u0442\u0443\u043a\u0430\u0442\u0443\u0440\u043a\u0430 \u0441\u0442\u0435\u043d \u043f\u043e \u043c\u0430\u044f\u043a\u0430\u043c + \u0433\u0440\u0443\u043d\u0442", "material": "\u0413\u0438\u043f\u0441\u043e\u0432\u0430\u044f \u0448\u0442\u0443\u043a\u0430\u0442\u0443\u0440\u043a\u0430 + \u043c\u0430\u044f\u043a\u0438 6 \u043c\u043c", "qty": 270.0, "unit": "\u043c2", "sum_rub": 150600},
-        ]
-    questions = []
+def build_house_finishing_kp(area_m2: float = 90.0, client_name: str = "Объект", save_to_db: bool = True, region: str = "") -> dict:
+    reg_code = region.upper() if region.upper() in REGION_COEFFS else detect_region_code(client_name)
+    reg = REGION_COEFFS[reg_code]
+    k = reg["mult"]
+
+    walls_m2 = round(area_m2 * 2.7, 1)
+    wet_m2 = round(area_m2 * 0.22, 1)
+    slopes_lm = round(area_m2 * 0.58, 1)
+    sills_cnt = max(4, round(area_m2 / 8.2))
+
+    raw_rows = [
+        ("0. Подготовка и защита", "Укрытие проёмов, грунтовка, вынос мусора, разметка", "Оргалит, плёнка 150 мкм, грунт", area_m2, "м2", 180),
+        ("1. Выравнивание и стены", "Штукатурка по маякам, шпаклёвка, обои/покраска", "Смесь гипсовая, сетка 5х5, обои/краска", walls_m2, "м2", 1320),
+        ("2. Полы под ключ", "Нивелир-масса, подложка, укладка SPC/ламината, плинтус", "Кварцвинил SPC 42 кл., подложка, плинтус", area_m2, "м2", 950),
+        ("3. Санузел и душевая", "Гидроизоляция 2 слоя, облицовка керамогранитом, затирка", "Керамогранит 60х60/120х60, клей C2TE S1", wet_m2, "м2", 2450),
+        ("4. Откосы и подоконники", "Утепление откосов, монтаж подоконников с герметизацией", "Подоконники Danke/Moeller, сэндвич-панель", sills_cnt, "шт.", 3600),
+        ("5. Инженерный и IT-контроль", "Технадзор прораба, фото-фиксация Сокол, гарантия 24 мес.", "Цифровой паспорт объекта + страховка 10%", 1.0, "компл.", 38000),
+    ]
+
+    rows = []
     total_rub = 0.0
+    for zone, work, mat, qty, unit, base_rate in raw_rows:
+        rate = round(base_rate * k) if unit != "компл." else round(base_rate * (area_m2 / 90.0))
+        s = round(qty * rate)
+        total_rub += s
+        rows.append({"zone": zone, "work": work, "material": mat, "qty": qty, "unit": unit, "rate_rub": rate, "sum_rub": s})
 
-    DocM = PurchaseRequest._meta.get_field("document").related_model
-    doc = None
-    if save_to_db:
-        doc, _ = DocM.objects.get_or_create(title=f"[\u041e\u0442\u0434\u0435\u043b\u043a\u0430 {int(area)}\u043c2] {client_name}")
-
-    for idx, t in enumerate(FINISHING_TEMPLATES, 1):
-        qty = round(area * t["area_mult"], 1)
-        if t["unit"] == "\u043f\u0440\u043e\u0451\u043c":
-            qty = max(4.0, round(qty))
-        row_sum = round(qty * t["rate_rub"], 2)
-        total_rub += row_sum
-        rows.append({
-            "num": idx,
-            "zone": t["zone"],
-            "work": t["work"],
-            "material": t["material"],
-            "qty": qty,
-            "unit": t["unit"],
-            "rate_rub": t["rate_rub"],
-            "sum_rub": row_sum,
-        })
-        questions.append(f"{idx}. {t['client_question']}")
-        if save_to_db and doc:
-            PurchaseRequest.objects.get_or_create(
-                document=doc,
-                material_name=f"{t['zone']} ? {t['material'][:65]}",
-                defaults={"required_qty": qty, "deficit_qty": qty, "unit": t["unit"]},
-            )
+    split = {
+        "masters_fot_rub": round(total_rub * 0.42),
+        "prorab_rub": round(total_rub * 0.11),
+        "it_architect_rub": round(total_rub * 0.08),
+        "company_margin_rub": round(total_rub * 0.14),
+        "materials_reserve_rub": round(total_rub * 0.25),
+    }
 
     if save_to_db:
-        try:
-            KeyChangeAuditLog.objects.create(
-                action="YOZHIK_CLIENT_SYNC_QUESTIONS",
-                canonical_key=f"HOUSE-{int(area)}M2",
-                old_alias=client_name[:60],
-                new_alias=f"\u0421\u043c\u0435\u0442\u0430 {total_rub:,.0f} \u0440\u0443\u0431. + 4 \u0432\u043e\u043f\u0440\u043e\u0441\u0430 \u0432 TG-\u0431\u043e\u0442",
-                scope="client_sync",
-            )
-        except Exception:
-            pass
+        KeyChangeAuditLog.objects.create(action="COMMERCIAL_KP_BUILT", canonical_key=client_name[:40], old_alias=reg_code, new_alias=f"TOTAL:{total_rub:.0f}", scope="kp_engine")
 
     return {
-        "client": client_name,
-        "area_m2": area,
-        "doc_id": getattr(doc, "id", 0),
+        "client_name": client_name,
+        "region_code": reg_code,
+        "region_title": reg["title"],
+        "area_m2": area_m2,
+        "walls_m2": walls_m2,
+        "slopes_lm": slopes_lm,
+        "total_rub": total_rub,
+        "profit_split": split,
         "rows": rows,
-        "total_rub": round(total_rub, 2),
-        "questions": questions,
+        "generated_at": datetime.now().strftime("%d.%m.%Y %H:%M"),
     }

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Менеджер проектов · 4 этапа и фото узлов</title>
+</head>
+<body style="background:#050914;color:#e2e8f0;font-family:system-ui;padding:20px;max-width:1240px;margin:auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <span style="background:#0ea5e922;color:#38bdf8;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">ПОРТФЕЛЬ ОБЪЕКТОВ · 4 ЧЕСТНЫХ ЭТАПА · {{ region_title }}</span>
+      <h1 style="margin:6px 0 0;font-size:21px;">Объект #{{ client_id }}: {{ client_name }} ({{ area_m2 }} м&sup2;)</h1>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="/client/{{ client_id }}/" style="padding:8px 13px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:12px;font-weight:700;">Кабинет клиента &rarr;</a>
+      <a href="/site-issues/" style="padding:8px 13px;border-radius:8px;border:1px solid #f59e0b;color:#fbbf24;text-decoration:none;font-size:12px;font-weight:700;">SiteIssue (узлы)</a>
+      <a href="/warehouse/m15/" style="padding:8px 13px;border-radius:8px;border:1px solid #38bdf8;color:#38bdf8;text-decoration:none;font-size:12px;font-weight:700;">Склад М-15</a>
+    </div>
+  </div>
+
+  {% if zhuk_alerts %}
+  <div style="background:#1e293b;border:1px solid #f59e0b;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+      <b style="color:#fbbf24;">Уведомления от Жука: клиент сбросил данные ({{ zhuk_alerts|length }})</b>
+      <a href="?client_id={{ client_id }}&ack_zhuk=1" style="color:#94a3b8;text-decoration:none;font-size:11px;">Отметить прочитанным</a>
+    </div>
+    {% for al in zhuk_alerts %}
+      <div style="margin-top:4px;">
+        <a href="?client_id={{ al.client_id }}" style="color:#38bdf8;font-weight:700;text-decoration:none;">#{{ al.client_id }} {{ al.client_name }}</a>
+        &mdash; {{ al.text }}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if fleet_mode == "STANDBY" %}
+  <div style="background:#0f172a;border:1px solid #38bdf8;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;color:#7dd3fc;">
+    <b>Режим ожидания нового проекта (STANDBY):</b> все прошлые объекты закрыты в Вечность. Как только поступит новый проект, все 9 вагонов поэтапно подхватят свои задачи.
+  </div>
+  {% elif fleet_wagons %}
+  <div style="background:#0b1222;border:1px solid #10b98166;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:11px;color:#cbd5e1;">
+    <b style="color:#34d399;">Поэтапный подхват 9 вагонов ({{ fleet_wagons|length }}/9):</b>
+    {% for w in fleet_wagons %}<div style="margin-top:2px;">&bull; {{ w.note }}</div>{% endfor %}
+  </div>
+  {% endif %}
+  <div style="background:#0b1222;border:1px solid #1e293b;border-radius:12px;padding:12px;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+      <b style="font-size:12px;color:#94a3b8;">Ведение нескольких объектов ({{ portfolio|length }}):</b>
+      <form method="post" style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% csrf_token %}
+        <input type="hidden" name="stage_action" value="create_client">
+        <input type="text" name="quick_client_name" required placeholder="Новый объект (напр. Дом 115 м2)" style="padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;min-width:210px;">
+        <button type="submit" style="padding:6px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">+ Добавить объект</button>
+      </form>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      {% for item in portfolio %}
+        <span style="display:inline-flex;align-items:center;border-radius:8px;overflow:hidden;border:1px solid {% if item.active %}#38bdf8{% else %}#334155{% endif %};background:{% if item.active %}#0284c7{% else %}#0f172a{% endif %};">
+          <a href="?client_id={{ item.id }}" style="padding:6px 8px 6px 10px;text-decoration:none;font-size:12px;color:{% if item.active %}#fff{% else %}#cbd5e1{% endif %};">#{{ item.id }} {{ item.name|truncatechars:24 }} &middot; <b>Эт. {{ item.stage }}/4</b></a>
+          <form method="post" style="margin:0;display:inline;">{% csrf_token %}<input type="hidden" name="client_id" value="{{ item.id }}"><input type="hidden" name="stage_action" value="archive_to_vault"><button type="submit" title="Убрать в вечность (.bin)" style="border:none;background:transparent;color:#fca5a5;padding:6px 8px 6px 2px;cursor:pointer;font-weight:900;font-size:13px;">&times;</button></form>
+        </span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:12px;margin-bottom:14px;">
+    <div style="background:#0b1222;border:1px solid {% if current_stage == 1 %}#38bdf8{% else %}#1e293b{% endif %};border-radius:12px;padding:13px;">
+      <div style="font-size:11px;font-weight:800;color:#38bdf8;">ЭТАП 1 · ВХОД И ГЕОМЕТРИЯ</div>
+      <div style="font-size:13px;font-weight:700;margin:5px 0;">Проверка плана, снятие вопросов и автоформирование КП</div>
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">Расчёт КП: <b style="color:#fff;">{{ total_rub }} &#8381;</b></div>
+      <a href="/turtle-audit/" style="font-size:12px;color:#38bdf8;text-decoration:none;font-weight:700;">Открыть проверку геометрии &rarr;</a>
+    </div>
+
+    <div style="background:#0b1222;border:1px solid {% if current_stage == 2 %}#fbbf24{% else %}#1e293b{% endif %};border-radius:12px;padding:13px;">
+      <div style="font-size:11px;font-weight:800;color:#fbbf24;">ЭТАП 2 · ГРАФИК И ОТПРАВКА КП</div>
+      <div style="font-size:12px;color:#cbd5e1;margin:5px 0 9px;">
+        {% if kp_confirmed %}КП подтверждено заказчиком.{% elif kp_sent %}КП отправлено. Ожидаем подтверждения.{% else %}КП ещё не отправлено заказчику.{% endif %}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% if not kp_sent %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="client_id" value="{{ client_id }}"><input type="hidden" name="stage_action" value="send_kp"><button type="submit" style="padding:6px 10px;border-radius:7px;border:none;background:#0284c7;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Отправить КП</button></form>
+        {% elif not kp_confirmed %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="client_id" value="{{ client_id }}"><input type="hidden" name="stage_action" value="confirm_kp"><button type="submit" style="padding:6px 10px;border-radius:7px;border:none;background:#10b981;color:#020617;font-size:11px;font-weight:800;cursor:pointer;">Подтвердить КП</button></form>
+          <form method="post">{% csrf_token %}<input type="hidden" name="client_id" value="{{ client_id }}"><input type="hidden" name="stage_action" value="rollback_to_1"><button type="submit" style="padding:6px 10px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#cbd5e1;font-size:11px;cursor:pointer;">&larr; Назад к правке</button></form>
+        {% else %}
+          <form method="post">{% csrf_token %}<input type="hidden" name="client_id" value="{{ client_id }}"><input type="hidden" name="stage_action" value="rollback_to_1"><button type="submit" style="padding:6px 10px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#94a3b8;font-size:11px;cursor:pointer;">&larr; Вернуть на этап 1</button></form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="background:#0b1222;border:1px solid {% if current_stage == 3 %}#10b981{% else %}#1e293b{% endif %};border-radius:12px;padding:13px;">
+      <div style="font-size:11px;font-weight:800;color:#34d399;">ЭТАП 3 · СНАБЖЕНИЕ И БРИГАДЫ</div>
+      {% if not kp_confirmed %}
+        <div style="font-size:12px;color:#64748b;margin-top:6px;">Заблокировано до подтверждения КП на этапе 2.</div>
+      {% else %}
+        <div style="font-size:12px;color:#cbd5e1;margin:5px 0 8px;">Приёмок ТМЦ: <b>{{ accepted_materials }}</b>{% if lagging %} &middot; <span style="color:#fbbf24;font-weight:700;">Отставание: выдано задание прорабу</span>{% endif %}</div>
+        <form method="post">{% csrf_token %}<input type="hidden" name="client_id" value="{{ client_id }}"><input type="hidden" name="stage_action" value="issue_prorab_task"><button type="submit" style="padding:6px 10px;border-radius:7px;border:none;background:#10b981;color:#020617;font-size:11px;font-weight:800;cursor:pointer;">Пошаговое задание прорабу</button></form>
+      {% endif %}
+    </div>
+
+    <div style="background:#0b1222;border:1px solid {% if current_stage == 4 %}#a855f7{% else %}#1e293b{% endif %};border-radius:12px;padding:13px;">
+      <div style="font-size:11px;font-weight:800;color:#c084fc;">ЭТАП 4 · СОКОЛ, ОЖР И КС-2</div>
+      {% if not kp_confirmed %}
+        <div style="font-size:12px;color:#64748b;margin-top:6px;">Нет подтверждённого КП — загрузка фото и акты закрыты.</div>
+      {% else %}
+        <form method="post" enctype="multipart/form-data" style="display:grid;gap:6px;margin-top:6px;">
+          {% csrf_token %}
+          <input type="hidden" name="client_id" value="{{ client_id }}">
+          <input type="hidden" name="stage_action" value="record_real_fact">
+          <input type="text" name="fact_note" placeholder="Подпись узла (напр. Армирование лестницы)" style="padding:5px 8px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:11px;">
+          <input type="file" name="node_photo" accept="image/*" style="font-size:11px;color:#cbd5e1;">
+          <button type="submit" style="padding:6px 10px;border-radius:7px;border:none;background:#a855f7;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">Загрузить фото узла / факт</button>
+        </form>
+        {% if verified_actions_count > 0 %}
+          <form method="post" style="margin-top:6px;">{% csrf_token %}<input type="hidden" name="client_id" value="{{ client_id }}"><input type="hidden" name="stage_action" value="release_closing_acts"><button type="submit" style="padding:5px 10px;border-radius:7px;border:1px solid #a855f7;background:transparent;color:#d8b4fe;font-size:11px;cursor:pointer;">Выпустить акты / КС-2</button></form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div style="background:#0b1222;border:1px solid #10b98155;border-radius:12px;padding:10px 14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px;">
+    <div style="display:flex;gap:6px;align-items:center;background:#0f172a;border-radius:8px;padding:6px 8px;">
+      <span style="font-size:11px;color:#38bdf8;font-weight:700;">Кабинет КП:</span>
+      <input id="lnkCab" type="text" readonly value="{{ signed_cabinet_url }}" style="flex:1;min-width:0;background:transparent;border:none;color:#cbd5e1;font-size:11px;font-family:monospace;">
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('lnkCab').value)" style="padding:4px 9px;border-radius:6px;border:none;background:#0284c7;color:#fff;font-size:11px;cursor:pointer;">Копировать</button>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;background:#0f172a;border-radius:8px;padding:6px 8px;">
+      <span style="font-size:11px;color:#34d399;font-weight:700;">Пакет + Лига:</span>
+      <input id="lnkProp" type="text" readonly value="{{ signed_proposal_url }}" style="flex:1;min-width:0;background:transparent;border:none;color:#cbd5e1;font-size:11px;font-family:monospace;">
+      <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('lnkProp').value)" style="padding:4px 9px;border-radius:6px;border:none;background:#10b981;color:#020617;font-size:11px;font-weight:700;cursor:pointer;">Копировать</button>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;margin-bottom:14px;">
+    <div style="background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:14px;">
+      <h2 style="margin:0 0 8px;font-size:14px;color:#38bdf8;">Честный график работ (линия факта = 0 до подтверждения)</h2>
+      <svg width="100%" height="130" viewBox="0 0 360 130" style="background:#060b16;border-radius:10px;">
+        <line x1="25" y1="105" x2="345" y2="105" stroke="#334155" stroke-width="1"/>
+        <line x1="25" y1="15" x2="25" y2="105" stroke="#334155" stroke-width="1"/>
+        <polyline fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="4,3" points="25,105 105,82 185,58 265,35 340,18"/>
+        <polyline fill="none" stroke="{% if fact_pct == 0 %}#ef4444{% else %}#10b981{% endif %}" stroke-width="3" points="{{ fact_points }}"/>
+        <text x="32" y="24" fill="{% if fact_pct == 0 %}#fca5a5{% else %}#34d399{% endif %}" font-size="10">{{ fact_label }}</text>
+        <text x="32" y="38" fill="#94a3b8" font-size="10">План (ГЭСН / базовый график)</text>
+      </svg>
+    </div>
+
+    <div style="background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:14px;">
+      <h2 style="margin:0 0 8px;font-size:14px;color:#fbbf24;">Фото узлов в media/node_photos/{{ client_id }}/ ({{ photo_logs|length }})</h2>
+      {% if photo_logs %}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;">
+          {% for ph in photo_logs %}
+            <a href="{{ ph.url }}" target="_blank" style="display:block;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px;text-decoration:none;color:#cbd5e1;font-size:11px;">
+              <img src="{{ ph.url }}" alt="{{ ph.caption }}" style="width:100%;height:74px;object-fit:cover;border-radius:5px;display:block;margin-bottom:4px;">
+              <div>{{ ph.caption }}</div>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="font-size:12px;color:#64748b;padding:8px 0;">Реальных фото узлов по объекту #{{ client_id }} пока нет (0 файлов).</div>
+      {% endif %}
+      {% for fl in fact_logs %}
+        <div style="font-size:11px;color:#94a3b8;margin-top:4px;">&bull; {{ fl.caption }}</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div style="background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:14px;">
+    <h2 style="margin:0 0 8px;font-size:14px;color:#34d399;">Журнал сообщений по объекту #{{ client_id }}</h2>
+    <div style="max-height:140px;overflow-y:auto;font-size:12px;margin-bottom:8px;">
+      {% for msg in cascade_chat %}
+        <div style="padding:6px 8px;border-bottom:1px solid #1e293b;"><b style="color:#38bdf8;">[{{ msg.role }}]</b> {{ msg.text }}</div>
+      {% empty %}
+        <div style="font-size:12px;color:#64748b;padding:6px 0;">Сообщений по этому объекту ещё нет.</div>
+      {% endfor %}
+    </div>
+    <form method="post" style="display:flex;gap:6px;">
+      {% csrf_token %}
+      <input type="hidden" name="client_id" value="{{ client_id }}">
+      <input type="hidden" name="stage_action" value="chat_send">
+      <input type="text" name="chat_msg" required placeholder="Запись в журнал объекта..." style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:12px;">
+      <button type="submit" style="padding:7px 12px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-weight:700;font-size:12px;cursor:pointer;">Записать</button>
+    </form>
+  </div>
+</body>
+</html>

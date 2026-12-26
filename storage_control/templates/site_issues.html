@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>SiteIssue · Решатель полных узлов</title>
+</head>
+<body style="background:#050914;color:#e2e8f0;font-family:system-ui;padding:22px;max-width:1120px;margin:auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <span style="background:#f59e0b22;color:#fbbf24;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">SITEISSUE · ПОЛНЫЕ УЗЛЫ DAG + ГЭСН</span>
+      <h1 style="margin:6px 0 0;font-size:21px;">Решатель узлов: {{ client.name }}</h1>
+    </div>
+    <a href="/manager-project/" style="padding:8px 14px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:12px;font-weight:700;">&larr; Менеджер проекта</a>
+  </div>
+
+  {% if has_passport %}
+  <div style="background:#0b1222;border:1px solid #38bdf855;border-radius:14px;padding:13px 15px;margin-bottom:14px;font-size:12px;line-height:1.55;">
+    <div style="font-size:11px;font-weight:800;color:#38bdf8;margin-bottom:6px;">ПАСПОРТ ОБЪЕКТА ИЗ ШТАМПА / ТИТУЛА (ДЛЯ АОСР, ОЖР И ГАСН)</div>
+    {% if passport.doc_code %}<div><b>Шифр РД:</b> {{ passport.doc_code }}</div>{% endif %}
+    {% if passport.customer %}<div><b>Заказчик:</b> {{ passport.customer }}</div>{% endif %}
+    {% if passport.designer %}<div><b>Проектировщик:</b> {{ passport.designer }}</div>{% endif %}
+    {% if passport.sro or passport.email %}<div>{% if passport.sro %}<b>СРО:</b> {{ passport.sro }} {% endif %}{% if passport.email %}&middot; <b>E-mail:</b> {{ passport.email }}{% endif %}</div>{% endif %}
+    {% if passport.address or passport.cadastral %}<div>{% if passport.address %}<b>Адрес:</b> {{ passport.address }} {% endif %}{% if passport.cadastral %}&middot; <b>Кадастр:</b> {{ passport.cadastral }}{% endif %}</div>{% endif %}
+  </div>
+  {% endif %}
+  <form method="post" style="background:#0b1222;border:1px solid #1e293b;border-radius:14px;padding:14px;margin-bottom:16px;display:grid;gap:10px;">
+    {% csrf_token %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">
+      <select name="node_code" style="padding:9px;border-radius:8px;background:#0f172a;color:#38bdf8;border:1px solid #334155;font-weight:700;">
+        {% for n in nodes %}
+          <option value="{{ n.code }}">{{ n.code }} — {{ n.title }} ({{ n.gesn_code }})</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="problem" placeholder="Проблема на узле (пусто = из Альбома типовых решений)" style="padding:9px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;">
+      <input type="text" name="solution" placeholder="Инженерное решение (пусто = автоподбор из YAML)" style="padding:9px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;">
+      <input type="text" name="owner" value="Прораб + BRIGADE-01" style="padding:9px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #334155;">
+    </div>
+    <button type="submit" style="justify-self:start;padding:9px 16px;border-radius:9px;border:none;background:#10b981;color:#020617;font-weight:800;cursor:pointer;">+ Зафиксировать SiteIssue на полном узле</button>
+  </form>
+
+  <div style="display:grid;gap:12px;">
+    {% for it in issues %}
+      <div style="background:#0b1222;border:1px solid {% if it.status == 'RESOLVED' %}#10b981{% else %}#f59e0b{% endif %};border-radius:14px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <b style="color:#38bdf8;">{{ it.node.code }}</b> · {{ it.node.title }}
+            <span style="color:#94a3b8;font-size:12px;">({{ it.node.gesn_code }} · норма {{ it.node.norm_hours_per_unit }} ч/{{ it.node.unit }})</span>
+          </div>
+          {% if it.status == 'RESOLVED' %}
+            <span style="color:#34d399;font-weight:800;font-size:12px;">Закрыто</span>
+          {% else %}
+            <a href="?resolve={{ it.id }}" style="padding:5px 11px;border-radius:7px;background:#10b981;color:#020617;text-decoration:none;font-size:12px;font-weight:800;">Отметить решённым</a>
+          {% endif %}
+        </div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Зависимости DAG: {{ it.node.depends_on|join:", "|default:"Старт графа" }} · Ответственный: {{ it.owner }}</div>
+        <div style="font-size:13px;color:#fbbf24;margin-top:6px;">Проблема: {{ it.problem }}</div>
+        <div style="font-size:13px;color:#6ee7b7;margin-top:3px;">Решение: {{ it.solution }}</div>
+      </div>
+    {% empty %}
+      <div style="background:#0b1222;border:1px solid #1e293b;border-radius:12px;padding:16px;color:#94a3b8;font-size:13px;">Открытых SiteIssue пока нет — выбери узел выше и нажми «Зафиксировать».</div>
+    {% endfor %}
+  </div>
+</body>
+</html>

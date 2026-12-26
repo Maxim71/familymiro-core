@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Аудит Черепахи 1:100</title></head>
+<body style="background:#050914;color:#e2e8f0;font-family:system-ui;padding:22px;max-width:1060px;margin:auto;">
+<h2>&#128034; Аудит чертежа (М 1:100) и проверка за человеком</h2>
+<form method="get" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;background:#0b1222;padding:12px;border-radius:10px;">
+  <span>Заявлено: Пол</span><input name="c_floor" value="{{ c_floor }}" style="width:60px;">
+  <span>Стены</span><input name="c_walls" value="{{ c_walls }}" style="width:60px;">
+  <span>Высота H</span><input name="height" value="{{ height }}" style="width:55px;">
+  <span>Перегородки (м)</span><input name="part_len" value="{{ part_len }}" style="width:55px;">
+  <button style="background:#10b981;border:none;padding:6px 14px;font-weight:800;">Перепроверить</button>
+</form>
+<table style="width:100%;border-collapse:collapse;background:#0b1222;">
+  <thead><tr style="background:#0f172a;text-align:left;font-size:12px;color:#94a3b8;"><th style="padding:9px;">Помещение</th><th style="padding:9px;">Геометрия</th><th style="padding:9px;text-align:right;">Пол</th><th style="padding:9px;text-align:right;">Валовые</th><th style="padding:9px;text-align:right;">Чистые стены</th><th style="padding:9px;text-align:right;">Откосы</th></tr></thead>
+  <tbody>
+    {% for r in rooms %}
+    <tr style="border-bottom:1px solid #1e293b;"><td style="padding:9px;"><b>{{ r.name }}</b></td><td style="padding:9px;color:#38bdf8;">{{ r.dims }}</td><td style="padding:9px;text-align:right;">{{ r.floor_m2 }} м&sup2;</td><td style="padding:9px;text-align:right;">{{ r.walls_gross_m2 }} м&sup2;</td><td style="padding:9px;text-align:right;color:#34d399;">{{ r.walls_net_m2 }} м&sup2;</td><td style="padding:9px;text-align:right;color:#fbbf24;">{{ r.slopes_lm }} п.м.</td></tr>
+    {% endfor %}
+    <tr style="border-bottom:1px solid #1e293b;background:#0f172a;"><td style="padding:9px;color:#38bdf8;"><b>Перегородки 1:100 (&times;2 стороны)</b></td><td style="padding:9px;">L={{ part_len }} м &times; H={{ height }} м &times; 2</td><td style="padding:9px;text-align:right;">&mdash;</td><td style="padding:9px;text-align:right;">{{ part_walls }} м&sup2;</td><td style="padding:9px;text-align:right;color:#34d399;">+{{ part_walls }} м&sup2;</td><td style="padding:9px;text-align:right;">&mdash;</td></tr>
+    <tr style="background:#064e3b;border-top:2px solid #10b981;font-weight:900;color:#fff;"><td style="padding:10px;">ИТОГО ЧЕРЕПАХИ (Стены + Перегородки &minus; Проёмы):</td><td style="padding:10px;color:#38bdf8;">Заявлено: {{ c_walls }} м&sup2;</td><td style="padding:10px;text-align:right;">{{ exact_floor }} м&sup2;</td><td style="padding:10px;text-align:right;">{{ total_gross }} м&sup2;</td><td style="padding:10px;text-align:right;color:#34d399;">{{ total_net }} м&sup2; ({{ diff_w }} м&sup2;)</td><td style="padding:10px;text-align:right;color:#fbbf24;">{{ slopes_lm }} п.м.</td></tr>
+  </tbody>
+</table></body></html>

@@ -1,4 +1,4 @@
-﻿import json
+import json
 from django.http import HttpResponse
 from storage_control.models import KeyChangeAuditLog
 from storage_control.services.active_client_sync import get_active_client

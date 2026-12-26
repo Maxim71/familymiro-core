@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 import openpyxl
 from openpyxl.styles import Font, PatternFill
 from django.contrib import admin
@@ -122,3 +122,4 @@ from storage_control.models import PortalComposerProfile
 class PortalComposerProfileAdmin(admin.ModelAdmin):
     list_display = ("customer_name", "client_type", "domain_or_ip", "bot_username", "mod_parser", "mod_warehouse", "mod_commercial", "mod_journals_aosr", "mod_1c_bitrix", "is_active")
     list_editable = ("client_type", "domain_or_ip", "mod_parser", "mod_warehouse", "mod_commercial", "mod_journals_aosr", "mod_1c_bitrix", "is_active")
+from storage_control import staff_admin  # noqa: F401

@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 from django.db import models
 import uuid
 from urllib.parse import quote_plus
@@ -827,3 +827,4 @@ class PortalComposerProfile(models.Model):
 
     def __str__(self):
         return f"{self.customer_name} ({self.domain_or_ip})"
+from storage_control.ops_models import EdoEnvelope, NodePhotoRecord, ObjectStageEvent, OcrJob  # noqa: F401

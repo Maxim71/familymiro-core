@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 import os
 from pathlib import Path
 
@@ -23,6 +23,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "storage_control.kzh_cabinet_middleware.KzhClientCabinetMiddleware",
+    "storage_control.aosr_passport_middleware.AosrPassportHeaderMiddleware",
     "storage_control.middleware.YozhikPulseMiddleware",
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
@@ -30,6 +32,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    "storage_control.staff_auth_gate.InternalStaffAuthMiddleware",
+    "storage_control.client_access_adaptive.ClientTokenAndAdaptiveStyleMiddleware",
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -80,3 +84,4 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 X_FRAME_OPTIONS = 'SAMEORIGIN'
+CSRF_FAILURE_VIEW = "storage_control.staff_auth_gate.staff_csrf_failure_view"

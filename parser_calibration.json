@@ -1,5 +1,5 @@
 {
-  "version": "300Y-1.0",
+  "version": "1.0",
   "noise_patterns": [
     "экспликац",
     "номерпомещ",
@@ -19,5 +19,16 @@
   "warranty_patterns": [
     "эксплуатац",
     "гарантий"
-  ]
+  ],
+  "concrete_reserve_pct": 3.0,
+  "rebar_reserve_pct": 5.0,
+  "formwork_k_per_m3": 6.8,
+  "rebar_ratio_min": 60.0,
+  "rebar_ratio_max": 190.0,
+  "ocr_min_text_chars": 40,
+  "ocr_dpi_scale": 2.0,
+  "large_pdf_threshold_pages": 26,
+  "default_region": "TULA",
+  "default_scale": "1:20",
+  "standby_when_all_archived": true
 }

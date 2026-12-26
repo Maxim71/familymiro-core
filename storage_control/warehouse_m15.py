@@ -7,7 +7,9 @@ from storage_control.services.dag_montecarlo_engine import load_and_validate_yam
 def warehouse_m15_view(request):
     ctx = get_active_client()
     nodes = load_and_validate_yaml().get("nodes", [])
-    items = list(PurchaseRequest.objects.order_by("-id")[:12])
+    tag = f"[#{ctx['id']} "
+    scoped = list(PurchaseRequest.objects.filter(material_name__startswith=tag).order_by("-id")[:20])
+    items = scoped or list(PurchaseRequest.objects.order_by("-id")[:12])
     sel_id = int(request.GET.get("item_id", 0) or (items[0].id if items else 0))
     cur = next((x for x in items if x.id == sel_id), items[0] if items else None)
     nc = request.GET.get("node_code", nodes[0]["code"] if nodes else "NODE-01-PREP").strip()

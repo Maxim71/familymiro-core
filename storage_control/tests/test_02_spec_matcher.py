@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 from decimal import Decimal
 from django.test import TestCase
 from django.core.files.uploadedfile import SimpleUploadedFile

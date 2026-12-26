@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 import re
 from decimal import Decimal
 from storage_control.models import Document, PurchaseRequest, WarehouseTmc, BimCrossLink
