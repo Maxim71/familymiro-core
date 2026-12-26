@@ -29,8 +29,9 @@ def extract_everything_from_sheet(file_lines: list[str], user_note: str = "", li
 
 def enrich_sheet_with_db_logic(sheet_items: list[str], exclude_client_id: int = 0) -> list[dict]:
     skip_prefix = f"[#{int(exclude_client_id)} " if exclude_client_id else ""
-    catalog_rows = []
-    for model_name in ("materialpricecatalog", "purchaserequest", "parsedpage"):
+    docs: list[tuple[str, str]] = []
+    inv: dict[str, list[int]] = {}
+    for model_name in ("materialpricecatalog", "purchaserequest"):
         try:
             model = apps.get_model("storage_control", model_name)
         except LookupError:
@@ -38,23 +39,28 @@ def enrich_sheet_with_db_logic(sheet_items: list[str], exclude_client_id: int = 
         tfields = [f.name for f in model._meta.fields if f.get_internal_type() in ("CharField", "TextField")]
         if not tfields:
             continue
-        for obj in model.objects.order_by("-id")[:250]:
+        for obj in model.objects.order_by("-id")[:120]:
             blob = " | ".join(str(getattr(obj, fn, "") or "").strip() for fn in tfields if getattr(obj, fn, ""))
             if not blob or (skip_prefix and skip_prefix in blob):
                 continue
-            low = blob.lower()
-            catalog_rows.append((model._meta.object_name, _clean_tokens(low), re.sub(r"\s+", " ", blob)[:110]))
+            doc_idx = len(docs)
+            docs.append((model._meta.object_name, re.sub(r"\s+", " ", blob)[:110]))
+            for tok in set(_clean_tokens(blob)):
+                inv.setdefault(tok, []).append(doc_idx)
 
     enriched = []
     for item in sheet_items:
         toks = set(_clean_tokens(item))
         best_note = "Принято с листа · расчёт по норме и калибровке"
         if len(toks) >= 2:
-            best_score = 1
-            for src_name, row_toks, snippet in catalog_rows:
-                hits = len(toks.intersection(row_toks))
-                if hits > best_score:
-                    best_score = hits
+            votes: dict[int, int] = {}
+            for tok in toks:
+                for d_i in inv.get(tok, ()):
+                    votes[d_i] = votes.get(d_i, 0) + 1
+            if votes:
+                top_i, hits = max(votes.items(), key=lambda kv: kv[1])
+                if hits >= 2:
+                    src_name, snippet = docs[top_i]
                     best_note = f"+{src_name} ({hits} совп.): {snippet}"
         enriched.append({"sheet": item, "logic": best_note[:160]})
     return enriched

@@ -15,6 +15,65 @@ class KzhClientCabinetMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith("/wagon/2/"):
+            from storage_control.client_access_adaptive import make_client_access_token
+            from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+
+            fleet = get_fleet_state()
+            q_cid = (request.GET.get("client_id") or "").strip()
+            if q_cid.isdigit():
+                w_pid = int(q_cid)
+            elif fleet["active_id"]:
+                w_pid = int(fleet["active_id"])
+            else:
+                return HttpResponse(
+                    "<!doctype html><html lang='ru'><head><meta charset='utf-8'><title>Вагон 2 · STANDBY</title></head>"
+                    "<body style='margin:0;background:#050914;color:#e2e8f0;font-family:system-ui;padding:32px;'>"
+                    "<div style='max-width:700px;margin:auto;background:#0b1222;border:1px solid #38bdf8;border-radius:16px;padding:22px;'>"
+                    "<b>Вагон 2 в режиме ожидания (0 открытых объектов)</b> — чужие записи doc_id=82 и #5 скрыты."
+                    "</div></body></html>"
+                )
+
+            prof = PortalComposerProfile.objects.filter(id=w_pid).first()
+            w_name = prof.customer_name if prof else f"Объект #{w_pid}"
+            own_rows = list(
+                PurchaseRequest.objects.filter(material_name__startswith=f"[#{w_pid} ")
+                .order_by("id")[:80]
+            )
+            trs = "".join(
+                f"<tr style='border-bottom:1px solid #1e293b;'>"
+                f"<td style='padding:9px;color:#64748b;'>{i}</td>"
+                f"<td style='padding:9px;color:#e2e8f0;'>{_strip_prefix(r.material_name)}</td>"
+                f"<td style='padding:9px;text-align:right;color:#38bdf8;white-space:nowrap;'>{float(r.required_qty or 0):g} {r.unit or 'шт.'}</td></tr>"
+                for i, r in enumerate(own_rows, start=1)
+            ) or (
+                "<tr><td colspan='3' style='padding:12px;color:#94a3b8;'>"
+                f"По объекту #{w_pid} строк пока нет — чужие записи из doc_id=82 отсечены.</td></tr>"
+            )
+            tok = make_client_access_token(w_pid)
+            kp_link = f"/client/{w_pid}/?t={tok}"
+            html = (
+                "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                f"<title>Вагон 2 · Изоляция объекта #{w_pid}</title></head>"
+                "<body style='margin:0;background:#050914;color:#e2e8f0;font-family:system-ui;padding:24px;'>"
+                "<div style='max-width:980px;margin:auto;'>"
+                "<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;'>"
+                f"<h1 style='margin:0;font-size:20px;'>Вагон 2 · Только объект #{w_pid}: {w_name}</h1>"
+                f"<a href='{kp_link}' style='padding:9px 14px;border-radius:9px;background:#10b981;color:#020617;text-decoration:none;font-size:12px;font-weight:800;'>Открыть КП и поиск решений &rarr;</a></div>"
+                "<div style='background:#0b1222;border:1px solid #1e293b;border-radius:12px;overflow:hidden;margin-bottom:14px;'>"
+                "<table style='width:100%;border-collapse:collapse;font-size:13px;'>"
+                "<thead><tr style='background:#0f172a;color:#94a3b8;text-align:left;'>"
+                "<th style='padding:9px;width:42px;'>№</th><th style='padding:9px;'>Позиция (без смешивания с прошлыми)</th>"
+                "<th style='padding:9px;text-align:right;'>Кол-во</th></tr></thead>"
+                f"<tbody>{trs}</tbody></table></div>"
+                "<div style='background:#0b1222;border:1px solid #0284c766;border-radius:12px;padding:12px 14px;font-size:13px;color:#cbd5e1;'>"
+                f"<b>Опора для клиента по «{w_name}»:</b> загруженный лист принят без подмешивания прошлых проектов "
+                f"(выделено строк: {len(own_rows)}). Дальше можно уточнить недостающие размеры/марки и сразу зафиксировать предварительное КП по ссылке выше."
+                "</div></div></body></html>"
+            )
+            return HttpResponse(html)
+
         standby_guarded = (
             request.path == "/"
             or request.path.startswith((
@@ -178,6 +237,15 @@ class KzhClientCabinetMiddleware:
             f"<li>&#216;{x['diam_mm']} мм: <b>{x['length_m']} п.м.</b> ({x['kg_per_m']} кг/м) = <b>{x['mass_kg']} кг</b></li>"
             for x in tu["rebar_spec"]
         )
+        from storage_control.ops_models import OcrJob
+        last_ocr = OcrJob.objects.filter(client_id=pid).order_by('-id').first()
+        ocr_labels = {'PENDING': 'В очереди', 'RUNNING': 'В работе', 'DONE': 'Готово', 'FAILED': 'Ошибка'}
+        ocr_badge_html = (
+            f"<div style='margin-top:6px;font-size:12px;color:#0369a1;font-weight:600;'>"
+            f"Фоновый OCR: {ocr_labels.get(last_ocr.status, last_ocr.status)}"
+            f"{f' · стр.: {last_ocr.pages_processed}' if last_ocr.pages_processed else ''}</div>"
+            if last_ocr else ''
+        )
         total_fmt = f"{tr['estimate_rub']:,}".replace(",", " ")
         html = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{name}</title></head>
 <!-- KZH_V2_LIVE -->
@@ -188,6 +256,7 @@ class KzhClientCabinetMiddleware:
       <div>
         <span style="background:#e0f2fe;color:#0369a1;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">ОБЪЕКТ #{pid} · ПОЗИЦИЙ СОКОЛА: {len(parsed_rows)} · МАСШТАБ {tu['scale']}</span>
         <h1 style="margin:8px 0 4px;font-size:21px;">{name}</h1>
+        {ocr_badge_html}
         <div style="font-size:13px;color:#475569;">Бетон {zh['concrete_grade']}: <b>{tr['concrete_order_m3']} м&sup3;</b> &middot; Арматура: <b>{tr['rebar_order_kg']} кг</b> ({tu['kg_per_m3']} кг/м&sup3;) &middot; Опалубка: <b>{tr['formwork_m2']} м&sup2;</b></div>
       </div>
       <div style="text-align:right;">

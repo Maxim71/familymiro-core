@@ -51,7 +51,7 @@ def _extract_lines_from_uploaded_file(uploaded_file) -> tuple[str, list[str], di
 
     if ext == ".pdf":
         from storage_control.services.auto_pdf_page_scaler import auto_read_pdf_adaptive
-        auto_lines, auto_meta = auto_read_pdf_adaptive(abs_path, ocr_fn=_ocr_pil_image)
+        auto_lines, auto_meta = auto_read_pdf_adaptive(abs_path, ocr_fn=None)
         lines.extend(auto_lines)
         meta["pages"] = auto_meta["total_pages"]
         meta["mode"] = auto_meta["strategy"]
@@ -246,6 +246,9 @@ def process_external_client_intake(
     )
     from storage_control.services.yozhik_cascade_bus import notify_manager_from_zhuk
     notify_manager_from_zhuk(prof.id, clean_name, file_name or "")
+    if saved_abs_path and str(saved_abs_path).lower().endswith('.pdf'):
+        from storage_control.services.ops_queue_and_edo import enqueue_ocr_job
+        enqueue_ocr_job(prof.id, str(saved_abs_path))
     from storage_control.services.fleet_standby_dispatcher import launch_all_wagons_sequentially
     launch_all_wagons_sequentially(prof.id, title)
     return {
