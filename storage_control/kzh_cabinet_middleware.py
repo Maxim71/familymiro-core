@@ -78,6 +78,72 @@ class KzhClientCabinetMiddleware:
                             resp["Content-Length"] = str(len(resp.content))
             return resp
 
+        if request.path == "/turtle-audit/":
+            q_cid = (request.GET.get("client_id") or "").strip()
+            sess_obj = getattr(request, "session", None)
+            casc = (
+                KeyChangeAuditLog.objects.filter(
+                    scope="engine_cascade", canonical_key="ACTIVE_ENGINE_TARGET"
+                )
+                .values_list("old_alias", flat=True)
+                .first()
+            )
+            if q_cid.isdigit():
+                t_pid = int(q_cid)
+            elif sess_obj and str(sess_obj.get("active_client_id") or "").isdigit():
+                t_pid = int(sess_obj["active_client_id"])
+            elif casc and str(casc).isdigit() and int(casc) > 0:
+                t_pid = int(casc)
+            else:
+                last_p = PortalComposerProfile.objects.order_by("-id").first()
+                t_pid = last_p.id if last_p else 0
+
+            prof = PortalComposerProfile.objects.filter(id=t_pid).first()
+            t_name = prof.customer_name if prof else f"Объект #{t_pid}"
+            rows = []
+            qs = PurchaseRequest.objects.filter(material_name__startswith=f"[#{t_pid} ").order_by("id")[:80]
+            for r in qs:
+                clean = _strip_prefix(r.material_name)
+                if not clean or clean.startswith("[+ЛОГИКА] "):
+                    continue
+                if clean.startswith("[ЛИСТ] "):
+                    clean = clean[7:].strip()
+                if _is_stamp_line(clean) or EXTRA_STAMP_RE.search(clean):
+                    continue
+                ru_txt, cjk_txt = _split_ru_and_cjk(clean)
+                if len(ru_txt) < 4 and not cjk_txt:
+                    continue
+                rows.append((ru_txt or "—", cjk_txt or "—", float(r.required_qty or 0.0), r.unit or "шт."))
+
+            trs = "".join(
+                f"<tr style='border-bottom:1px solid #1e293b;'>"
+                f"<td style='padding:9px;color:#64748b;'>{i}</td>"
+                f"<td style='padding:9px;color:#38bdf8;'>{html.escape(ru_t)}</td>"
+                f"<td style='padding:9px;color:#94a3b8;font-size:12px;'>{html.escape(cjk_t)}</td>"
+                f"<td style='padding:9px;text-align:right;font-weight:700;white-space:nowrap;'>{qty:g} {html.escape(un)}</td></tr>"
+                for i, (ru_t, cjk_t, qty, un) in enumerate(rows, start=1)
+            ) or (
+                "<tr><td colspan='4' style='padding:12px;color:#94a3b8;'>"
+                "По активному объекту нет строк замера — базовый квартирный шаблон отключён.</td></tr>"
+            )
+            page = (
+                "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+                f"<title>Аудит Черепахи · #{t_pid}</title></head>"
+                "<body style='margin:0;background:#050914;color:#e2e8f0;font-family:system-ui;padding:24px;'>"
+                "<div style='max-width:980px;margin:auto;'>"
+                "<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;'>"
+                f"<h1 style='margin:0;font-size:20px;'>Аудит Черепахи · #{t_pid}: {html.escape(t_name)}</h1>"
+                f"<a href='/manager-project/?client_id={t_pid}' style='padding:8px 13px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:12px;font-weight:700;'>&larr; Менеджер проекта</a></div>"
+                "<div style='background:#0b1222;border:1px solid #1e293b;border-radius:12px;overflow:hidden;'>"
+                "<table style='width:100%;border-collapse:collapse;font-size:13px;'>"
+                "<thead><tr style='background:#0f172a;color:#94a3b8;text-align:left;'>"
+                "<th style='padding:9px;width:44px;'>№</th><th style='padding:9px;'>Позиция активного объекта</th>"
+                "<th style='padding:9px;'>Оригинал (CJK)</th>"
+                "<th style='padding:9px;text-align:right;'>Кол-во</th></tr></thead>"
+                f"<tbody>{trs}</tbody></table></div></div></body></html>"
+            )
+            return HttpResponse(page)
+
         m = re.match(r"^/client/(\d+)/$", request.path)
         if not m:
             return self.get_response(request)
