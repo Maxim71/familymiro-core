@@ -230,6 +230,23 @@ def manager_project_cockpit_view(request):
                 archive_to_binary_vault(post_cid, request.POST.get("fact_note") or "Закрыто крестиком")
                 request.session.pop("active_client_id", None)
                 return redirect("/manager-project/")
+            elif action == "accept_kp_and_issue_pass":
+                from storage_control.ops_models import ObjectStageEvent
+                from storage_control.services.prorab_qr_pass import issue_prorab_kp_invite
+                KeyChangeAuditLog.objects.create(
+                    action="MGR_CONFIRM_KP",
+                    canonical_key=f"CLIENT-{post_cid}",
+                    old_alias="confirm_kp",
+                    new_alias="KP_ACCEPTED_BY_EXECUTOR",
+                    scope=scope,
+                )
+                ObjectStageEvent.objects.create(
+                    client_id=post_cid,
+                    stage_action="KP_ACCEPTED_BY_EXECUTOR",
+                    note="КП согласовано исполнителем, выпущен пропуск прораба",
+                    actor=request.user.username if getattr(request, "user", None) and request.user.is_authenticated else "executor",
+                )
+                issue_prorab_kp_invite(post_cid, base_url=request.build_absolute_uri("/"), kp_executed=True)
             if action in ("send_kp", "rollback_to_1", "confirm_kp", "issue_prorab_task", "record_real_fact", "release_closing_acts"):
                 KeyChangeAuditLog.objects.create(
                     action=f"MGR_{action.upper()}",
@@ -356,6 +373,7 @@ def manager_project_cockpit_view(request):
         "total_rub": f"{(__import__('asyncio').run(__import__('storage_control.services.zhuk_turtle_triton_bus', fromlist=['run_always_on_engine']).run_always_on_engine(cid, ctx['name'], [ctx['name']], ctx['name'], '1:20'))['triton']['estimate_rub'] if any(k in ctx['name'].lower() for k in ('кж', 'перемыч', 'лестниц', 'арматур', 'монолит')) else kp['total_rub']):,.0f}",
         "split": kp["profit_split"],
         "portfolio": portfolio,
+        "prorab_pass_url": (KeyChangeAuditLog.objects.filter(scope="yozhik_prorab_qr", canonical_key=f"PRORAB-{cid}", old_alias="ACTIVE").values_list("new_alias", flat=True).first() or ""),
         "fleet_mode": fleet["mode"],
         "fleet_wagons": fleet["wagons"],
         "zhuk_alerts": list_unread_zhuk_alerts(),

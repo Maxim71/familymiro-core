@@ -15,6 +15,30 @@ class KzhClientCabinetMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith("/wagon/3/"):
+            from django.middleware.csrf import get_token
+            from storage_control.services.wagon3_delivery_log import (
+                handle_wagon3_delivery_post,
+                render_wagon3_delivery_box,
+                resolve_wagon3_client_id,
+            )
+            w3_cid = resolve_wagon3_client_id(request)
+            if request.method == "POST" and request.POST.get("delivery_action"):
+                redir = handle_wagon3_delivery_post(request, w3_cid)
+                if redir is not None:
+                    return redir
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                box = render_wagon3_delivery_box(w3_cid, get_token(request)).encode("utf-8")
+                pos = resp.content.find(b"<body")
+                if box and pos != -1:
+                    gt = resp.content.find(b">", pos)
+                    if gt != -1:
+                        resp.content = resp.content[: gt + 1] + box + resp.content[gt + 1 :]
+                        if "Content-Length" in resp:
+                            resp["Content-Length"] = str(len(resp.content))
+            return resp
         if request.path.startswith("/wagon/2/"):
             from storage_control.client_access_adaptive import make_client_access_token
             from storage_control.services.fleet_standby_dispatcher import get_fleet_state

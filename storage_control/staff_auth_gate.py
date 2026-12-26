@@ -45,6 +45,9 @@ class InternalStaffAuthMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        from storage_control.services.prorab_qr_pass import check_prorab_pass_request
+        if check_prorab_pass_request(request) is not None:
+            return self.get_response(request)
         path = request.path
         if path in PUBLIC_EXACT:
             return self.get_response(request)
