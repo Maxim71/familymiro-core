@@ -85,3 +85,14 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 CSRF_FAILURE_VIEW = "storage_control.staff_auth_gate.staff_csrf_failure_view"
+
+from django.db.backends.signals import connection_created
+
+def _configure_sqlite_wal(sender, connection, **kwargs):
+    if connection.vendor == "sqlite":
+        with connection.cursor() as cur:
+            cur.execute("PRAGMA journal_mode=WAL;")
+            cur.execute("PRAGMA synchronous=NORMAL;")
+            cur.execute("PRAGMA busy_timeout=30000;")
+
+connection_created.connect(_configure_sqlite_wal, dispatch_uid="familymiro_sqlite_wal")

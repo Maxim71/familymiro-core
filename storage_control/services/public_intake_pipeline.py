@@ -1,3 +1,7 @@
+from storage_control.services.sheet_universal_multiplier import (
+    enrich_sheet_with_db_logic,
+    extract_everything_from_sheet,
+)
 from pathlib import Path
 import re
 from django.core.files.storage import default_storage
@@ -212,10 +216,6 @@ def process_external_client_intake(
                     required_qty=float(r["qty"]),
                     unit=r["unit"],
                 )
-        from storage_control.services.sheet_universal_multiplier import (
-        enrich_sheet_with_db_logic,
-        extract_everything_from_sheet,
-    )
     sheet_items = extract_everything_from_sheet(file_lines, user_note=user_note, limit=60)
     multiplied = enrich_sheet_with_db_logic(sheet_items, exclude_client_id=prof.id)
     if doc and multiplied:
@@ -246,9 +246,9 @@ def process_external_client_intake(
     )
     from storage_control.services.yozhik_cascade_bus import notify_manager_from_zhuk
     notify_manager_from_zhuk(prof.id, clean_name, file_name or "")
-    if saved_abs_path and str(saved_abs_path).lower().endswith('.pdf'):
+    if saved_path and str(saved_path).lower().endswith('.pdf'):
         from storage_control.services.ops_queue_and_edo import enqueue_ocr_job
-        enqueue_ocr_job(prof.id, str(saved_abs_path))
+        enqueue_ocr_job(prof.id, str(saved_path))
     from storage_control.services.fleet_standby_dispatcher import launch_all_wagons_sequentially
     launch_all_wagons_sequentially(prof.id, title)
     return {
