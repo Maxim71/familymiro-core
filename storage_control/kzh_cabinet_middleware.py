@@ -54,6 +54,60 @@ class KzhClientCabinetMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith("/market-hub/seo/"):
+            resp = self.get_response(request)
+            if resp.status_code == 200 and "text/html" in resp.get("Content-Type", ""):
+                txt = resp.content.decode("utf-8", errors="ignore")
+                for raw_s, nice_s in (
+                    (">gost 8509-93 ugolok 50x5<", ">Уголок стальной равнополочный 50×50×5 (ГОСТ 8509-93)<"),
+                    (">8509-93<", ">Уголок стальной равнополочный (ГОСТ 8509-93)<"),
+                    (">103-2006<", ">Полоса стальная горячекатаная (ГОСТ 103-2006)<"),
+                    (">m8x10x30<", ">Анкер клиновой M8×10×30<"),
+                    ("хлыст 6<", "хлыст 6 м · в наличии<"),
+                    ("· ед.<", "· шт. · в наличии<"),
+                ):
+                    txt = txt.replace(raw_s, nice_s)
+                resp.content = txt.encode("utf-8")
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+            return resp
+
+        if request.path.startswith("/partner-league/") and request.GET.get("q"):
+            resp = self.get_response(request)
+            if resp.status_code == 200 and "text/html" in resp.get("Content-Type", ""):
+                q_key = (request.GET.get("q") or "").strip()
+                nice_map = {
+                    "8509-93": "Уголок стальной равнополочный (ГОСТ 8509-93)",
+                    "103-2006": "Полоса стальная горячекатаная (ГОСТ 103-2006)",
+                    "gost 8509-93 ugolok 50x5": "Уголок стальной равнополочный 50×50×5 (ГОСТ 8509-93)",
+                    "m8x10x30": "Анкер клиновой M8×10×30",
+                }
+                label = nice_map.get(q_key.lower(), q_key)
+                try:
+                    landed = float(request.GET.get("landed_rub") or 0)
+                    delivery = float(request.GET.get("delivery_rub") or 0)
+                except ValueError:
+                    landed, delivery = 0.0, 0.0
+                base = max(0.0, landed - delivery)
+                kp_price = round(landed * 1.15, 2)
+                card = (
+                    "<div style='margin:12px auto;max-width:1180px;padding:12px 16px;"
+                    "background:#0b1222;border:1px solid #0f766e;border-radius:10px;"
+                    "color:#e2e8f0;font-family:system-ui;font-size:13px;'>"
+                    f"<b>Выбрано с витрины:</b> {html.escape(label)} · "
+                    f"товар: <b>{base:,.2f} &#8381;</b> · доставка: <b>{delivery:,.2f} &#8381;</b> · "
+                    f"в КП (+15%): <b style='color:#34d399;'>{kp_price:,.2f} &#8381;</b>"
+                    "</div>"
+                ).replace(",", " ").encode("utf-8")
+                pos = resp.content.find(b"<body")
+                if pos != -1:
+                    gt = resp.content.find(b">", pos)
+                    if gt != -1:
+                        resp.content = resp.content[: gt + 1] + card + resp.content[gt + 1 :]
+                        if "Content-Length" in resp:
+                            resp["Content-Length"] = str(len(resp.content))
+            return resp
+
         if request.path.startswith("/wagon/3/"):
             from storage_control.services.wagon3_delivery_log import (
                 handle_wagon3_delivery_post,
@@ -120,7 +174,7 @@ class KzhClientCabinetMiddleware:
                     "<b style='color:#38bdf8;'>Оболочка готова · активных объектов 0.</b> Введите новый объект — внутренние карточки заполнятся автоматически.</div>"
                 )
             raw_html = resp.content.decode("utf-8", errors="ignore")
-            marker = "Макет Здания по высотам"
+            marker = "Ориентир объекта" if d_pid == 0 and "Ориентир объекта" in raw_html else "Макет Здания по высотам"
             m_pos = raw_html.find(marker)
             if m_pos != -1:
                 blk_start = raw_html.rfind("<div", 0, m_pos)

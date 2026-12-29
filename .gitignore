@@ -1,4 +1,4 @@
-﻿__pycache__/
+__pycache__/
 *.py[cod]
 hello/
 venv/
@@ -16,3 +16,7 @@ db.sqlite3-shm
 _archive_old/
 
 _backup_before_clean/
+media/
+
+engine_queue.json
+.github/
