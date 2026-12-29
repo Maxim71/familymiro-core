@@ -135,7 +135,7 @@ class KzhClientCabinetMiddleware:
                 src_txt = f"SHEET: {ev['sources']['SHEET']} · ENGINE: {ev['sources']['ENGINE']} · MISSING: {ev['sources']['MISSING']}"
                 anom_txt = f" · Флагов: {len(ev['anomalies'])}" if ev["anomalies"] else ""
                 strip = (
-                    "<div style='margin:10px 14px;padding:10px 14px;background:#0b1222;border:1px solid #0f766e;"
+                    "<div id='fm-engine-analytics' style='margin:10px 14px;padding:10px 14px;background:#0b1222;border:1px solid #0f766e;"
                     "border-radius:10px;color:#e2e8f0;font-family:system-ui;font-size:12px;'>"
                     f"<b style='color:#34d399;'>Аналитика движка (#{m_cid or '—'} · 1–{ev['floors']} эт.):</b> "
                     f"Объёмы по ед. [{html.escape(units_txt)}] · Источники [{src_txt}] · "
@@ -442,6 +442,13 @@ class KzhClientCabinetMiddleware:
             raw_html = re.sub(r"<script\b(?![^>]*src=)[^>]*>[\s\S]*?(?:Ориентир|Горизонт|Котлован|canvas)[\s\S]*?</script>", "", raw_html, flags=re.I)
             if "fm-active-scene" not in raw_html:
                 raw_html = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + scene_html, raw_html, count=1, flags=re.I)
+            from storage_control.services.floor_sanity_engine import TOLERANCE_RE
+            raw_html = re.sub(
+                r"<tr\b[^>]*>[\s\S]*?</tr>",
+                lambda m: "" if TOLERANCE_RE.search(m.group(0)) else m.group(0),
+                raw_html,
+                flags=re.I,
+            )
             resp.content = raw_html.encode("utf-8")
             if "Content-Length" in resp:
                 resp["Content-Length"] = str(len(resp.content))
