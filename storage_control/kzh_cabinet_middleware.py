@@ -16,7 +16,7 @@ from storage_control.site_issue_resolver import _is_stamp_line, _strip_prefix
 
 CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+")
 EXTRA_STAMP_RE = re.compile(
-    r"(кол\.уч|согласовано|проверил|н\.контр|разраб\.|tebnodi|взам\.\s*инв|подп\.\s*дата)",
+    r"(кол\.уч|согласовано|проверил|н\.контр|разраб\.|tebnodi|взам\.\s*инв|подп\.\s*дата|общество с ограниченной|расположенного по адресу|изм\.\s*№\s*док|\d{2}\.\d{2}\.\d{4}\s+б/н|главный инженер|генеральный директор|лист листов|разрешение обозначение|наименование\s*$|объекта\s*$|строительства\s*$|платонов)",
     re.I,
 )
 TYPE_CODE_RE = re.compile(
@@ -76,6 +76,58 @@ class KzhClientCabinetMiddleware:
                         resp.content = resp.content[: gt + 1] + box + resp.content[gt + 1 :]
                         if "Content-Length" in resp:
                             resp["Content-Length"] = str(len(resp.content))
+            return resp
+
+        if request.path == "/dashboard/":
+            from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code != 200 or "text/html" not in ctype or getattr(resp, "streaming", False):
+                return resp
+            fleet = get_fleet_state()
+            q_cid = (request.GET.get("client_id") or "").strip()
+            d_pid = int(q_cid) if q_cid.isdigit() else int(fleet.get("active_id") or 0)
+            if d_pid > 0:
+                prof = PortalComposerProfile.objects.filter(id=d_pid).first()
+                d_title = prof.customer_name if prof else f"Объект #{d_pid}"
+                cards = []
+                qs = PurchaseRequest.objects.filter(material_name__startswith=f"[#{d_pid} ").order_by("id")[:60]
+                for r in qs:
+                    txt = _strip_prefix(r.material_name)
+                    if not txt or txt.startswith("[+ЛОГИКА] "):
+                        continue
+                    if txt.startswith("[ЛИСТ] "):
+                        txt = txt[7:].strip()
+                    if _is_stamp_line(txt) or EXTRA_STAMP_RE.search(txt):
+                        continue
+                    ru_t, _ = _split_ru_and_cjk(txt)
+                    if len(ru_t) < 4:
+                        continue
+                    cards.append(
+                        "<div style='background:#0b1222;border:1px solid #0284c766;border-radius:10px;padding:10px;font-size:12px;color:#e2e8f0;'>"
+                        f"<div style='color:#38bdf8;font-weight:700;'>#{d_pid} · поз. {len(cards) + 1}</div>"
+                        f"<div style='margin-top:4px;'>{html.escape(ru_t[:95])}</div></div>"
+                    )
+                grid_html = "".join(cards) or "<div style='color:#94a3b8;font-size:13px;'>По новому объекту позиции ещё загружаются.</div>"
+                inner = (
+                    f"<div style='margin:14px 0;padding:16px;background:#060c1a;border:1px solid #1e293b;border-radius:14px;'>"
+                    f"<div style='font-size:14px;font-weight:800;color:#fbbf24;margin-bottom:10px;'>Состав объекта #{d_pid}: {html.escape(d_title)} (позиций: {len(cards)})</div>"
+                    f"<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;'>{grid_html}</div></div>"
+                )
+            else:
+                inner = (
+                    "<div style='margin:14px 0;padding:18px;background:#060c1a;border:1px solid #334155;border-radius:14px;color:#94a3b8;font-size:13px;'>"
+                    "<b style='color:#38bdf8;'>Оболочка готова · активных объектов 0.</b> Введите новый объект — внутренние карточки заполнятся автоматически.</div>"
+                )
+            raw_html = resp.content.decode("utf-8", errors="ignore")
+            marker = "Макет Здания по высотам"
+            m_pos = raw_html.find(marker)
+            if m_pos != -1:
+                blk_start = raw_html.rfind("<div", 0, m_pos)
+                if blk_start != -1:
+                    resp.content = (raw_html[:blk_start] + inner + "</body></html>").encode("utf-8")
+                    if "Content-Length" in resp:
+                        resp["Content-Length"] = str(len(resp.content))
             return resp
 
         if request.path == "/turtle-audit/":
@@ -199,7 +251,69 @@ class KzhClientCabinetMiddleware:
                 seen_types.add(tcode.lower())
                 type_items.append((tcode, ru_txt))
 
-        kp = build_house_finishing_kp(area_m2=90.0, client_name=clean_title, save_to_db=False)
+        from storage_control.services.key_alias_matcher import match_key_alias_registry
+        alias_hits = match_key_alias_registry([r[0] for r in clean_rows], clean_title)
+        alias_line_html = (
+            "<div style='font-size:12px;color:#0369a1;margin-top:3px;'>"
+            "<b>Реестр ключей:</b> " + html.escape(", ".join(alias_hits[:8])) + "</div>"
+            if alias_hits else ""
+        )
+        # YOZHIK_BRANCH_KP: branch by client comment + alias registry
+        from storage_control.models import KeyAliasRegistry, MaterialPriceCatalog
+        intake_note = (
+            KeyChangeAuditLog.objects.filter(
+                scope="public_intake", canonical_key=f"CLIENT-{pid}"
+            )
+            .order_by("-id")
+            .values_list("new_alias", flat=True)
+            .first()
+            or ""
+        )
+        ask_words = [
+            w for w in re.findall(r"[а-яa-z0-9]{4,}", intake_note.lower())
+            if w not in {"проверь", "объёмы", "объемы", "подсчитай", "посчитай", "найди", "нужно", "сделай"}
+        ]
+        if ask_words:
+            branched = [
+                pair for pair in clean_rows
+                if any(w[:4] in pair[0].lower() for w in ask_words)
+                or re.search(r"\b(ral|краск|эмал|грунт|потол|албес|ceresit|тип)\b", pair[0].lower())
+            ]
+            is_paint_ask = bool(re.search(r"краск|покрас|окрас|эмал|ral", intake_note.lower()))
+            if is_paint_ask:
+                clean_rows = [
+                    pair for pair in clean_rows
+                    if re.search(r"краск|покрас|окрас|эмал|водоэмульс|акрил|латекс|грунт|ral\s*\d{3,4}|tikkurila|dulux|ceresit|caparol", pair[0].lower())
+                ]
+            elif branched:
+                clean_rows = branched
+        alias_map = [
+            (r.alias_key.lower(), r.canonical_key or r.scope)
+            for r in KeyAliasRegistry.objects.filter(is_active=True)
+            if (r.alias_key or '').strip()
+        ]
+        matched_total = 0.0
+        catalog_items = list(MaterialPriceCatalog.objects.all()[:120])
+        for ru_item, _ in clean_rows:
+            low_item = ru_item.lower()
+            for ak, ck in alias_map:
+                if ak in low_item and ck:
+                    low_item += ' ' + ck.lower()
+            for cat in catalog_items:
+                cname = str(getattr(cat, 'name', '') or getattr(cat, 'material_name', '') or '').lower()
+                cprice = float(getattr(cat, 'price', 0) or getattr(cat, 'price_rub', 0) or 0)
+                if cprice > 0 and cname and any(tok in low_item for tok in cname.split() if len(tok) >= 4):
+                    matched_total += cprice
+                    break
+        if matched_total > 0:
+            kp = {'total_rub': round(matched_total)}
+        else:
+            kp = build_house_finishing_kp(area_m2=90.0, client_name=clean_title, save_to_db=False)
+        KeyChangeAuditLog.objects.update_or_create(
+            scope="engine_unified_kp",
+            canonical_key=f"CLIENT-{pid}",
+            defaults={"action": "UNIFIED_KP_TOTAL", "old_alias": str(round(kp["total_rub"])), "new_alias": intake_note[:120]},
+        )
         kp_total = f"{kp['total_rub']:,.0f}".replace(",", " ")
         approved = KeyChangeAuditLog.objects.filter(scope=f"mgr_stage_{pid}", action="MGR_CONFIRM_KP").exists()
 
@@ -215,7 +329,7 @@ class KzhClientCabinetMiddleware:
             f"<td style='padding:8px 10px;color:#0f172a;font-weight:500;'>{html.escape(ru_t)}</td>"
             f"<td style='padding:8px 10px;color:#475569;font-size:12px;'>{html.escape(cjk_t)}</td></tr>"
             for i, (ru_t, cjk_t) in enumerate(clean_rows[:50], start=1)
-        ) or "<tr><td colspan='3' style='padding:12px;color:#64748b;'>Позиции по объекту пока не добавлены.</td></tr>"
+        ) or "<tr><td colspan='3' style='padding:12px;color:#64748b;'>По вашему запросу (марка и объём краски) совпадений на приложенном листе не найдено — приложите лист ведомости отделки.</td></tr>"
 
         approve_html = (
             "<span style='padding:9px 14px;border-radius:9px;background:#dcfce7;color:#166534;font-size:12px;font-weight:800;'>КП согласовано</span>"
@@ -237,7 +351,7 @@ class KzhClientCabinetMiddleware:
             "<div style='background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'>"
             f"<div><div style='font-size:11px;font-weight:800;color:#0f766e;'>КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ · ОБЪЕКТ #{pid}</div>"
             f"<h1 style='margin:4px 0 2px;font-size:21px;'>{html.escape(clean_title)}</h1>"
-            f"<div style='font-size:12px;color:#475569;'>Позиций: <b>{len(clean_rows)}</b> · Типов: <b>{len(type_items)}</b></div></div>"
+            f"<div style='font-size:12px;color:#475569;'>Позиций: <b>{len(clean_rows)}</b> · Типов: <b>{len(type_items)}</b></div>{alias_line_html}</div>"
             f"<div style='display:flex;align-items:center;gap:10px;flex-wrap:wrap;'><div style='font-size:24px;font-weight:900;color:#0f766e;'>{kp_total} &#8381;</div>"
             f"{approve_html}<a href='/export/aosr/?client_id={pid}&format=individual' target='_blank' style='padding:9px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a;text-decoration:none;font-size:12px;font-weight:700;'>Акт (печать)</a></div></div>"
             "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px;'>"
@@ -349,7 +463,7 @@ class KzhClientCabinetMiddleware:
             f"<td style='padding:8px 10px;color:#0f172a;font-weight:500;'>{html.escape(ru_t)}</td>"
             f"<td style='padding:8px 10px;color:#475569;font-size:12px;'>{html.escape(cjk_t)}</td></tr>"
             for i, (ru_t, cjk_t) in enumerate(clean_rows[:50], start=1)
-        ) or "<tr><td colspan='3' style='padding:12px;color:#64748b;'>Позиции по объекту пока не добавлены.</td></tr>"
+        ) or "<tr><td colspan='3' style='padding:12px;color:#64748b;'>По вашему запросу (марка и объём краски) совпадений на приложенном листе не найдено — приложите лист ведомости отделки.</td></tr>"
 
         approve_html = (
             "<span style='padding:9px 14px;border-radius:9px;background:#dcfce7;color:#166534;font-size:12px;font-weight:800;'>КП согласовано</span>"

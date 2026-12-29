@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Акт приёмки работ · #{{ cid }}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #f8fafc; }
+    .sheet { max-width: 800px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; padding: 26px; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+    th, td { border: 1px solid #334155; padding: 8px; }
+    th { background: #f1f5f9; text-align: left; }
+    .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; font-size: 13px; }
+    .line { border-bottom: 1px solid #0f172a; height: 28px; margin-bottom: 5px; }
+    .bar { max-width: 800px; margin: 0 auto 10px; display: flex; justify-content: space-between; }
+    @media print { body { background: #fff; padding: 0; } .sheet { border: none; padding: 0; } .bar { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a href="?client_id={{ cid }}">&larr; К АОСР</a>
+    <button type="button" onclick="window.print()">Печать / PDF</button>
+  </div>
+  <div class="sheet">
+    <h1 style="margin:0 0 6px;font-size:19px;text-align:center;">АКТ ПРИЁМКИ ВЫПОЛНЕННЫХ РАБОТ</h1>
+    <div style="text-align:center;font-size:13px;margin-bottom:14px;">Объект #{{ cid }}: {{ obj_name }} &middot; {{ today }}</div>
+    <div style="font-size:13px;">
+      <div><b>Заказчик (физлицо):</b> {{ customer }}</div>
+      {% if address %}<div><b>Адрес:</b> {{ address }}</div>{% endif %}
+    </div>
+    <div style='margin:10px 0;padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;font-size:13px;'>{{ calc_summary|safe }}</div>
+    {{ turtle_svg|safe }}
+    <table>
+      <thead><tr><th>№</th><th>Этап / позиция</th><th>Объём</th><th>Отметка</th></tr></thead>
+      <tbody>
+        {% for nm, qty, un in rows %}
+          <tr><td>{{ forloop.counter }}</td><td>{{ nm }}</td><td>{{ qty|floatformat:"-2" }} {{ un }}</td><td>Выполнено</td></tr>
+        {% empty %}
+          <tr><td colspan="4" style="text-align:center;">Позиции по объекту пока не добавлены.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="font-size:13px;">Работы выполнены в полном объёме, замечаний по объёму и качеству нет.</div>
+    <div class="signs">
+      <div><b>Заказчик (физлицо)</b><div class="line"></div>подпись / ФИО</div>
+      <div><b>Исполнитель</b><div class="line"></div>подпись / ФИО</div>
+    </div>
+  </div>
+<script src="/static/storage_control/wagon_engine_bar.js"></script>
+</body>
+</html>

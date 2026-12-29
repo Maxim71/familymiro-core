@@ -47,3 +47,14 @@ CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
+
+import os as _pgml_os
+if "DATABASES" in globals() and isinstance(DATABASES, dict):
+    DATABASES["pgml"] = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": _pgml_os.environ.get("PGML_DB", "postgresml"),
+        "USER": _pgml_os.environ.get("PGML_USER", "postgresml"),
+        "PASSWORD": _pgml_os.environ.get("PGML_PASSWORD", "change_me_pgml"),
+        "HOST": _pgml_os.environ.get("PGML_HOST", "127.0.0.1"),
+        "PORT": _pgml_os.environ.get("PGML_PORT", "5433"),
+    }

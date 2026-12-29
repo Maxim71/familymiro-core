@@ -13,7 +13,7 @@ def _turtle_auto_compass():
         if "лестн" in low or "кж8" in low: has_stairs = True
         if "ду" in low or "дп" in low or "пв" in low or "ов" in low: has_pv = True
         if "гп" in low or "асфальт" in low: has_gp = True
-        for m in re.findall(r'([+-]\d{1,2}\.\d{3})', txt):
+        for m in re.findall(r'([+-]\\d{1,2}\.\\d{3})', txt):
             v = float(m)
             if -15.0 <= v <= 120.0:
                 elevs.append(v)
@@ -74,7 +74,7 @@ def _engineering_sort_key(item: dict) -> tuple:
     kind = 1 if any(k in nm for k in ("отвод", "переход", "тройник", "утка")) else (
            2 if any(k in nm for k in ("фланец", "болт", "гайка", "шпильк", "хомут")) else 0)
     # 3. \u041e\u0431\u044a\u0451\u043c?/\u041e\u0431\u044a\u0451\u043c?? ?? ?\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0438 \u041a\u041f\u0423\u0437\u0435\u043b
-    nums = [int(x) for x in re.findall(r'\d{2,4}', nm)]
+    nums = [int(x) for x in re.findall(r'\\d{2,4}', nm)]
     area_score = -(nums[0] * nums[1]) if len(nums) >= 2 else (-(nums[0] ** 2) if nums else 0)
     return (lvl, kind, area_score, nm)
 
@@ -115,8 +115,8 @@ def _build_system_assembly_info(name: str, zone: str, doc_title: str) -> dict:
 def _build_item_tech_passport(name: str) -> dict:
     import re
     low = (name or "").lower()
-    m_du = re.search(r'(?:\u0414\u0443|DN)\s*(\d{2,4})', name, re.I)
-    m_ru = re.search(r'(?:\u0420\u0443|PN)\s*(\d{1,3})', name, re.I)
+    m_du = re.search(r'(?:\u0414\u0443|DN)\s*(\\d{2,4})', name, re.I)
+    m_ru = re.search(r'(?:\u0420\u0443|PN)\s*(\\d{1,3})', name, re.I)
     m_gost = re.search(r'(?:\u0413\u041e\u0421\u0422|\u0421\u041f)\s*[0-9\-\.]+', name, re.I)
 
     du_val = f"\u0414\u0443 {m_du.group(1)}" if m_du else "\u043f\u043e \u043f\u0440\u043e\u0435\u043a\u0442\u0443"
@@ -146,10 +146,10 @@ def _extract_mark_search_tokens(q: str) -> list[str]:
     import re
     tokens = []
     # \u041e\u0431\u044a\u0451\u043c?? (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 35064)
-    for art in re.findall(r'\b\d{4,7}\b', clean):
+    for art in re.findall(r'\b\\d{4,7}\b', clean):
         tokens.append(art)
     # \u041e\u0431\u044a\u0451\u043c?? ? x / ? (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 200?80)
-    for dim in re.findall(r'\d{2,4}[xX\u0445\u00d7]\d{2,4}', clean):
+    for dim in re.findall(r'\\d{2,4}[xX\u0445\u00d7]\\d{2,4}', clean):
         tokens.append(dim.replace('x', '\u0445').replace('X', '\u0445'))
         tokens.append(dim.replace('\u0445', 'x'))
     # \u041e\u0431\u044a\u0451\u043c? 2 \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u041e\u0431\u044a\u0451\u043c (\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 "\u041e\u0431\u044a\u0451\u043c \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435")
@@ -163,9 +163,9 @@ def _norm_x_variants(q: str) -> list[str]:
     if not base:
         return []
     import re
-    v_ru = re.sub(r'(?<=\d)[xX\u00d7\*](?=\d)', '\u0445', base)
-    v_en = re.sub(r'(?<=\d)[\u0445\u0425\u00d7\*](?=\d)', 'x', base)
-    v_mul = re.sub(r'(?<=\d)[xX\u0445\u0425\*](?=\d)', '\u00d7', base)
+    v_ru = re.sub(r'(?<=\\d)[xX\u00d7\*](?=\\d)', '\u0445', base)
+    v_en = re.sub(r'(?<=\\d)[\u0445\u0425\u00d7\*](?=\\d)', 'x', base)
+    v_mul = re.sub(r'(?<=\\d)[xX\u0445\u0425\*](?=\\d)', '\u00d7', base)
     return list(dict.fromkeys([base, v_ru, v_en, v_mul]))
 # -*- coding: utf-8 -*-
 import os
@@ -205,7 +205,7 @@ pytesseract.pytesseract.tesseract_cmd = getattr(
 
 # Коды томов: 24.0454-Р-ГП, 14-КЖ1, 61-ОВ1.ЦОД
 CODE_RE = re.compile(
-    r'^(?:\d{1,3}\s*[\.\)\|]?\s*)?([А-ЯЁA-Z0-9\.\-/]{2,25}-(?:Р|П)-[А-ЯЁA-Z0-9\.\-/]{1,20})\s*[\|\-–—:\s]+\s*(.{4,180})$',
+    r'^(?:\\d{1,3}\s*[\.\)\|]?\s*)?([А-ЯЁA-Z0-9\.\-/]{2,25}-(?:Р|П)-[А-ЯЁA-Z0-9\.\-/]{1,20})\s*[\|\-–—:\s]+\s*(.{4,180})$',
     re.IGNORECASE
 )
 
@@ -496,7 +496,7 @@ class TrackerSearchAPIView(View):
             for page in pages_qs.select_related('document').order_by('document__title', 'page_number')[:40]:
                 raw_txt = page.text or ""
                 # Убираем штампы и разделяем склеенные слова для полного читаемого наименования
-                clean_txt = re.sub(r'Формат\s*А\d(?:х\d)?', '', raw_txt, flags=re.IGNORECASE)
+                clean_txt = re.sub(r'Формат\s*А\\d(?:х\\d)?', '', raw_txt, flags=re.IGNORECASE)
                 clean_txt = re.sub(r'([а-яё])([А-ЯЁ])', r'\1 | \2', clean_txt)
 
                 matched_lines = [
@@ -511,7 +511,7 @@ class TrackerSearchAPIView(View):
                     full_snippet = clean_txt[start:start + 320].replace('\n', ' ').strip()
 
                 doc_title = page.document.title
-                folder_match = re.search(r'(\d{2}-[А-ЯЁA-Z0-9]+)', doc_title)
+                folder_match = re.search(r'(\\d{2}-[А-ЯЁA-Z0-9]+)', doc_title)
                 folder_code = folder_match.group(1) if folder_match else doc_title[:12]
                 norm_name = page.get_official_norm_name() if hasattr(page, 'get_official_norm_name') else folder_code
                 pdf_url = page.document.file.url if page.document.file else ""
@@ -541,7 +541,7 @@ class PurchaseRequestAPIView(View):
         spec_re = re.compile(
             r'([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z0-9\s\-\.\(\)\/]{4,80}?)\s+'
             r'(м2|м²|м3|м³|шт\.?|т|кг|п\.м\.|м)\s+'
-            r'(\d+(?:[\.,]\d+)?)',
+            r'(\\d+(?:[\.,]\\d+)?)',
             re.IGNORECASE
         )
 
@@ -1287,7 +1287,7 @@ def new_client_wizard_view(request):
                 extracted_lines = [f"\u0413\u0440\u0430\u0444\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u043b\u0438\u0441\u0442 / \u0444\u043e\u0442\u043e ({ext.upper()}), \u0440\u0430\u0437\u043c\u0435\u0440 {round(len(raw)/1024, 1)} \u041a\u0411 \u2014 \u0433\u043e\u0442\u043e\u0432\u043e \u043a \u0432\u0435\u043a\u0442\u043e\u0440\u043d\u043e\u0439 \u043a\u0430\u043b\u0438\u0431\u0440\u043e\u0432\u043a\u0435 \u0427\u0435\u0440\u0435\u043f\u0430\u0445\u0438 CAD \u0438 \u043f\u0440\u0438\u0451\u043c\u043a\u0435 \u0423\u041f\u0414 \u0421\u043e\u043aолом."]
 
             joined = " ".join(extracted_lines)
-            elevs = sorted(set(re.findall(r'[+\-]\d[\.,]\d{3}', joined)))[:6]
+            elevs = sorted(set(re.findall(r'[+\-]\\d[\.,]\\d{3}', joined)))[:6]
             axes = sorted(set(re.findall(r'(?:\u043e\u0441[\u0438\u044f\u0445]|\u043e\u0441\u044c)\s+[0-9\u0410-\u042fA-Z\-\/]{1,12}', joined, re.I)))[:6]
             demo_result = {
                 "filename": fname,
@@ -1344,7 +1344,7 @@ def project_totals_and_analogs_api(request):
     def _norm(s: str) -> str:
         tr = str.maketrans("xXaAcCeEoOpPyYkKmMhHbBtT", "ххаассееооррууккммннввтт")
         s = (s or "").translate(tr).lower()
-        s = re.sub(r"(?:dn|du|дн|ду)\s*(\d+)", r"ду\1", s)
+        s = re.sub(r"(?:dn|du|дн|ду)\s*(\\d+)", r"ду\1", s)
         s = re.sub(r'["«»()\[\],;:\-]', ' ', s)
         return " ".join(s.split())
 
@@ -1356,11 +1356,11 @@ def project_totals_and_analogs_api(request):
     merged, by_brand, by_tome, unit_totals, totals_by_unit = {}, defaultdict(float), defaultdict(float), defaultdict(float), defaultdict(float)
 
     blocked_items = []
-    q_has_du = bool(re.search(r'ду\d+', _norm(raw_q)))
+    q_has_du = bool(re.search(r'ду\\d+', _norm(raw_q)))
     for r in PurchaseRequest.objects.select_related("document").all():
         nm_norm = _norm(r.material_name)
         if all(t in nm_norm for t in toks):
-            if (not q_has_du) and (not re.search(r'ду\d+', nm_norm)) and any(w in nm_norm for w in ("фланец", "кран", "отвод", "клапан")):
+            if (not q_has_du) and (not re.search(r'ду\\d+', nm_norm)) and any(w in nm_norm for w in ("фланец", "кран", "отвод", "клапан")):
                 blocked_items.append({"name": r.material_name, "reason": "Не указан диаметр Ду/DN"})
                 continue
             qty = float(r.required_qty or 0)
@@ -1541,6 +1541,9 @@ def executive_summary_view(request):
     proj_code, scoped_docs = filter_current_project_docs(request, DocM)
     comp = _turtle_auto_compass()
     reg_data = build_project_id_registry(request, DocM, PurchaseRequest, comp)
+    for _k in ('docs', 'volumes', 'toms', 'documents'):
+        if _k in locals() and isinstance(locals()[_k], list):
+            locals()[_k][:] = _dedupe_docs(locals()[_k])
     return render(request, "storage_control/executive_summary.html", {"registry": reg_data, "project_code": proj_code, "docs_cnt": scoped_docs.count()})
 
 def ks2_ks3_view(request):
@@ -1567,6 +1570,9 @@ def ks2_ks3_view(request):
     for it_k in list(grouped.values())[:25]:
         it_k["rate"] = _est_rate(it_k["material_name"])
         rows_out.append(it_k)
+    for _k in ('rows', 'items', 'ks2_rows', 'positions'):
+        if _k in locals() and isinstance(locals()[_k], list):
+            locals()[_k][:] = _clean_ks2_rows(locals()[_k])
     return render(request, "storage_control/ks2_ks3.html", {"items": rows_out})
 
 
@@ -1581,6 +1587,9 @@ def site_compass_view(request):
         {"title": "3. Контуры ОВ и СКС / ЭС", "color": "#34d399", "count": _cnt(("воздуховод", "ркдм", "nd-isr", "кабел", "фланец")), "items_preview": "Воздуховоды, клапаны РКДМ-1040х840, VRF NED, трассы СКС/ЭС", "q": "РКДМ-1040х840"},
         {"title": "4. Финиш: Асфальт, Отмостка и ГП", "color": "#94a3b8", "count": _cnt(("асфальт", "люк", "борт", "гильз")), "items_preview": "Благоустройство ГП, асфальтобетон, люки и вводы сетей", "q": "Асфальт"},
     ]
+    for _k in ('docs', 'volumes', 'toms', 'documents'):
+        if _k in locals() and isinstance(locals()[_k], list):
+            locals()[_k][:] = _dedupe_docs(locals()[_k])
     return render(request, "storage_control/site_compass.html", {"zones": zones, "loaded_tomes": _get_loaded_tomes_for_compass(), "compass_auto": _turtle_auto_compass()})
 
 
@@ -1666,6 +1675,9 @@ def executive_summary_view(request):
     compass = _turtle_auto_compass()
     rows = get_project_registry_rows(project_code=project_code, compass=compass)
 
+    for _k in ('docs', 'volumes', 'toms', 'documents'):
+        if _k in locals() and isinstance(locals()[_k], list):
+            locals()[_k][:] = _dedupe_docs(locals()[_k])
     return render(request, "storage_control/executive_summary.html", {
         "project_code": project_code,
         "rows": rows,
@@ -1689,6 +1701,9 @@ def wagon1_view(request):
             if doc_obj.id not in cids:
                 cids.append(doc_obj.id)
             request.session["client_doc_ids"] = cids
+            from storage_control.services.wagon_dispatcher import enqueue_wagon_run
+            _src = "web_manager" if getattr(request.user, "is_staff", False) else "web_client"
+            enqueue_wagon_run(doc_id=doc_obj.id, source=_src)
         import os
         stem = os.path.splitext(up.name)[0]
         last_uploaded = DocM.objects.filter(title__icontains=stem).order_by("-id").first()
@@ -1700,6 +1715,9 @@ def wagon1_view(request):
             if last_uploaded.id not in cids:
                 cids.append(last_uploaded.id)
             request.session["client_doc_ids"] = cids
+            from storage_control.services.wagon_dispatcher import enqueue_wagon_run
+            _src = "web_manager" if getattr(request.user, "is_staff", False) else "web_client"
+            enqueue_wagon_run(doc_id=last_uploaded.id, source=_src)
         return redirect("/wagon/1/")
 
     if request.GET.get("new_client") == "1":
@@ -1792,6 +1810,9 @@ def wagon1_upload_sse_api(request):
                 cids.append(last_uploaded.id)
             request.session["client_doc_ids"] = cids
             request.session.modified = True
+            from storage_control.services.wagon_dispatcher import enqueue_wagon_run
+            _src = "web_manager" if getattr(request.user, "is_staff", False) else "web_client"
+            enqueue_wagon_run(doc_id=last_uploaded.id, source=_src)
 
     def event_stream():
         def msg(pct, stage, done=False):
@@ -2442,6 +2463,11 @@ def construction_nodes_view(request):
       <div style='margin:14px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;'><b style='font-size:13px;'>\u041d\u0430\u0439\u0434\u0435\u043d\u043d\u044b\u0435 \u0443\u0437\u043b\u044b \u043d\u0430 \u043b\u0438\u0441\u0442\u0430\u0445:</b> {refs_html}</div>
       <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;'>{cards}</div>
     </body></html>"""
+    for _k, _v in list(locals().items()):
+        if isinstance(_v, list) and _v and any(t in _k.lower() for t in ('sec', 'fin', 'otd', 'node', 'item', 'row', 'pos')):
+            _filtered = _clean_ks2_rows(_v)
+            if len(_filtered) != len(_v):
+                _v[:] = _filtered
     return HttpResponse(html)
 
 
@@ -2972,7 +2998,7 @@ def prorab_cabinet_view(request):
         if (!token || !token.trim()) return;
         const clean = token.trim();
         closeQrModal();
-        const docMatch = clean.match(/doc[_-]?(\d+)/i);
+        const docMatch = clean.match(/doc[_-]?(\\d+)/i);
         const etalonUrl = docMatch ? `/wagon/1/?doc_id=${{docMatch[1]}}#turtle-cuts` : '/wagon/1/#turtle-cuts';
         const res = await fetch('/api/v2/fm/qr-pulse/', {{
           method: 'POST',
@@ -3062,3 +3088,1131 @@ def bronepoezd_proxy_logs_view(request):
         <table style='width:100%;border-collapse:collapse;'><thead><tr style='background:#0f172a;text-align:left;color:#94a3b8;'><th style='padding:8px;'>\u0412\u0440\u0435\u043c\u044f</th><th style='padding:8px;'>\u041a\u043b\u0438\u0435\u043d\u0442 IPv4</th><th style='padding:8px;'>\u0426\u0435\u043b\u044c</th><th style='padding:8px;'>\u0421\u0442\u0430\u0442\u0443\u0441</th><th style='padding:8px;text-align:right;'>\u0422\u0440\u0430\u0444\u0438\u043a</th></tr></thead><tbody>{tbl}</tbody></table>
       </div>
     </body></html>""")
+
+
+def wagon_status_api(request, doc_id):
+    from django.http import JsonResponse
+    from storage_control.services.wagon_dispatcher import _load_queue
+    jobs = [j for j in _load_queue() if j.get("doc_id") == int(doc_id)]
+    latest = jobs[-1] if jobs else None
+    if not latest:
+        return JsonResponse({"doc_id": int(doc_id), "status": "idle", "wagons": {}})
+    is_staff = bool(getattr(request.user, "is_staff", False))
+    wagons = {}
+    for k, v in latest.get("wagons", {}).items():
+        wagons[k] = {
+            "status": v.get("status"),
+            "count": v.get("count", 0),
+            "note": v.get("note", "") if is_staff or k != "5" else "?????? ??? ???????",
+        }
+    return JsonResponse(
+        {
+            "job_id": latest["job_id"],
+            "doc_id": latest["doc_id"],
+            "source": latest["source"],
+            "status": latest["status"],
+            "wagons": wagons,
+            "assistant_summary": latest.get("assistant_summary", ""),
+            "journal_count": __import__("django.db", fromlist=["connection"]).connection.cursor().execute("SELECT COUNT(*) FROM bp_domain_events WHERE doc_id = %s AND add_to_journal = 1", [int(doc_id)]).fetchone()[0],
+            "schedule_count": __import__("django.db", fromlist=["connection"]).connection.cursor().execute("SELECT COUNT(*) FROM bp_nodes WHERE doc_id = %s AND node_type = 'schedule_node'", [int(doc_id)]).fetchone()[0],
+            "seo_forecast": __import__("storage_control.services.seo_forecast", fromlist=["build_seo_and_forecast"]).build_seo_and_forecast(int(doc_id)),
+        }
+    )
+
+
+def _is_valid_ks2_name(name):
+    import re as _re
+    s = str(name or "").strip(" ,;:-")
+    if len(s) < 6:
+        return False
+    low = s.lower()
+    if low.startswith("\u0442\u0438\u043f \u043f\u043b\u043e\u0449\u0430\u0434\u044c"):
+        return False
+    if low.startswith("\u043d\u0430\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u043d\u0438\u0435"):
+        return False
+    if "\u0442\u0438\u043f \u043f\u043e\u0432\u0435\u0440\u0445\u043d\u043e\u0441\u0442\u0438" in low:
+        return False
+    if "\u0441\u043c. \u043f\u0440\u0438" in low or low.endswith("\u0441\u043c."):
+        return False
+    if _re.fullmatch(r"[\\d.,\s]+(\u0448\u0442|\u043c|\u043c2|\u043c3|\u043a\u0433|\u0442|\u043b|\u043c\u043c|\u0441\u043c|\u043f\.\u043c)\.?", low):
+        return False
+    if _re.fullmatch(r"l\s*=\s*[\\d.,]+\s*(\u043c\u043c|\u0441\u043c|\u043c)", low):
+        return False
+    return bool(_re.search(r"[\u0430-\u044f\u0451a-z]{4,}", low))
+
+
+def _clean_ks2_rows(rows):
+    if not isinstance(rows, list):
+        return rows
+    out = []
+    for r in rows:
+        if isinstance(r, dict):
+            title = r.get("name") or r.get("material_name") or r.get("title") or ""
+        else:
+            title = getattr(r, "name", None) or getattr(r, "material_name", None) or getattr(r, "title", "")
+        if _is_valid_ks2_name(title):
+            out.append(r)
+    return out
+
+
+def _dedupe_docs(docs):
+    if not isinstance(docs, list):
+        return docs
+    best = {}
+    for d in docs:
+        if isinstance(d, dict):
+            raw_title = d.get("title") or d.get("name") or ""
+            cnt = d.get("items_count", d.get("count", d.get("pos_count", 0))) or 0
+        else:
+            raw_title = getattr(d, "title", None) or getattr(d, "name", "")
+            cnt = getattr(d, "items_count", None) or getattr(d, "count", None) or 0
+        key = " ".join(str(raw_title).lower().split())
+        if not key:
+            continue
+        prev = best.get(key)
+        if prev is None or int(cnt) > prev[0]:
+            best[key] = (int(cnt), d)
+    return [v[1] for v in best.values()]
+
+
+def record_fact_api(request):
+    import hashlib
+    import json
+    from django.http import JsonResponse
+    from storage_control.services.brain_schema import record_fact_atomic
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    try:
+        body = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+    except Exception:
+        body = request.POST
+    doc_id = int(body.get("doc_id") or 83)
+    title = str(body.get("material_name") or "").strip()
+    if not title:
+        return JsonResponse({"ok": False, "error": "material_name required"}, status=400)
+    fact_qty = float(str(body.get("fact_qty") or 0).replace(",", "."))
+    add_journal = str(body.get("add_to_journal", "1")).lower() in ("1", "true", "yes", "on")
+    add_schedule = str(body.get("add_to_schedule", "0")).lower() in ("1", "true", "yes", "on")
+    ckey = "fact:" + hashlib.sha1(title.lower().encode("utf-8")).hexdigest()[:12]
+    src = "web_manager" if getattr(request.user, "is_staff", False) else "web_client"
+    run_id = record_fact_atomic(
+        doc_id=doc_id,
+        canonical_key=ckey,
+        title=title,
+        fact_qty=fact_qty,
+        source=src,
+        add_to_journal=add_journal,
+        add_to_schedule=add_schedule,
+    )
+    return JsonResponse({"ok": True, "run_id": run_id, "doc_id": doc_id, "canonical_key": ckey})
+
+
+def wipe_doc_api(request):
+    import json
+    from django.http import JsonResponse
+    from storage_control.services.brain_schema import wipe_document_brain
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    try:
+        body = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+    except Exception:
+        body = request.POST
+    doc_id = int(body.get("doc_id") or 0)
+    if doc_id <= 0:
+        return JsonResponse({"ok": False, "error": "doc_id required"}, status=400)
+    wipe_document_brain(doc_id)
+    return JsonResponse({"ok": True, "doc_id": doc_id, "journals": 0, "schedule": 0})
+
+
+def behavior_rules_api(request):
+    import json
+    from django.db import connection, transaction
+    from django.http import JsonResponse
+    from storage_control.services.brain_schema import _enable_fk, ensure_brain_schema
+
+    ensure_brain_schema()
+    if request.method == "GET":
+        with connection.cursor() as cur:
+            cur.execute(
+                """
+                SELECT category, priority, relation, visibility, weight, match_tokens, bundle_title, active
+                FROM bp_behavior_rules
+                ORDER BY priority ASC, category ASC
+                """
+            )
+            rules = [
+                {
+                    "category": r[0],
+                    "priority": r[1],
+                    "relation": r[2],
+                    "visibility": r[3],
+                    "weight": r[4],
+                    "match_tokens": r[5],
+                    "bundle_title": r[6],
+                    "active": bool(r[7]),
+                }
+                for r in cur.fetchall()
+            ]
+        return JsonResponse({"ok": True, "rules": rules})
+
+    if request.method == "POST":
+        if not bool(getattr(request.user, "is_staff", False)):
+            return JsonResponse({"ok": False, "error": "staff required"}, status=403)
+        try:
+            body = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+        except Exception:
+            body = request.POST
+        category = str(body.get("category") or "").strip().lower()
+        tokens = str(body.get("match_tokens") or "").strip().lower()
+        btitle = str(body.get("bundle_title") or "").strip()
+        if not category or not tokens or not btitle:
+            return JsonResponse(
+                {"ok": False, "error": "category, match_tokens, bundle_title required"},
+                status=400,
+            )
+        priority = int(body.get("priority") or 50)
+        relation = str(body.get("relation") or "REQUIRES").strip().upper()
+        visibility = str(body.get("visibility") or "public_seo").strip()
+        weight = float(str(body.get("weight") or 0.9).replace(",", "."))
+        active = 1 if str(body.get("active", "1")).lower() in ("1", "true", "yes", "on") else 0
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                _enable_fk(cur)
+                cur.execute(
+                    """
+                    INSERT INTO bp_behavior_rules
+                        (category, priority, relation, visibility, weight, match_tokens, bundle_title, active)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (category) DO UPDATE SET
+                        priority = excluded.priority,
+                        relation = excluded.relation,
+                        visibility = excluded.visibility,
+                        weight = excluded.weight,
+                        match_tokens = excluded.match_tokens,
+                        bundle_title = excluded.bundle_title,
+                        active = excluded.active
+                    """,
+                    [category, priority, relation, visibility, weight, tokens, btitle, active],
+                )
+        return JsonResponse({"ok": True, "category": category, "active": bool(active)})
+
+    return JsonResponse({"ok": False, "error": "GET or POST required"}, status=405)
+
+
+def docs_registry_api(request, doc_id):
+    from django.http import JsonResponse
+    from storage_control.services.docs_registry import build_full_registry
+    return JsonResponse(build_full_registry(int(doc_id)))
+
+
+def quote_api(request, doc_id):
+    from django.http import JsonResponse
+    from storage_control.services.quote_engine import build_quote
+    is_staff = bool(getattr(request.user, "is_staff", False))
+    return JsonResponse(build_quote(int(doc_id), is_staff=is_staff))
+
+
+def supplier_prices_api(request):
+    import csv
+    import io
+    import json
+    from django.db import connection, transaction
+    from django.http import JsonResponse
+    from storage_control.services.brain_schema import _enable_fk, ensure_brain_schema
+
+    if not bool(getattr(request.user, "is_staff", False)):
+        return JsonResponse({"ok": False, "error": "staff required"}, status=403)
+
+    ensure_brain_schema()
+    if request.method == "GET":
+        with connection.cursor() as cur:
+            cur.execute(
+                "SELECT item_group, cost_price, margin_pct, supplier FROM bp_supplier_prices ORDER BY item_group ASC"
+            )
+            prices = [
+                {
+                    "item_group": r[0],
+                    "cost_price": float(r[1]),
+                    "margin_pct": float(r[2]),
+                    "supplier": r[3],
+                }
+                for r in cur.fetchall()
+            ]
+        return JsonResponse({"ok": True, "prices": prices})
+
+    if request.method == "POST":
+        rows = []
+        up = request.FILES.get("file") or request.FILES.get("csv")
+        if up:
+            raw = up.read().decode("utf-8-sig", errors="replace")
+            sample = raw[:512]
+            delim = ";" if sample.count(";") > sample.count(",") else ","
+            for rec in csv.DictReader(io.StringIO(raw), delimiter=delim):
+                grp = str(rec.get("item_group") or "").strip().lower()
+                if grp:
+                    rows.append((grp, rec.get("cost_price"), rec.get("margin_pct", 20.0), rec.get("supplier", "dealer")))
+        else:
+            try:
+                body = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+            except Exception:
+                body = request.POST
+            items = body.get("prices") if isinstance(body, dict) and isinstance(body.get("prices"), list) else [body]
+            for rec in items:
+                if not isinstance(rec, dict):
+                    continue
+                grp = str(rec.get("item_group") or "").strip().lower()
+                if grp:
+                    rows.append((grp, rec.get("cost_price"), rec.get("margin_pct", 20.0), rec.get("supplier", "dealer")))
+
+        if not rows:
+            return JsonResponse({"ok": False, "error": "no valid price rows"}, status=400)
+
+        updated = 0
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                _enable_fk(cur)
+                for grp, cost_raw, margin_raw, sup in rows:
+                    cost = float(str(cost_raw).replace(",", "."))
+                    margin = float(str(margin_raw if margin_raw not in (None, "") else 20.0).replace(",", "."))
+                    cur.execute(
+                        """
+                        INSERT INTO bp_supplier_prices (item_group, cost_price, margin_pct, supplier)
+                        VALUES (%s, %s, %s, %s)
+                        ON CONFLICT (item_group) DO UPDATE SET
+                            cost_price = excluded.cost_price,
+                            margin_pct = excluded.margin_pct,
+                            supplier = excluded.supplier
+                        """,
+                        [grp, cost, margin, str(sup or "dealer").strip()],
+                    )
+                    updated += 1
+        return JsonResponse({"ok": True, "updated": updated})
+
+    return JsonResponse({"ok": False, "error": "GET or POST required"}, status=405)
+
+
+def manager_console_view(request):
+    from django.http import HttpResponse
+    if not bool(getattr(request.user, "is_staff", False)):
+        return HttpResponse("Forbidden: staff only", status=403)
+    html = """<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>\u041f\u0443\u043b\u044c\u0442 \u043c\u0435\u043d\u0435\u0434\u0436\u0435\u0440\u0430 \u00b7 Rules & Prices</title>
+<style>
+  body { background:#0b1220; color:#e2e8f0; font:14px/1.45 system-ui,sans-serif; margin:24px; }
+  h2 { margin:18px 0 8px; font-size:17px; }
+  table { width:100%; border-collapse:collapse; margin-bottom:14px; font-size:13px; }
+  th, td { border:1px solid #334155; padding:6px 8px; text-align:left; }
+  input, button { background:#111827; color:#e2e8f0; border:1px solid #475569; border-radius:6px; padding:6px 8px; }
+  button { background:#1d4ed8; border-color:#3b82f6; cursor:pointer; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+</style>
+</head>
+<body>
+<h2>\u041f\u0440\u0430\u0432\u0438\u043b\u0430 \u043f\u043e\u0432\u0435\u0434\u0435\u043d\u0438\u044f (bp_behavior_rules)</h2>
+<div class="row">
+  <input id="r-cat" placeholder="category">
+  <input id="r-prio" type="number" value="50" style="width:80px">
+  <input id="r-tok" placeholder="match_tokens (a,b,c)" style="min-width:240px">
+  <input id="r-title" placeholder="bundle_title" style="min-width:260px">
+  <button type="button" onclick="saveRule()">\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c</button>
+</div>
+<table id="rules-tbl"><thead><tr><th>category</th><th>priority</th><th>relation</th><th>tokens</th><th>bundle_title</th></tr></thead><tbody></tbody></table>
+
+<h2>\u0426\u0435\u043d\u044b \u0438 \u043d\u0430\u0446\u0435\u043d\u043a\u0430 (bp_supplier_prices)</h2>
+<div class="row">
+  <input id="p-grp" placeholder="item_group">
+  <input id="p-cost" type="number" step="0.01" placeholder="cost_price" style="width:120px">
+  <input id="p-margin" type="number" step="0.1" value="20" placeholder="margin_pct" style="width:110px">
+  <input id="p-sup" value="dealer" placeholder="supplier" style="width:130px">
+  <button type="button" onclick="savePrice()">\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c</button>
+  <input id="p-csv" type="file" accept=".csv">
+  <button type="button" onclick="uploadCsv()">CSV</button>
+</div>
+<div class="row"><input id="q-doc" type="number" value="83" style="width:90px"> <button type="button" onclick="window.location='/api/quote/'+document.getElementById('q-doc').value+'/csv/'">CSV KP</button> <button type="button" onclick="window.location='/api/b2b-orders/'+document.getElementById('q-doc').value+'/csv/'">B2B PO CSV</button></div>
+<table id="prices-tbl"><thead><tr><th>item_group</th><th>cost_price</th><th>margin_pct</th><th>supplier</th></tr></thead><tbody></tbody></table>
+
+<script>
+function csrf() {
+  var m = document.cookie.match(/(^| )csrftoken=([^;]+)/);
+  return m ? decodeURIComponent(m[2]) : "";
+}
+function loadAll() {
+  fetch("/api/behavior-rules/", { credentials: "same-origin" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var tb = document.querySelector("#rules-tbl tbody");
+      tb.innerHTML = (d.rules || []).map(function (x) {
+        return "<tr><td>" + x.category + "</td><td>" + x.priority + "</td><td>" + x.relation +
+          "</td><td>" + x.match_tokens + "</td><td>" + x.bundle_title + "</td></tr>";
+      }).join("");
+    });
+  fetch("/api/supplier-prices/", { credentials: "same-origin" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var tb = document.querySelector("#prices-tbl tbody");
+      tb.innerHTML = (d.prices || []).map(function (x) {
+        return "<tr><td>" + x.item_group + "</td><td>" + x.cost_price + "</td><td>" +
+          x.margin_pct + "%</td><td>" + x.supplier + "</td></tr>";
+      }).join("");
+    });
+}
+function saveRule() {
+  fetch("/api/behavior-rules/", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+    body: JSON.stringify({
+      category: document.getElementById("r-cat").value,
+      priority: document.getElementById("r-prio").value,
+      match_tokens: document.getElementById("r-tok").value,
+      bundle_title: document.getElementById("r-title").value
+    })
+  }).then(loadAll);
+}
+function savePrice() {
+  fetch("/api/supplier-prices/", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+    body: JSON.stringify({
+      item_group: document.getElementById("p-grp").value,
+      cost_price: document.getElementById("p-cost").value,
+      margin_pct: document.getElementById("p-margin").value,
+      supplier: document.getElementById("p-sup").value
+    })
+  }).then(loadAll);
+}
+function uploadCsv() {
+  var f = document.getElementById("p-csv").files[0];
+  if (!f) return;
+  var fd = new FormData();
+  fd.append("file", f);
+  fetch("/api/supplier-prices/", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-CSRFToken": csrf() },
+    body: fd
+  }).then(loadAll);
+}
+loadAll();
+</script>
+
+<h2>SKU / GOST (bp_sku_prices)</h2>
+<div class="row"><input id="s-pat" placeholder="pattern (8509-93, ral 9016)"><input id="s-prio" type="number" value="10" style="width:75px"><input id="s-cost" type="number" step="0.01" placeholder="cost_price" style="width:115px"><input id="s-margin" type="number" step="0.1" value="18" style="width:95px"><input id="s-sup" value="dealer_sku" style="width:120px"><button type="button" onclick="saveSku()">SKU+</button><input id="s-csv" type="file" accept=".csv"><button type="button" onclick="uploadSkuCsv()">CSV SKU</button></div>
+<table id="sku-tbl"><thead><tr><th>pattern</th><th>priority</th><th>cost_price</th><th>margin_pct</th><th>supplier</th></tr></thead><tbody></tbody></table>
+<script>
+function loadSkus() {
+  fetch("/api/sku-prices/", { credentials: "same-origin" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var tb = document.querySelector("#sku-tbl tbody");
+      if (!tb) return;
+      tb.innerHTML = (d.skus || []).map(function (x) {
+        return "<tr><td>" + x.pattern + "</td><td>" + x.priority + "</td><td>" + x.cost_price + "</td><td>" + x.margin_pct + "%</td><td>" + x.supplier + "</td></tr>";
+      }).join("");
+    });
+}
+function saveSku() {
+  fetch("/api/sku-prices/", {
+    method: "POST", credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+    body: JSON.stringify({
+      pattern: document.getElementById("s-pat").value,
+      priority: document.getElementById("s-prio").value,
+      cost_price: document.getElementById("s-cost").value,
+      margin_pct: document.getElementById("s-margin").value,
+      supplier: document.getElementById("s-sup").value
+    })
+  }).then(loadSkus);
+}
+function uploadSkuCsv() {
+  var f = document.getElementById("s-csv").files[0];
+  if (!f) return;
+  var fd = new FormData();
+  fd.append("file", f);
+  fetch("/api/sku-prices/", {
+    method: "POST", credentials: "same-origin",
+    headers: { "X-CSRFToken": csrf() }, body: fd
+  }).then(loadSkus);
+}
+loadSkus();
+</script>
+
+<h2>CROSS_CATEGORY_BLOCKED (Approver)</h2>
+<table id="blocked-tbl"><thead><tr><th>id</th><th>source (type)</th><th>candidate</th><th>comment</th><th>status</th><th>action</th></tr></thead><tbody></tbody></table>
+<script>
+function loadBlocked() {
+  fetch("/api/blocked-analogs/", { credentials: "same-origin" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var tb = document.querySelector("#blocked-tbl tbody");
+      if (!tb) return;
+      tb.innerHTML = "";
+      (d.items || []).forEach(function (x) {
+        var tr = document.createElement("tr");
+        var cells = [
+          String(x.event_id),
+          String(x.source_title || "").slice(0, 32) + " (" + x.source_type + ")",
+          String(x.candidate_pattern || "") + " (" + x.candidate_category + ")",
+          String(x.decision_comment || x.auto_comment || ""),
+          String(x.decision === "pending" ? "Blocked" : x.decision) + " ? " + String(x.route_to || "")
+        ];
+        cells.forEach(function (val) {
+          var td = document.createElement("td");
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        var actTd = document.createElement("td");
+        var btnOk = document.createElement("button");
+        btnOk.type = "button";
+        btnOk.textContent = "OK";
+        btnOk.addEventListener("click", function () {
+          decideAlt(x.event_id, "approved_exception", x.source_type, x.candidate_category);
+        });
+        var btnNo = document.createElement("button");
+        btnNo.type = "button";
+        btnNo.textContent = "NO";
+        btnNo.style.marginLeft = "4px";
+        btnNo.addEventListener("click", function () {
+          decideAlt(x.event_id, "rejected_final", "", "");
+        });
+        actTd.appendChild(btnOk);
+        actTd.appendChild(btnNo);
+        tr.appendChild(actTd);
+        tb.appendChild(tr);
+      });
+    });
+}
+function decideAlt(eid, dec, st, dt) {
+  var comm = window.prompt("Comment", "") || "";
+  fetch("/api/blocked-analogs/", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
+    body: JSON.stringify({ event_id: eid, decision: dec, comment: comm, src_type: st, dst_type: dt })
+  }).then(loadBlocked);
+}
+</script>
+<script src="/static/storage_control/wagon_engine_bar.js?v=2"></script>
+<script>
+(function () {
+  function getCsrf() {
+    var m = document.cookie.match(/(^| )csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[2]) : "";
+  }
+  function initBlocked() {
+    var tbl = document.getElementById("blocked-tbl");
+    if (!tbl) return;
+    if (!document.getElementById("mc-sev")) {
+      var bar = document.createElement("div");
+      bar.className = "row";
+      var sel = document.createElement("select");
+      sel.id = "mc-sev";
+      [["", "ALL (P1/P2/P3)"], ["P1", "P1"], ["P2", "P2"], ["P3", "P3"]].forEach(function (o) {
+        var opt = document.createElement("option");
+        opt.value = o[0];
+        opt.textContent = o[1];
+        sel.appendChild(opt);
+      });
+      var inp = document.createElement("input");
+      inp.id = "mc-doc";
+      inp.placeholder = "doc_id (83)";
+      inp.style.width = "110px";
+      bar.appendChild(sel);
+      bar.appendChild(inp);
+      tbl.parentNode.insertBefore(bar, tbl);
+      sel.addEventListener("change", draw);
+      inp.addEventListener("input", draw);
+    }
+    function draw() {
+      var sev = document.getElementById("mc-sev").value;
+      var did = document.getElementById("mc-doc").value.trim();
+      var url = "/api/blocked-analogs/?severity=" + encodeURIComponent(sev) + "&doc_id=" + encodeURIComponent(did);
+      fetch(url, { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var tb = tbl.querySelector("tbody");
+          if (!tb) return;
+          tb.innerHTML = "";
+          (d.items || []).forEach(function (x) {
+            var tr = document.createElement("tr");
+            var riskFmt = Math.round(x.risk_rub || 0).toLocaleString("ru-RU") + " \u20bd";
+            [
+              "docs:" + (x.doc_ids || [x.doc_id]).join(","),
+              String(x.source_title || "").slice(0, 28) + " (" + x.source_type + ")",
+              String(x.candidate_pattern || "") + " (" + x.candidate_category + ")",
+              String(x.decision_comment || x.auto_comment || "") + " | " + riskFmt,
+              x.decision === "pending" ? String(x.verdict || "") : String(x.decision || "")
+            ].forEach(function (v, idx) {
+              var td = document.createElement("td");
+              td.textContent = v;
+              if (idx === 3 && (x.risk_rub || 0) >= 500000) {
+                td.style.color = "#fca5a5";
+                td.style.fontWeight = "600";
+              }
+              tr.appendChild(td);
+            });
+            var tdA = document.createElement("td");
+            var defs = x.severity === "P3"
+              ? [["\u0412 \u041d\u0421\u0418", "sent_to_nsi"]]
+              : [["OK (" + (x.event_ids || [x.event_id]).length + ")", "approved_exception"], ["NO", "rejected_final"]];
+            defs.forEach(function (b, bi) {
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.textContent = b[0];
+              if (bi > 0) btn.style.marginLeft = "4px";
+              if (b[1] === "sent_to_nsi") btn.style.background = "#d97706";
+              btn.addEventListener("click", function () {
+                var c = window.prompt("Comment", "") || "";
+                fetch("/api/blocked-analogs/", {
+                  method: "POST",
+                  credentials: "same-origin",
+                  headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrf() },
+                  body: JSON.stringify({
+                    event_ids: x.event_ids || [x.event_id],
+                    doc_id: x.doc_id,
+                    source_title: x.source_title,
+                    decision: b[1],
+                    comment: c,
+                    src_type: x.source_type,
+                    dst_type: x.candidate_category
+                  })
+                }).then(draw);
+              });
+              tdA.appendChild(btn);
+            });
+            tr.appendChild(tdA);
+            tb.appendChild(tr);
+          });
+        });
+    }
+    draw();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initBlocked);
+  } else {
+    initBlocked();
+  }
+})();
+</script>
+</body>
+</html>"""
+    return HttpResponse(html)
+
+
+def quote_csv_api(request, doc_id):
+    import csv
+    import io
+    from django.http import HttpResponse
+    from storage_control.services.quote_engine import build_quote
+
+    data = build_quote(int(doc_id), is_staff=False)
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["group", "title", "unit", "need_qty", "pack_label", "packs", "order_qty", "client_unit_price", "client_line_total"])
+    for p in data.get("positions", []):
+        w.writerow([
+            p.get("group", ""),
+            p.get("title", ""),
+            p.get("unit", ""),
+            p.get("need_qty", 0),
+            p.get("pack_label", ""),
+            p.get("packs", 0),
+            p.get("order_qty", 0),
+            p.get("client_unit_price", 0),
+            p.get("client_line_total", 0),
+        ])
+    for b in data.get("bundles", []):
+        w.writerow(["REQUIRES", b.get("title", ""), "set", b.get("linked_positions", 0), "set", 1, 1, 0, 0])
+    w.writerow(["TOTAL", "", "", "", "", data.get("total_packs", 0), "", "", data.get("client_total", 0)])
+    resp = HttpResponse(buf.getvalue().encode("utf-8-sig"), content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="quote_doc_{int(doc_id)}.csv"'
+    return resp
+
+
+def sku_prices_api(request):
+    import csv
+    import io
+    import json
+    from django.db import connection, transaction
+    from django.http import JsonResponse
+    from storage_control.services.brain_schema import _enable_fk, ensure_brain_schema
+
+    if not bool(getattr(request.user, "is_staff", False)):
+        return JsonResponse({"ok": False, "error": "staff required"}, status=403)
+
+    ensure_brain_schema()
+    if request.method == "GET":
+        with connection.cursor() as cur:
+            cur.execute(
+                "SELECT pattern, priority, cost_price, margin_pct, supplier FROM bp_sku_prices ORDER BY priority ASC, pattern ASC"
+            )
+            skus = [
+                {
+                    "pattern": r[0],
+                    "priority": int(r[1]),
+                    "cost_price": float(r[2]),
+                    "margin_pct": float(r[3]),
+                    "supplier": r[4],
+                }
+                for r in cur.fetchall()
+            ]
+        return JsonResponse({"ok": True, "skus": skus})
+
+    if request.method == "POST":
+        rows = []
+        up = request.FILES.get("file") or request.FILES.get("csv")
+        if up:
+            raw = up.read().decode("utf-8-sig", errors="replace")
+            sample = raw[:512]
+            delim = ";" if sample.count(";") > sample.count(",") else ","
+            for rec in csv.DictReader(io.StringIO(raw), delimiter=delim):
+                pat = str(rec.get("pattern") or "").strip().lower()
+                if pat:
+                    rows.append((pat, rec.get("priority", 10), rec.get("cost_price"), rec.get("margin_pct", 18.0), rec.get("supplier", "dealer_sku")))
+        else:
+            try:
+                body = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+            except Exception:
+                body = request.POST
+            items = body.get("skus") if isinstance(body, dict) and isinstance(body.get("skus"), list) else [body]
+            for rec in items:
+                if not isinstance(rec, dict):
+                    continue
+                pat = str(rec.get("pattern") or "").strip().lower()
+                if pat:
+                    rows.append((pat, rec.get("priority", 10), rec.get("cost_price"), rec.get("margin_pct", 18.0), rec.get("supplier", "dealer_sku")))
+
+        if not rows:
+            return JsonResponse({"ok": False, "error": "no valid sku rows"}, status=400)
+
+        updated = 0
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                _enable_fk(cur)
+                for pat, prio_raw, cost_raw, margin_raw, sup in rows:
+                    prio = int(prio_raw if prio_raw not in (None, "") else 10)
+                    cost = float(str(cost_raw).replace(",", "."))
+                    margin = float(str(margin_raw if margin_raw not in (None, "") else 18.0).replace(",", "."))
+                    cur.execute(
+                        """
+                        INSERT INTO bp_sku_prices (pattern, priority, cost_price, margin_pct, supplier)
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (pattern) DO UPDATE SET
+                            priority = excluded.priority,
+                            cost_price = excluded.cost_price,
+                            margin_pct = excluded.margin_pct,
+                            supplier = excluded.supplier
+                        """,
+                        [pat, prio, cost, margin, str(sup or "dealer_sku").strip()],
+                    )
+                    updated += 1
+        return JsonResponse({"ok": True, "updated": updated})
+
+    return JsonResponse({"ok": False, "error": "GET or POST required"}, status=405)
+
+
+def attach_qc_api(request):
+    import json
+    from django.db import connection
+    from django.http import JsonResponse
+    from storage_control.services.quality_gate import (
+        attach_quality_doc,
+        check_node_release,
+        ensure_qc_schema,
+    )
+    from storage_control.services.wagon_dispatcher import enqueue_wagon_run
+
+    ensure_qc_schema()
+    if request.method == "GET":
+        doc_id = int(request.GET.get("doc_id") or 83)
+        with connection.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM bp_qc_requirements")
+            rules_cnt = int(cur.fetchone()[0] or 0)
+            cur.execute(
+                "SELECT id, title, plan_qty, fact_qty FROM bp_nodes WHERE doc_id = %s AND node_type = 'material' ORDER BY id ASC",
+                [doc_id],
+            )
+            nodes = [
+                {
+                    "id": int(r[0]),
+                    "title": r[1],
+                    "plan_qty": float(r[2] or 0),
+                    "fact_qty": float(r[3] or 0),
+                }
+                for r in cur.fetchall()
+            ]
+        deficit_cnt = sum(1 for n in nodes if n["plan_qty"] > n["fact_qty"])
+        return JsonResponse(
+            {
+                "ok": True,
+                "doc_id": doc_id,
+                "rules_count": rules_cnt,
+                "positions_count": len(nodes),
+                "deficit_count": deficit_cnt,
+                "nodes": nodes,
+            }
+        )
+
+    if request.method == "POST":
+        try:
+            body = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+        except Exception:
+            body = request.POST
+        doc_id = int(body.get("doc_id") or 83)
+        node_id = int(body.get("node_id") or 0)
+        doc_kind = str(body.get("doc_kind") or "passport").strip()
+        doc_number = str(body.get("doc_number") or "").strip()
+        category = str(body.get("category") or "metal").strip()
+        covered_qty = float(str(body.get("covered_qty") or 0).replace(",", "."))
+        valid_until = str(body.get("valid_until") or "").strip()
+        batch_no = str(body.get("batch_no") or "").strip()
+        supplier = str(body.get("supplier") or "").strip()
+        if node_id <= 0 or not doc_number:
+            return JsonResponse({"ok": False, "error": "node_id and doc_number required"}, status=400)
+        src = "web_manager" if getattr(request.user, "is_staff", False) else "web_client"
+        attach_quality_doc(
+            doc_id=doc_id,
+            node_id=node_id,
+            doc_kind=doc_kind,
+            doc_number=doc_number,
+            covered_qty=covered_qty,
+            batch_no=batch_no,
+            valid_until=valid_until,
+            source=src,
+        )
+        if supplier:
+            with connection.cursor() as _scur:
+                _scur.execute(
+                    "UPDATE bp_quality_docs SET supplier = %s WHERE doc_id = %s AND node_id = %s AND doc_number = %s",
+                    [supplier, doc_id, node_id, doc_number],
+                )
+        gate = check_node_release(doc_id=doc_id, node_id=node_id, category=category)
+        enqueue_wagon_run(doc_id=doc_id, source=src)
+        return JsonResponse({"ok": True, "gate": gate})
+
+    return JsonResponse({"ok": False, "error": "GET or POST required"}, status=405)
+
+
+def wms_buckets_api(request, doc_id):
+    from django.http import JsonResponse
+    from storage_control.services.wms_buckets import sync_doc_buckets
+    return JsonResponse(sync_doc_buckets(int(doc_id)))
+
+
+def shop_feed_api(request):
+    from django.db import connection
+    from django.http import JsonResponse
+    from storage_control.services.quote_engine import build_quote
+
+    doc_id = int(request.GET.get("doc_id") or 83)
+    quote = build_quote(doc_id, is_staff=False)
+    with connection.cursor() as cur:
+        cur.execute(
+            """
+            SELECT node_id, qty, batch_no, valid_until
+            FROM bp_stock_buckets
+            WHERE doc_id = %s AND bucket_type = 'available'
+            """,
+            [doc_id],
+        )
+        stock_map = {
+            int(r[0]): {"in_stock_qty": float(r[1] or 0), "batch_no": r[2], "valid_until": r[3]}
+            for r in cur.fetchall()
+        }
+    offers = []
+    for p in quote.get("positions", []):
+        st = stock_map.get(int(p["node_id"]), {"in_stock_qty": 0.0, "batch_no": "", "valid_until": ""})
+        offers.append(
+            {
+                "sku_id": f"FM-{doc_id}-{p['node_id']}",
+                "group": p["group"],
+                "title": p["title"],
+                "unit": p["unit"],
+                "pack_label": p["pack_label"],
+                "price": p["client_unit_price"],
+                "availability": "in_stock" if st["in_stock_qty"] > 0 else "preorder",
+                "in_stock_qty": st["in_stock_qty"],
+                "batch_no": st["batch_no"],
+                "valid_until": st["valid_until"],
+            }
+        )
+    return JsonResponse(
+        {
+            "ok": True,
+            "doc_id": doc_id,
+            "channel": "storefront_and_partner_feed",
+            "offers_count": len(offers),
+            "upsell_bundles": quote.get("bundles", []),
+            "offers": offers,
+        }
+    )
+
+
+def stock_allocate_api(request):
+    import json
+    from django.http import JsonResponse
+    from storage_control.services.stock_ledger import allocate_fefo, get_visible_balance
+
+    if request.method == "GET":
+        doc_id = int(request.GET.get("doc_id") or 83)
+        node_id = int(request.GET.get("node_id") or 0)
+        viewer = str(request.GET.get("viewer_id") or "")
+        return JsonResponse({"ok": True, "balance": get_visible_balance(doc_id, node_id, viewer_id=viewer)})
+
+    if request.method == "POST":
+        try:
+            body = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+        except Exception:
+            body = request.POST
+        src = "web_manager" if getattr(request.user, "is_staff", False) else "web_client"
+        res = allocate_fefo(
+            doc_id=int(body.get("doc_id") or 83),
+            node_id=int(body.get("node_id") or 0),
+            op_kind=str(body.get("op_kind") or "issue_m15"),
+            recipient_type=str(body.get("recipient_type") or "foreman"),
+            recipient_id=str(body.get("recipient_id") or "default"),
+            qty=float(str(body.get("qty") or 0).replace(",", ".")),
+            doc_ref=str(body.get("doc_ref") or "M15-AUTO"),
+            reason=str(body.get("reason") or ""),
+            source=src,
+        )
+        return JsonResponse(res, status=200 if res.get("ok") else 400)
+
+    return JsonResponse({"ok": False, "error": "GET or POST required"}, status=405)
+
+
+def analogs_api(request, doc_id):
+    from django.http import JsonResponse
+    from storage_control.services.analog_matcher import find_deficit_analogs
+    is_staff = bool(getattr(request.user, "is_staff", False))
+    raw_nid = request.GET.get("node_id")
+    nid = int(raw_nid) if raw_nid and raw_nid.isdigit() else None
+    return JsonResponse(find_deficit_analogs(int(doc_id), is_staff=is_staff, node_id=nid))
+
+
+
+def _classify_conflict(src_type: str, cand_cat: str) -> tuple[str, str, str]:
+    st = (src_type or "untyped").lower()
+    cc = (cand_cat or "").lower()
+    if st == "untyped":
+        return (
+            "P3",
+            "P3 \u00b7 \u041f\u0420\u041e\u0412\u0415\u0420\u0418\u0422\u042c \u0422\u0418\u041f",
+            "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0442\u043e\u043a\u0435\u043d \u0432 bp_item_types",
+        )
+    if st in ("strip", "profile", "angle", "rebar") and cc == "metal":
+        return (
+            "P2",
+            "P2 \u00b7 \u0427\u0415\u0420\u0415\u0417 \u0420\u0410\u0421\u0427\u0401\u0422 \u0423\u0417\u041b\u0410",
+            "\u0412\u043e\u0437\u043c\u043e\u0436\u043d\u043e \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e\u0441\u043b\u0435 \u043f\u0435\u0440\u0435\u0440\u0430\u0441\u0447\u0451\u0442\u0430 \u0443\u0437\u043b\u0430 (\u041a\u041c/\u041f\u0422\u041e)",
+        )
+    return (
+        "P1",
+        "P1 \u00b7 \u041d\u0415\u0414\u041e\u041f\u0423\u0421\u0422\u0418\u041c\u041e",
+        "\u0417\u0430\u043c\u0435\u043d\u0430 \u0437\u0430\u043f\u0440\u0435\u0449\u0435\u043d\u0430: \u0440\u0430\u0437\u043d\u043e\u0435 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435",
+    )
+
+
+def blocked_analogs_api(request):
+    import json
+    from datetime import datetime, timezone
+    from django.db import connection, transaction
+    from django.http import JsonResponse
+    from storage_control.services.brain_schema import _enable_fk, ensure_brain_schema
+    from storage_control.services.integration_outbox import emit_integration_event
+
+    ensure_brain_schema()
+    if request.method == "GET":
+        sev_filter = str(request.GET.get("severity") or "").strip().upper()
+        doc_filter = str(request.GET.get("doc_id") or "").strip()
+        with connection.cursor() as cur:
+            cur.execute("SELECT item_group, cost_price FROM bp_supplier_prices")
+            gcost = {str(g).lower(): float(c or 0) for g, c in cur.fetchall()}
+            cur.execute(
+                """
+                SELECT e.id, e.doc_id, COALESCE(n.title, ''), COALESCE(n.item_type, 'untyped'),
+                       COALESCE(n.plan_qty, 0), e.payload_json,
+                       COALESCE(d.decision, 'pending'), COALESCE(d.comment, '')
+                FROM bp_domain_events e
+                LEFT JOIN bp_nodes n ON n.id = e.node_id
+                LEFT JOIN bp_analog_decisions d ON d.event_id = e.id
+                WHERE e.event_type = 'analog_category_mismatch'
+                ORDER BY e.id DESC
+                """
+            )
+            grouped = {}
+            for eid, did, ntitle, ntype, plan_q, pjson, dec, dcomm in cur.fetchall():
+                if doc_filter and str(did) != doc_filter:
+                    continue
+                if "\u0441\u043c. \u043f\u0440\u0438" in (ntitle or "").lower():
+                    continue
+                try:
+                    p = json.loads(pjson or "{}")
+                except Exception:
+                    p = {}
+                ccat = str(p.get("candidate_category") or "")
+                cpat = str(p.get("candidate_pattern") or "")
+                sev, verdict, comment = _classify_conflict(ntype, ccat)
+                if sev_filter in ("P1", "P2", "P3") and sev != sev_filter:
+                    continue
+                est_rub = round(float(plan_q or 0) * gcost.get(ccat.lower(), 100.0), 2)
+                key = (str(ntype), ccat)
+                b = grouped.get(key)
+                if b is None:
+                    grouped[key] = {
+                        "event_id": int(eid),
+                        "event_ids": [int(eid)],
+                        "doc_ids": [int(did)],
+                        "doc_id": int(did),
+                        "source_title": ntitle,
+                        "source_type": ntype,
+                        "candidate_category": ccat,
+                        "candidates": [cpat] if cpat else [],
+                        "hits": 1,
+                        "risk_rub": est_rub,
+                        "severity": sev,
+                        "verdict": verdict,
+                        "auto_comment": comment,
+                        "decision": dec,
+                        "decision_comment": dcomm,
+                    }
+                else:
+                    b["event_ids"].append(int(eid))
+                    if int(did) not in b["doc_ids"]:
+                        b["doc_ids"].append(int(did))
+                    b["hits"] += 1
+                    b["risk_rub"] = round(b["risk_rub"] + est_rub, 2)
+                    if cpat and cpat not in b["candidates"]:
+                        b["candidates"].append(cpat)
+
+        order = {"P1": 0, "P2": 1, "P3": 2}
+        items = list(grouped.values())
+        for it in items:
+            docs_tag = ",".join(str(x) for x in sorted(it["doc_ids"]))
+            it["candidate_pattern"] = (
+                f"{', '.join(it['candidates'])} (x{it['hits']}, docs:{docs_tag})"
+            )
+            it["route_to"] = f"{it['verdict']} | risk={it['risk_rub']:,.0f} RUB"
+        items.sort(key=lambda x: (order.get(x["severity"], 9), -x["risk_rub"], -x["hits"]))
+        return JsonResponse({"ok": True, "items": items})
+
+    if request.method == "POST":
+        user = getattr(request, "user", None)
+        is_approver = bool(
+            user
+            and (
+                getattr(user, "is_staff", False)
+                or user.groups.filter(
+                    name__in=["Approver", "\u0421\u043e\u0433\u043b\u0430\u0441\u0443\u044e\u0449\u0438\u0439"]
+                ).exists()
+            )
+        )
+        if not is_approver:
+            return JsonResponse({"ok": False, "error": "Approver role required"}, status=403)
+        try:
+            body = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+        except Exception:
+            body = request.POST
+        raw_ids = body.get("event_ids") or ([body.get("event_id")] if body.get("event_id") else [])
+        event_ids = [int(x) for x in raw_ids if str(x).isdigit() and int(x) > 0]
+        decision = str(body.get("decision") or "").strip()
+        comment = str(body.get("comment") or "").strip()
+        if not event_ids or decision not in ("approved_exception", "rejected_final", "sent_to_nsi"):
+            return JsonResponse({"ok": False, "error": "event_ids and valid decision required"}, status=400)
+        approver_name = getattr(user, "username", "") or "approver"
+        now = datetime.now(timezone.utc).isoformat()
+
+        if decision == "sent_to_nsi":
+            emit_integration_event(
+                int(body.get("doc_id") or 83),
+                "1c",
+                "nsi_item_type_ticket",
+                {
+                    "sample_title": str(body.get("source_title") or ""),
+                    "current_type": str(body.get("src_type") or "untyped"),
+                    "event_ids": event_ids,
+                    "comment": comment or "Add item_type token to bp_item_types",
+                    "requested_by": approver_name,
+                },
+            )
+            store_dec = "rejected_final"
+            store_comm = f"NSI ticket created ({len(event_ids)})" + (f": {comment}" if comment else "")
+        else:
+            store_dec = decision
+            store_comm = comment
+
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                _enable_fk(cur)
+                for eid in event_ids:
+                    cur.execute(
+                        """
+                        INSERT INTO bp_analog_decisions (event_id, decision, comment, approver, decided_at)
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (event_id) DO UPDATE SET
+                            decision = excluded.decision,
+                            comment = excluded.comment,
+                            approver = excluded.approver,
+                            decided_at = excluded.decided_at
+                        """,
+                        [eid, store_dec, store_comm, approver_name, now],
+                    )
+                if decision == "approved_exception" and body.get("src_type") and body.get("dst_type"):
+                    cur.execute(
+                        """
+                        INSERT INTO bp_analog_whitelist (src_type, dst_type, note)
+                        VALUES (%s, %s, %s)
+                        ON CONFLICT (src_type, dst_type) DO UPDATE SET note = excluded.note
+                        """,
+                        [str(body["src_type"]), str(body["dst_type"]), store_comm],
+                    )
+        return JsonResponse({"ok": True, "updated": len(event_ids), "decision": decision})
+
+    return JsonResponse({"ok": False, "error": "GET or POST required"}, status=405)
+
+
+
+
+def b2b_orders_api(request, doc_id):
+    from django.http import JsonResponse
+    from storage_control.services.erp_b2b_autopilot import build_b2b_supplier_orders
+
+    if not bool(getattr(request.user, "is_staff", False)):
+        return JsonResponse({"ok": False, "error": "staff required"}, status=403)
+    return JsonResponse({"ok": True, **build_b2b_supplier_orders(int(doc_id))})
+
+def b2b_orders_csv_api(request, doc_id):
+    import csv
+    import io
+    from django.http import HttpResponse
+    from storage_control.services.erp_b2b_autopilot import build_b2b_supplier_orders
+
+    if not bool(getattr(request.user, "is_staff", False)):
+        return HttpResponse("Forbidden: staff only", status=403)
+    sup_filter = str(request.GET.get("supplier") or "").strip()
+    detail = str(request.GET.get("detail") or "").lower() in ("1", "true", "yes") or bool(sup_filter)
+    data = build_b2b_supplier_orders(int(doc_id))
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    if detail:
+        w.writerow(["supplier", "title", "packs", "pack_label", "order_qty", "outbox_key"])
+        for sup, info in data.get("summary", {}).items():
+            if sup_filter and sup != sup_filter:
+                continue
+            for it in info.get("items", []):
+                w.writerow([sup, it["title"], it["packs"], it["pack_label"], it["order_qty"], info["outbox"]])
+        fname = f"b2b_lines_doc_{int(doc_id)}_{sup_filter or 'all'}.csv"
+    else:
+        w.writerow(["supplier", "lines", "packs", "cost_total", "outbox_key"])
+        for sup, info in data.get("summary", {}).items():
+            w.writerow([sup, info["lines"], info["packs"], info["cost_total"], info["outbox"]])
+        fname = f"b2b_orders_doc_{int(doc_id)}.csv"
+    resp = HttpResponse(buf.getvalue().encode("utf-8-sig"), content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="{fname}"'
+    return resp

@@ -120,6 +120,8 @@ def turtle_geometry_audit_view(request):
     ex = res["turtle_exact"]
     part_walls = round(part_len * h_m * 2.0, 2)
     total_net = round(ex["walls_net_m2"] + part_walls, 2)
+    if "fleet" in locals() and fleet["mode"] == "STANDBY" and not req_cid:
+        request.session.pop("active_client_id", None)  # STANDBY_RESET_DONE
     return render(request, "turtle_audit.html", {"c_floor": c_fl, "c_walls": c_wl, "height": h_m, "part_len": part_len, "rooms": res["rooms"], "part_walls": part_walls, "exact_floor": ex["floor_m2"], "total_gross": round(ex["walls_gross_m2"] + part_walls, 2), "total_net": total_net, "diff_w": f"{round(total_net - c_wl, 2):+}", "slopes_lm": ex["slopes_lm"]})
 
 
@@ -370,9 +372,9 @@ def manager_project_cockpit_view(request):
         "client_name": ctx["name"],
         "area_m2": area,
         "region_title": kp["region_title"],
-        "total_rub": f"{(__import__('asyncio').run(__import__('storage_control.services.zhuk_turtle_triton_bus', fromlist=['run_always_on_engine']).run_always_on_engine(cid, ctx['name'], [ctx['name']], ctx['name'], '1:20'))['triton']['estimate_rub'] if any(k in ctx['name'].lower() for k in ('кж', 'перемыч', 'лестниц', 'арматур', 'монолит')) else kp['total_rub']):,.0f}",
+        "total_rub": f"{(int(KeyChangeAuditLog.objects.filter(scope='engine_unified_kp', canonical_key=f'CLIENT-{cid}').values_list('old_alias', flat=True).first()) if KeyChangeAuditLog.objects.filter(scope='engine_unified_kp', canonical_key=f'CLIENT-{cid}').exists() else (__import__('asyncio').run(__import__('storage_control.services.zhuk_turtle_triton_bus', fromlist=['run_always_on_engine']).run_always_on_engine(cid, ctx['name'], [ctx['name']], ctx['name'], '1:20'))['triton']['estimate_rub'] if any(k in ctx['name'].lower() for k in ('кж', 'перемыч', 'лестниц', 'арматур', 'монолит')) else kp['total_rub'])):,.0f}",
         "split": kp["profit_split"],
-        "portfolio": portfolio,
+    "portfolio": portfolio,
         "prorab_pass_url": (KeyChangeAuditLog.objects.filter(scope="yozhik_prorab_qr", canonical_key=f"PRORAB-{cid}", old_alias="ACTIVE").values_list("new_alias", flat=True).first() or ""),
         "fleet_mode": fleet["mode"],
         "fleet_wagons": fleet["wagons"],

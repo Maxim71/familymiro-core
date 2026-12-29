@@ -1,0 +1,17 @@
+﻿services:
+  pgml:
+    image: ghcr.io/postgresml/postgresml:2.10.0
+    container_name: familymiro-pgml
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - postgresml_data:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: postgresml
+      POSTGRES_USER: postgresml
+      POSTGRES_PASSWORD: ${PGML_PASSWORD:-change_me_pgml}
+
+volumes:
+  postgresml_data:
