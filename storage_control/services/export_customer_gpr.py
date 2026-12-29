@@ -162,20 +162,44 @@ def build_customer_gpr_excel(doc_id=None, start_date: date = None) -> bytes:
                     ws.cell(row=r_num, column=col).alignment = Alignment(vertical="center", wrap_text=True)
                 cursor_date = end_dt
 
-        if buy_list:
-            step_num += 1
-            total_qty = sum((_clean_gpr_qty(b) for b in buy_list), Decimal("0"))
-            main_unit = buy_list[0].unit
-            shifts = max(2, min(60, int((total_qty / norm_per_shift).to_integral_value())))
-            end_dt = _add_work_days(cursor_date, shifts)
-            pred_txt = f"После этапа №{step_num - 1}; {tech_link}" if step_num > 1 else tech_link
-            stage_label = f"{default_stage_name} ({len(buy_list)} поз. по спецификации)"
+    if buy_list:
+        by_unit: dict[str, Decimal] = {}
+        for b in buy_list:
+            u = (getattr(b, "unit", "") or "шт.").strip()
+            by_unit[u] = by_unit.get(u, Decimal("0")) + _clean_gpr_qty(b)
 
+        main_unit, net_qty = max(by_unit.items(), key=lambda kv: kv[1])
+        waste_factor = Decimal("1.08")
+        gross_qty = (net_qty * waste_factor).quantize(Decimal("0.01"))
+        real_norm = min(norm_per_shift, Decimal("35"))
+        mount_shifts = max(2, int(((gross_qty / real_norm) + Decimal("0.999")).to_integral_value()))
+        is_winter = cursor_date.month in (11, 12, 1, 2, 3)
+        weather_shifts = max(1, int((Decimal(mount_shifts) * Decimal("0.20")).to_integral_value())) if is_winter else 0
+
+        stages = [
+            ("Доставка, разгрузка и вертикальный подъём", gross_qty, main_unit, max(1, (mount_shifts + 9) // 10), "По графику поставок"),
+            ("Монтаж лесов / подмостей и подготовка зоны", net_qty, main_unit, max(2, mount_shifts // 6), "После приёмки основания"),
+            (f"{default_stage_name} (вкл. подрезку +8%, {len(buy_list)} поз.)", gross_qty, main_unit, mount_shifts, tech_link),
+        ]
+        if weather_shifts:
+            stages.append(("Зимний погодный и температурный резерв", Decimal(weather_shifts), "смен", weather_shifts, "Ветер, осадки, мороз (Москва/МО)"))
+        stages.append(("Демонтаж лесов, уборка и сдача по АОСР", net_qty, main_unit, max(1, mount_shifts // 8), "После контроля качества"))
+
+        for st_title, st_qty, st_unit, st_shifts, st_note in stages:
+            step_num += 1
+            end_dt = _add_work_days(cursor_date, st_shifts)
+            pred_txt = f"После этапа {step_num - 1}; {st_note}" if step_num > 1 else st_note
             ws.append([
-                step_num, disc, doc.title, stage_label,
-                float(total_qty), main_unit, shifts,
-                cursor_date.strftime("%d.%m.%Y"), end_dt.strftime("%d.%m.%Y"),
-                pred_txt
+                step_num,
+                disc,
+                doc.title,
+                st_title,
+                float(st_qty),
+                st_unit,
+                st_shifts,
+                cursor_date.strftime("%d.%m.%Y"),
+                end_dt.strftime("%d.%m.%Y"),
+                pred_txt,
             ])
             r_num = ws.max_row
             for col in range(1, 11):
