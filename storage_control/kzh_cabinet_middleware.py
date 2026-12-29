@@ -109,6 +109,48 @@ class KzhClientCabinetMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith("/manager-project/"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+                from storage_control.services.floor_sanity_engine import evaluate_object_items
+                q_cid = (request.GET.get("client_id") or "").strip()
+                m_cid = int(q_cid) if q_cid.isdigit() else int(get_fleet_state().get("active_id") or 0)
+                raw_list = []
+                if m_cid > 0:
+                    for r in PurchaseRequest.objects.filter(material_name__startswith=f"[#{m_cid} ").order_by("id")[:120]:
+                        txt = _strip_prefix(r.material_name)
+                        if not txt or txt.startswith("[+ЛОГИКА] "):
+                            continue
+                        if txt.startswith("[ЛИСТ] "):
+                            txt = txt[7:].strip()
+                        if _is_stamp_line(txt) or EXTRA_STAMP_RE.search(txt):
+                            continue
+                        ru_t, _ = _split_ru_and_cjk(txt)
+                        if ru_t:
+                            raw_list.append({"name": ru_t, "unit": r.unit or "шт.", "qty": float(r.required_qty or 0.0)})
+                ev = evaluate_object_items(raw_list)
+                units_txt = " | ".join(f"{u}: {v:g}" for u, v in ev["totals_by_unit"].items()) or "0"
+                src_txt = f"SHEET: {ev['sources']['SHEET']} · ENGINE: {ev['sources']['ENGINE']} · MISSING: {ev['sources']['MISSING']}"
+                bar = (
+                    "<div id='fm-engine-analytics' style='margin:10px 14px;padding:10px 14px;background:#0b1222;"
+                    "border:1px solid #0f766e;border-radius:10px;color:#e2e8f0;font-family:system-ui;font-size:12px;'>"
+                    f"<b style='color:#34d399;'>Аналитика движка (#{m_cid or '—'} · 1–{ev['floors']} эт.):</b> "
+                    f"[{html.escape(units_txt)}] · [{src_txt}] · ПТО: {len(ev['pto_items'])} · "
+                    f"Несоответствий норм: {len(ev.get('mismatches') or [])}</div>"
+                ).encode("utf-8")
+                m_body = re.search(rb"<body[^>]*>", resp.content, flags=re.I)
+                if m_body:
+                    idx = m_body.end()
+                    resp.content = resp.content[:idx] + bar + resp.content[idx:]
+                else:
+                    resp.content = bar + resp.content
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
         if request.path == "/foreman-lab/" and not request.GET.get("wagon"):
             resp = self.get_response(request)
             ctype = resp.get("Content-Type", "")
@@ -150,48 +192,6 @@ class KzhClientCabinetMiddleware:
                     resp.content = body.encode("utf-8")
                     if "Content-Length" in resp:
                         resp["Content-Length"] = str(len(resp.content))
-                resp["Cache-Control"] = "no-store"
-            return resp
-
-        if request.path.startswith("/manager-project/"):
-            resp = self.get_response(request)
-            ctype = resp.get("Content-Type", "")
-            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
-                from storage_control.services.fleet_standby_dispatcher import get_fleet_state
-                from storage_control.services.floor_sanity_engine import evaluate_object_items
-                q_cid = (request.GET.get("client_id") or "").strip()
-                m_cid = int(q_cid) if q_cid.isdigit() else int(get_fleet_state().get("active_id") or 0)
-                raw_list = []
-                if m_cid > 0:
-                    for r in PurchaseRequest.objects.filter(material_name__startswith=f"[#{m_cid} ").order_by("id")[:120]:
-                        txt = _strip_prefix(r.material_name)
-                        if not txt or txt.startswith("[+ЛОГИКА] "):
-                            continue
-                        if txt.startswith("[ЛИСТ] "):
-                            txt = txt[7:].strip()
-                        if _is_stamp_line(txt) or EXTRA_STAMP_RE.search(txt):
-                            continue
-                        ru_t, _ = _split_ru_and_cjk(txt)
-                        if ru_t:
-                            raw_list.append({"name": ru_t, "unit": r.unit or "шт.", "qty": float(r.required_qty or 0.0)})
-                ev = evaluate_object_items(raw_list)
-                units_txt = " | ".join(f"{u}: {v:g}" for u, v in ev["totals_by_unit"].items()) or "0"
-                src_txt = f"SHEET: {ev['sources']['SHEET']} · ENGINE: {ev['sources']['ENGINE']} · MISSING: {ev['sources']['MISSING']}"
-                anom_txt = f" · Флагов: {len(ev['anomalies'])}" if ev["anomalies"] else ""
-                strip = (
-                    "<div id='fm-engine-analytics' style='margin:10px 14px;padding:10px 14px;background:#0b1222;border:1px solid #0f766e;"
-                    "border-radius:10px;color:#e2e8f0;font-family:system-ui;font-size:12px;'>"
-                    f"<b style='color:#34d399;'>Аналитика движка (#{m_cid or '—'} · 1–{ev['floors']} эт.):</b> "
-                    f"Объёмы по ед. [{html.escape(units_txt)}] · Источники [{src_txt}] · "
-                    f"В ПТО: {len(ev['pto_items'])}{anom_txt}</div>"
-                ).encode("utf-8")
-                pos = resp.content.find(b"<body")
-                if pos != -1:
-                    gt = resp.content.find(b">", pos)
-                    if gt != -1:
-                        resp.content = resp.content[: gt + 1] + strip + resp.content[gt + 1 :]
-                        if "Content-Length" in resp:
-                            resp["Content-Length"] = str(len(resp.content))
                 resp["Cache-Control"] = "no-store"
             return resp
 
