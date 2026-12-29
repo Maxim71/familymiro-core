@@ -205,7 +205,7 @@ def build_customer_gpr_excel(doc_id=None, start_date: date = None) -> bytes:
             gross_u = (net_u * Decimal("1.08")).quantize(Decimal("0.01"))
             real_norm = min(norm_per_shift, Decimal("35"))
             sh_u = max(1, int(((gross_u / real_norm) + Decimal("0.999")).to_integral_value()))
-            unit_groups.append((u, len(items), net_u, gross_u, sh_u, real_norm))
+            unit_groups.append((u, len(qtys), net_u, gross_u, sh_u, real_norm))
 
         total_mount_shifts = sum(g[4] for g in unit_groups)
         total_net = sum((g[2] for g in unit_groups), Decimal("0"))

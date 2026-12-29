@@ -1,4 +1,4 @@
-﻿import os
+import os
 import re
 import sys
 from pathlib import Path
@@ -100,7 +100,7 @@ def main() -> int:
         print("5_ENGINE_UNITS:", ev["totals_by_unit"])
 
         xlsx_hits = []
-        for url in ("/export/gpr/", "/export/staff-excel/", "/ks2-ks3/"):
+        for url in ("/export/customer-gpr/", "/export/staff-excel/", "/ks2-ks3/"):
             resp = client.get(f"{url}?client_id={new_cid}" if new_cid else url)
             if resp.status_code == 200:
                 xlsx_hits.append(f"{url}:{len(resp.content)}B")
