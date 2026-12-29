@@ -1,3 +1,4 @@
+from storage_control.services.partner_logistics import compare_offers_with_logistics
 from collections import defaultdict
 from django.db import connection
 
@@ -24,7 +25,8 @@ def build_b2b_supplier_orders(doc_id: int) -> dict:
         supplier = grp_sup.get(str(pos.get("group") or "").lower(), "dealer")
         for pat, sup in sku_sup:
             if pat and pat in tlow:
-                supplier = sup
+                _ranked = compare_offers_with_logistics(pat, qty=float(pos.get("order_qty") or 1), distance_km=25.0)
+                supplier = _ranked[0]["supplier"] if _ranked else sup
                 break
         line_cost = round(float(pos.get("order_qty") or 0) * float(pos.get("cost_unit_price") or 0), 2)
         b = by_supplier[supplier]

@@ -1,3 +1,5 @@
+from storage_control.views import partner_go_redirect
+from storage_control.views import portal_domain_home
 app_name = 'storage_control'
 from storage_control.views import *
 from storage_control.views import AdvancedConstructionControlView
@@ -11,6 +13,8 @@ from storage_control.warehouse_m15 import warehouse_m15_view
 from storage_control.full_path_engine import bronepoezd_full_path_view
 
 urlpatterns = [
+    path("partner-go/", partner_go_redirect, name="partner_go_redirect"),
+    path("", portal_domain_home, name="portal_domain_home"),
     path("", views.clean_home_entry),
     path("train/", views.bronetrain_view),
     path("hub/", views.unified_control_hub),
@@ -97,7 +101,7 @@ urlpatterns += [
     path("stock-movement/create/", stock_movement_create_view, name="stock_movement_create"),
     path("stock-movement/<int:movement_id>/status/", stock_movement_status_view, name="stock_movement_status"),
     path("stock-movement/<int:movement_id>/print/", stock_movement_print_view, name="stock_movement_print"),
-    path('', AdvancedConstructionControlView.as_view(), name='index_family'),
+    path('legacy/dup-2/root/', AdvancedConstructionControlView.as_view(), name="legacy_dup_2_root"),
     path('dashboard/', AdvancedConstructionControlView.as_view(), name='dashboard'),
     path('api/tracker-search/', TrackerSearchAPIView.as_view(), name='tracker_search'),
     path('api/purchase-requests/', PurchaseRequestAPIView.as_view(), name='purchase_requests'),
@@ -128,7 +132,7 @@ from storage_control.maneuver_gatekeeper import public_intake_view
 urlpatterns += [path('intake/', public_intake_view)]
 
 from storage_control.maneuver_gatekeeper import public_intake_view
-urlpatterns += [path("intake/", public_intake_view)]
+urlpatterns += [path("legacy/dup-3/intake/", public_intake_view)]
 
 from storage_control.maneuver_gatekeeper import manager_project_cockpit_view
 urlpatterns += [path("manager-project/", manager_project_cockpit_view)]

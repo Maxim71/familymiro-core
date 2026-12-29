@@ -763,3 +763,112 @@
   }
   setTimeout(ensureRows, 900);
 })();
+
+
+(function () {
+  if (window.location.pathname.indexOf("/market-hub/seo") === -1) return;
+  function linkChips() {
+    document.querySelectorAll("span, a, button").forEach(function (el) {
+      if (el.dataset.bpSeoChipLink || el.children.length > 0) return;
+      var txt = (el.textContent || "").trim();
+      if (!txt || txt.length > 28 || txt.indexOf(":") !== -1) return;
+      var parentText = (el.parentElement && el.parentElement.textContent) || "";
+      if (parentText.indexOf("\u0424\u0438\u043b\u044c\u0442\u0440\u044b") === -1) return;
+      el.dataset.bpSeoChipLink = "1";
+      el.style.cursor = "pointer";
+      el.title = "Partner League: " + txt;
+      el.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        window.location.href = "/partner-go/?q=" + encodeURIComponent(txt);
+      });
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", linkChips);
+  } else {
+    linkChips();
+  }
+})();
+
+
+(function () {
+  if (window.location.pathname.indexOf("/market-hub/seo") === -1) return;
+  function injectJsonLd() {
+    var params = new URLSearchParams(window.location.search);
+    var docId = params.get("doc_id") || "83";
+    fetch("/api/shop-feed/?doc_id=" + encodeURIComponent(docId), { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.seo_jsonld || document.getElementById("bp-seo-jsonld-tag")) return;
+        var sc = document.createElement("script");
+        sc.id = "bp-seo-jsonld-tag";
+        sc.type = "application/ld+json";
+        sc.text = JSON.stringify(d.seo_jsonld);
+        document.head.appendChild(sc);
+      })
+      .catch(function () {});
+  }
+  document.querySelectorAll("[data-bp-seo-chip-link='1'], a[href*='/partner-go/']").forEach(function (el) {
+    el.setAttribute("rel", "nofollow sponsored");
+  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", injectJsonLd);
+  } else {
+    injectJsonLd();
+  }
+})();
+
+
+(function () {
+  if (window.location.pathname.indexOf("/market-hub/seo") === -1) return;
+  function renderQuietCards() {
+    var params = new URLSearchParams(window.location.search);
+    var docId = params.get("doc_id") || "83";
+    fetch("/api/shop-feed/?doc_id=" + encodeURIComponent(docId), { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || d.channel !== "catalog_direct_no_pdf" || !d.offers || !d.offers.length) return;
+        if (document.getElementById("bp-clean-shop-grid")) return;
+        var grid = document.createElement("div");
+        grid.id = "bp-clean-shop-grid";
+        grid.style.cssText =
+          "display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));" +
+          "gap:14px;padding:18px;max-width:1200px;margin:0 auto;font-family:system-ui,sans-serif";
+        d.offers.forEach(function (o) {
+          var card = document.createElement("div");
+          card.style.cssText =
+            "background:#0f172a;border:1px solid #334155;border-radius:14px;" +
+            "padding:14px;color:#f8fafc;display:flex;flex-direction:column;gap:8px";
+          var title = document.createElement("div");
+          title.style.cssText = "font-size:15px;font-weight:700";
+          title.textContent = o.title;
+          var meta = document.createElement("div");
+          meta.style.cssText = "font-size:13px;color:#94a3b8";
+          meta.textContent = o.price + " \u20bd \u00b7 " + o.pack_label;
+          var link = document.createElement("a");
+          link.href = "/partner-go/?q=" + encodeURIComponent(o.title);
+          link.setAttribute("rel", "nofollow sponsored");
+          link.style.cssText =
+            "margin-top:auto;display:inline-block;text-align:center;padding:8px 10px;" +
+            "border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-size:13px;font-weight:600";
+          link.textContent = "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043a \u043f\u043e\u043a\u0443\u043f\u043a\u0435";
+          card.appendChild(title);
+          card.appendChild(meta);
+          card.appendChild(link);
+          grid.appendChild(card);
+        });
+        document.querySelectorAll("div, section, article").forEach(function (el) {
+          if (el.children.length > 0 && el.textContent.indexOf("SEO Title:") !== -1 && el.textContent.length < 900) {
+            el.style.display = "none";
+          }
+        });
+        document.body.insertBefore(grid, document.body.firstChild);
+      })
+      .catch(function () {});
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderQuietCards);
+  } else {
+    renderQuietCards();
+  }
+})();

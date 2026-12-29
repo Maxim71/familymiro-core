@@ -20,7 +20,54 @@ def _get_client_state(pid: int) -> dict:
             state[k] = v
     return state
 
+def _bp_empty_client_guard(request):
+    from django.db import connection
+    from django.http import HttpResponse
+
+    with connection.cursor() as cur:
+        cur.execute("SELECT COUNT(*) FROM bp_nodes WHERE node_type = 'material'")
+        row = cur.fetchone()
+    if row and int(row[0] or 0) > 0:
+        return None
+
+    html = """<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>\u041a\u0430\u0431\u0438\u043d\u0435\u0442 \u0437\u0430\u043a\u0430\u0437\u0447\u0438\u043a\u0430 \u2014 0 \u20bd</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#f8fafc; color:#0f172a; font:15px/1.5 system-ui,sans-serif; padding:20px; }
+  .box { width:100%; max-width:520px; background:#fff; border:1px solid #cbd5e1; border-radius:16px; padding:26px 24px; box-shadow:0 8px 28px rgba(15,23,42,.06); }
+  h1 { margin:0 0 6px; font-size:21px; }
+  .kpi { display:flex; gap:12px; margin:14px 0 18px; }
+  .pill { flex:1; background:#f1f5f9; border-radius:10px; padding:10px 12px; font-size:13px; }
+  .pill b { display:block; font-size:18px; margin-top:2px; }
+  .btn { display:block; text-align:center; padding:11px 14px; border-radius:10px; text-decoration:none; font-weight:600; margin-bottom:8px; }
+  .pri { background:#0284c7; color:#fff; }
+  .sec { background:#e2e8f0; color:#0f172a; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>\u041d\u043e\u0432\u044b\u0439 \u043e\u0431\u044a\u0435\u043a\u0442 \u0435\u0449\u0451 \u043d\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043d</h1>
+    <div class="kpi">
+      <div class="pill">\u041f\u043e\u0437\u0438\u0446\u0438\u0439<b>0</b></div>
+      <div class="pill">\u0421\u043c\u0435\u0442\u0430<b>0 \u20bd</b></div>
+      <div class="pill">\u0421\u0434\u0430\u043d\u043e<b>0</b></div>
+    </div>
+    <a class="btn pri" href="/new-client/">\u041d\u0430\u0447\u0430\u0442\u044c \u0440\u0430\u0441\u0447\u0451\u0442 \u043e\u0431\u044a\u0435\u043a\u0442\u0430</a>
+    <a class="btn sec" href="/intake/">\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c PDF / Excel / DWG</a>
+    <a class="btn sec" href="/market-hub/seo/">\u041f\u043e\u0434\u043e\u0431\u0440\u0430\u0442\u044c \u043c\u0430\u0442\u0435\u0440\u0438\u0430\u043b\u044b</a>
+  </div>
+</body>
+</html>"""
+    return HttpResponse(html)
+
 def client_cabinet_view(request, profile_id=None):
+    _empty = _bp_empty_client_guard(request)
+    if _empty is not None:
+        return _empty
     prof = PortalComposerProfile.objects.filter(id=profile_id).first() if profile_id else PortalComposerProfile.objects.order_by("-id").first()
     raw_name = prof.customer_name if prof else ""
     cname = "\u0420\u044b\u0431\u043a\u0438\u043d \u2014 \u0427\u0430\u0441\u0442\u043d\u044b\u0439 \u0434\u043e\u043c" if (not raw_name or "FamilyMiro" in raw_name) else raw_name

@@ -1,4 +1,4 @@
-﻿import time
+import time
 from django.core.management.base import BaseCommand
 from storage_control.services.wagon_dispatcher import run_next_queued_job
 

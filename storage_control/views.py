@@ -2095,7 +2095,49 @@ def api_prep_pipeline(request):
     return JsonResponse(out, json_dumps_params={"ensure_ascii": False, "indent": 2})
 
 
+
+def _bp_render_direct_seo_catalog(request):
+    import html as _html
+    import json as _json
+    from django.http import HttpResponse
+    from storage_control.views import shop_feed_api
+
+    resp = shop_feed_api(request)
+    data = _json.loads(resp.content.decode("utf-8"))
+    if data.get("channel") != "catalog_direct_no_pdf":
+        return None
+
+    cards = []
+    for o in data.get("offers", []):
+        title = _html.escape(str(o.get("title") or ""))
+        pack = _html.escape(str(o.get("pack_label") or ""))
+        price = _html.escape(str(o.get("price") or 0))
+        q = _html.escape(str(o.get("title") or ""), quote=True)
+        cards.append(
+            f'<div class="card"><h3>{title}</h3>'
+            f'<p class="meta">{price} \u20bd \u00b7 {pack}</p>'
+            f'<a class="btn" rel="nofollow sponsored" href="/partner-go/?q={q}">'
+            f'\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043a \u043f\u043e\u043a\u0443\u043f\u043a\u0435</a></div>'
+        )
+    ld_json = _json.dumps(data.get("seo_jsonld") or {}, ensure_ascii=False)
+    page = (
+        "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>FamilyMiro \u2014 \u041a\u0430\u0442\u0430\u043b\u043e\u0433</title>"
+        f"<script type='application/ld+json'>{ld_json}</script>"
+        "<style>body{margin:0;padding:24px;background:#070b12;color:#f8fafc;font:14px/1.45 system-ui,sans-serif}"
+        ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;max-width:1160px;margin:0 auto}"
+        ".card{background:#0f172a;border:1px solid #334155;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}"
+        "h3{margin:0;font-size:16px}.meta{margin:0;color:#94a3b8}"
+        ".btn{margin-top:auto;text-align:center;padding:9px 12px;border-radius:8px;background:#0284c7;color:#fff;text-decoration:none;font-weight:600}</style>"
+        f"</head><body><div class='grid'>{''.join(cards)}</div></body></html>"
+    )
+    return HttpResponse(page)
+
 def market_hub_seo_generator(request):
+    _direct = _bp_render_direct_seo_catalog(request)
+    if _direct is not None:
+        return _direct
     from django.http import HttpResponse
     from storage_control.models import PurchaseRequest
     from storage_control.services.seo_market_generator import generate_seo_product_card, SEO_CATEGORIES
@@ -3503,7 +3545,7 @@ loadAll();
 </script>
 
 <h2>SKU / GOST (bp_sku_prices)</h2>
-<div class="row"><input id="s-pat" placeholder="pattern (8509-93, ral 9016)"><input id="s-prio" type="number" value="10" style="width:75px"><input id="s-cost" type="number" step="0.01" placeholder="cost_price" style="width:115px"><input id="s-margin" type="number" step="0.1" value="18" style="width:95px"><input id="s-sup" value="dealer_sku" style="width:120px"><button type="button" onclick="saveSku()">SKU+</button><input id="s-csv" type="file" accept=".csv"><button type="button" onclick="uploadSkuCsv()">CSV SKU</button></div>
+<div class="row"><input id="s-pat" placeholder="pattern (8509-93, ral 9016)"><input id="s-prio" type="number" value="10" style="width:75px"><input id="s-cost" type="number" step="0.01" placeholder="cost_price" style="width:115px"><input id="s-margin" type="number" step="0.1" value="18" style="width:95px"><input id="s-sup" value="dealer_sku" style="width:120px"><button type="button" onclick="saveSku()">SKU+</button><input id="s-csv" type="file" accept=".csv,.yml,.xml"><button type="button" onclick="uploadSkuCsv()">CSV / YML SKU</button></div>
 <table id="sku-tbl"><thead><tr><th>pattern</th><th>priority</th><th>cost_price</th><th>margin_pct</th><th>supplier</th></tr></thead><tbody></tbody></table>
 <script>
 function loadSkus() {
@@ -3700,6 +3742,43 @@ function decideAlt(eid, dec, st, dt) {
   }
 })();
 </script>
+
+<h2>Outbox (bp_outbox)</h2>
+<div class="row"><button id="ob-retry" type="button">Retry Outbox</button></div>
+<table id="ob-tbl"><thead><tr><th>target</th><th>status</th><th>count</th></tr></thead><tbody></tbody></table>
+<script>
+(function () {
+  function getCsrf() {
+    var m = document.cookie.match(/(^| )csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[2]) : "";
+  }
+  function drawOutbox(method) {
+    fetch("/api/outbox-status/", {
+      method: method || "GET",
+      credentials: "same-origin",
+      headers: method === "POST" ? { "X-CSRFToken": getCsrf() } : {}
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var tb = document.querySelector("#ob-tbl tbody");
+        if (!tb) return;
+        tb.innerHTML = "";
+        (d.summary || []).forEach(function (x) {
+          var tr = document.createElement("tr");
+          [x.target, x.status, String(x.count)].forEach(function (v) {
+            var td = document.createElement("td");
+            td.textContent = v;
+            tr.appendChild(td);
+          });
+          tb.appendChild(tr);
+        });
+      });
+  }
+  var btn = document.getElementById("ob-retry");
+  if (btn) btn.addEventListener("click", function () { drawOutbox("POST"); });
+  drawOutbox("GET");
+})();
+</script>
 </body>
 </html>"""
     return HttpResponse(html)
@@ -3769,6 +3848,11 @@ def sku_prices_api(request):
         up = request.FILES.get("file") or request.FILES.get("csv")
         if up:
             raw = up.read().decode("utf-8-sig", errors="replace")
+            if raw.lstrip().startswith("<") or str(getattr(up, "name", "")).lower().endswith((".yml", ".xml")):
+                from storage_control.services.yml_partner_import import import_yml_text
+                sup_name = str(request.POST.get("supplier") or "partner_yml").strip()
+                cnt = import_yml_text(raw, supplier=sup_name)
+                return JsonResponse({"ok": True, "updated": cnt, "format": "yml"})
             sample = raw[:512]
             delim = ";" if sample.count(";") > sample.count(",") else ","
             for rec in csv.DictReader(io.StringIO(raw), delimiter=delim):
@@ -3925,6 +4009,18 @@ def shop_feed_api(request):
             int(r[0]): {"in_stock_qty": float(r[1] or 0), "batch_no": r[2], "valid_until": r[3]}
             for r in cur.fetchall()
         }
+    from storage_control.services.yml_partner_import import ensure_partner_columns
+    ensure_partner_columns()
+    with connection.cursor() as _mcur:
+        _mcur.execute('SELECT lower(pattern), image_url, partner_url FROM bp_sku_prices ORDER BY priority ASC')
+        _sku_media = [(r[0], r[1], r[2]) for r in _mcur.fetchall() if r[1] or r[2]]
+    media_map = {}
+    for _pos in quote.get('positions', []):
+        _tl = str(_pos.get('title') or '').lower()
+        for _pat, _img, _purl in _sku_media:
+            if _pat and _pat in _tl:
+                media_map[int(_pos['node_id'])] = (_img, _purl)
+                break
     offers = []
     for p in quote.get("positions", []):
         st = stock_map.get(int(p["node_id"]), {"in_stock_qty": 0.0, "batch_no": "", "valid_until": ""})
@@ -3940,15 +4036,75 @@ def shop_feed_api(request):
                 "in_stock_qty": st["in_stock_qty"],
                 "batch_no": st["batch_no"],
                 "valid_until": st["valid_until"],
+                "image_url": media_map.get(int(p["node_id"]), ("", ""))[0],
+                "partner_url": media_map.get(int(p["node_id"]), ("", ""))[1],
             }
         )
+    channel_name = "storefront_and_partner_feed"
+    if not offers:
+        from storage_control.services.quote_engine import _pick_pack
+        channel_name = "catalog_direct_no_pdf"
+        with connection.cursor() as _ccur:
+            _ccur.execute(
+                """
+                SELECT pattern, cost_price, margin_pct, image_url, partner_url
+                FROM bp_sku_prices
+                ORDER BY priority ASC, pattern ASC
+                """
+            )
+            for _pat, _cost, _margin, _img, _purl in _ccur.fetchall():
+                _grp, _, _plabel = _pick_pack(_pat, "")
+                _price = round(float(_cost) * (1.0 + float(_margin) / 100.0), 2)
+                offers.append(
+                    {
+                        "sku_id": f"CAT-{_pat[:16]}",
+                        "group": _grp,
+                        "title": _pat,
+                        "unit": _plabel,
+                        "pack_label": _plabel,
+                        "price": _price,
+                        "availability": "in_stock",
+                        "in_stock_qty": 1.0,
+                        "batch_no": "",
+                        "valid_until": "",
+                        "image_url": _img or "",
+                        "partner_url": _purl or "",
+                    }
+                )
     return JsonResponse(
         {
             "ok": True,
             "doc_id": doc_id,
-            "channel": "storefront_and_partner_feed",
+            "channel": channel_name,
             "offers_count": len(offers),
             "upsell_bundles": quote.get("bundles", []),
+            "seo_jsonld": {
+                "@context": "https://schema.org",
+                "@type": "ItemList",
+                "itemListElement": [
+                    {
+                        "@type": "Product",
+                        "name": o["title"],
+                        "sku": o["sku_id"],
+                        "image": o["image_url"] or None,
+                        "additionalProperty": [
+                            {"@type": "PropertyValue", "name": "group", "value": o["group"]},
+                            {"@type": "PropertyValue", "name": "pack", "value": o["pack_label"]},
+                        ],
+                        "offers": {
+                            "@type": "Offer",
+                            "priceCurrency": "RUB",
+                            "price": o["price"],
+                            "availability": (
+                                "https://schema.org"
+                                if o["availability"] == "in_stock"
+                                else "https://schema.org"
+                            ),
+                        },
+                    }
+                    for o in offers[:30]
+                ],
+            },
             "offers": offers,
         }
     )
@@ -4018,6 +4174,25 @@ def _classify_conflict(src_type: str, cand_cat: str) -> tuple[str, str, str]:
         "\u0417\u0430\u043c\u0435\u043d\u0430 \u0437\u0430\u043f\u0440\u0435\u0449\u0435\u043d\u0430: \u0440\u0430\u0437\u043d\u043e\u0435 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435",
     )
 
+
+
+def _suggest_nsi_token(doc_id: int, sample_title: str) -> dict:
+    import re
+    from storage_control.services.fm_gateway import run_fm_brief
+
+    fm = run_fm_brief(
+        int(doc_id),
+        f"Suggest bp_item_types token for untyped item: {sample_title}",
+        source="web_manager",
+    )
+    words = re.findall(r"[a-z\u0430-\u044f\u0451]{4,}", (sample_title or "").lower())
+    token = words[0][:10] if words else ""
+    return {
+        "suggested_token": token,
+        "fm_mode": fm.get("mode", "local_zero_token"),
+        "fm_provider": fm.get("provider", "none"),
+        "fm_daily_used": fm.get("daily_used", 0),
+    }
 
 def blocked_analogs_api(request):
     import json
@@ -4129,20 +4304,32 @@ def blocked_analogs_api(request):
         now = datetime.now(timezone.utc).isoformat()
 
         if decision == "sent_to_nsi":
+            src_type = str(body.get("src_type") or "untyped").strip().lower()
+            sample_title = str(body.get("source_title") or "")
+            doc_num = int(body.get("doc_id") or 83)
+            fm_hint = (
+                _suggest_nsi_token(doc_num, sample_title)
+                if src_type == "untyped"
+                else {"suggested_token": "", "fm_mode": "skipped_not_p3", "fm_provider": "none", "fm_daily_used": 0}
+            )
             emit_integration_event(
-                int(body.get("doc_id") or 83),
+                doc_num,
                 "1c",
                 "nsi_item_type_ticket",
                 {
-                    "sample_title": str(body.get("source_title") or ""),
-                    "current_type": str(body.get("src_type") or "untyped"),
+                    "sample_title": sample_title,
+                    "current_type": src_type,
+                    "suggested_token": fm_hint["suggested_token"],
+                    "fm_mode": fm_hint["fm_mode"],
+                    "fm_provider": fm_hint["fm_provider"],
                     "event_ids": event_ids,
                     "comment": comment or "Add item_type token to bp_item_types",
                     "requested_by": approver_name,
                 },
             )
             store_dec = "rejected_final"
-            store_comm = f"NSI ticket created ({len(event_ids)})" + (f": {comment}" if comment else "")
+            tok_part = f" [token={fm_hint['suggested_token']}, {fm_hint['fm_mode']}]" if fm_hint["suggested_token"] else ""
+            store_comm = f"NSI ticket created ({len(event_ids)}){tok_part}" + (f": {comment}" if comment else "")
         else:
             store_dec = decision
             store_comm = comment
@@ -4216,3 +4403,132 @@ def b2b_orders_csv_api(request, doc_id):
     resp = HttpResponse(buf.getvalue().encode("utf-8-sig"), content_type="text/csv; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="{fname}"'
     return resp
+
+
+def outbox_status_api(request):
+    from django.db import connection, transaction
+    from django.http import JsonResponse
+    from storage_control.services.brain_schema import _enable_fk
+    from storage_control.services.integration_outbox import (
+        dispatch_outbox_batch,
+        ensure_outbox_table,
+    )
+
+    if not bool(getattr(request.user, "is_staff", False)):
+        return JsonResponse({"ok": False, "error": "staff required"}, status=403)
+
+    ensure_outbox_table()
+    requeue_stats = None
+    if request.method == "POST":
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                _enable_fk(cur)
+                cur.execute(
+                    "UPDATE bp_outbox SET status = 'pending', attempts = 0 "
+                    "WHERE status IN ('deferred_no_endpoint', 'failed')"
+                )
+        requeue_stats = dispatch_outbox_batch(limit=25)
+
+    with connection.cursor() as cur:
+        cur.execute(
+            """
+            SELECT target, status, COUNT(*)
+            FROM bp_outbox
+            GROUP BY target, status
+            ORDER BY target ASC, status ASC
+            """
+        )
+        summary = [
+            {"target": r[0], "status": r[1], "count": int(r[2])}
+            for r in cur.fetchall()
+        ]
+    return JsonResponse({"ok": True, "summary": summary, "dispatch": requeue_stats})
+
+
+def portal_domain_home(request):
+    from django.http import HttpResponse
+    from django.shortcuts import redirect
+
+    src = str(request.GET.get("from") or request.GET.get("utm_medium") or "").strip().lower()
+    if src == "seo":
+        return redirect("/market-hub/seo/")
+
+    html = """<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FamilyMiro \u2014 \u041f\u043e\u0440\u0442\u0430\u043b</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#070b12; color:#f8fafc; font:15px/1.45 system-ui,sans-serif; padding:18px; }
+  .card { width:100%; max-width:440px; background:#0c131d; border:1px solid #22d3ee; border-radius:22px; padding:24px 20px; text-align:center; box-shadow:0 0 32px rgba(34,211,238,.12); }
+  h1 { margin:0 0 6px; font-size:24px; letter-spacing:.03em; }
+  .sub { margin:0 0 18px; font-size:13px; color:#94a3b8; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:18px; }
+  .tile { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:12px 4px; border-radius:12px; border:1px solid #334155; background:#111827; color:#cbd5e1; text-decoration:none; font-size:10px; font-weight:700; letter-spacing:.04em; }
+  .tile.active { border-color:#22c55e; color:#f8fafc; box-shadow:0 0 14px rgba(34,197,94,.22); }
+  .cta { display:block; padding:12px; border-radius:12px; background:#2f6d13; color:#f8fafc; text-decoration:none; font-weight:700; font-size:13px; margin-bottom:10px; }
+  .sec { display:block; padding:10px; border-radius:12px; border:1px solid #d97706; color:#fbbf24; text-decoration:none; font-weight:600; font-size:12px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>FAMILYMIRO</h1>
+    <p class="sub">\u0415\u0434\u0438\u043d\u044b\u0439 \u043f\u043e\u0440\u0442\u0430\u043b \u043f\u0440\u043e\u0435\u043a\u0442\u043e\u0432, \u0441\u043c\u0435\u0442 \u0438 \u0441\u043d\u0430\u0431\u0436\u0435\u043d\u0438\u044f</p>
+    <div class="grid">
+      <a class="tile" href="/hub/">\u0412\u0415\u0427\u041d\u041e\u0421\u0422\u042c</a>
+      <a class="tile" href="/assistant/">\u0420\u0415\u0416\u0418\u0421\u0421\u0401\u0420</a>
+      <a class="tile active" href="/new-client/">\u0421\u0422\u0420\u041e\u0419\u041a\u0410</a>
+      <a class="tile" href="/manager-console/">\u0420\u0415\u0417\u0415\u0420\u0412</a>
+    </div>
+    <a class="cta" href="/new-client/">\u0421\u0422\u0420\u041e\u0419\u041a\u0410 \u00b7 \u0412\u0425\u041e\u0414 \u041a\u041b\u0418\u0415\u041d\u0422\u0410</a>
+    <a class="sec" href="/assistant/">\u041c\u0410\u0422\u0420\u0418\u0426\u0410 \u0410\u0421\u0421\u0418\u0421\u0422\u0415\u041d\u0422\u0410 (+2)</a>
+  </div>
+</body>
+</html>"""
+    return HttpResponse(html)
+
+
+def partner_go_redirect(request):
+    from urllib.parse import urlencode
+    from django.shortcuts import redirect
+    from storage_control.services.integration_outbox import emit_integration_event
+    from storage_control.services.partner_logistics import compare_offers_with_logistics
+
+    q = str(request.GET.get("q") or "").strip()
+    doc_id = int(request.GET.get("doc_id") or 83)
+    qty = float(str(request.GET.get("qty") or 1).replace(",", "."))
+    km = float(str(request.GET.get("km") or 25).replace(",", "."))
+
+    ranked = compare_offers_with_logistics(q, qty=qty, distance_km=km) if q else []
+    best = ranked[0] if ranked else None
+    matched_supplier = best["supplier"] if best else ""
+    matched_league = best["league"] if best else ""
+    landed = best["landed_total_rub"] if best else None
+    delivery = best["delivery_rub"] if best else None
+
+    emit_integration_event(
+        doc_id,
+        "supplier_api",
+        "partner_filter_click",
+        {
+            "filter": q,
+            "qty": qty,
+            "distance_km": km,
+            "supplier": matched_supplier,
+            "league": matched_league,
+            "delivery_rub": delivery,
+            "landed_total_rub": landed,
+            "channel": "partner_league",
+        },
+    )
+    params = {"q": q, "from": "seo_filter"}
+    if matched_supplier:
+        params["supplier"] = matched_supplier
+    if matched_league:
+        params["league"] = matched_league
+    if landed is not None:
+        params["landed_rub"] = str(landed)
+    if delivery is not None:
+        params["delivery_rub"] = str(delivery)
+    return redirect("/partner-league/?" + urlencode(params))
