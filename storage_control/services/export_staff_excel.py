@@ -1,3 +1,132 @@
+
+def _normalize_staff_workbook(wb):
+    import math
+    import re
+
+    tol_re = re.compile(
+        r"(отклонени[ея]|плоскостност|вертикальност|высота типового|"
+        r"этажного здания|выполнить с шагом|min\s*[≥>=])",
+        re.I,
+    )
+    fastener_re = re.compile(r"(анкер|ejot|дюбел|болт|гайк|саморез|шуруп|шайб)", re.I)
+    unit_norms = {
+        "шт.": 120.0,
+        "шт": 120.0,
+        "м": 45.0,
+        "п.м.": 45.0,
+        "м2": 30.0,
+        "м²": 30.0,
+        "м3": 12.0,
+        "м³": 12.0,
+        "кг": 180.0,
+        "т": 1.5,
+    }
+
+    def _to_float(val) -> float:
+        if isinstance(val, (int, float)):
+            return float(val)
+        s = str(val or "").replace("\xa0", "").replace(" ", "").replace(",", ".")
+        try:
+            return float(s)
+        except ValueError:
+            return 0.0
+
+    def _pick_transport(qty: float, unit: str) -> str:
+        u = unit.lower().strip()
+        tons = qty if u in ("т", "t") else (qty / 1000.0 if u == "кг" else 0.0)
+        if tons > 20:
+            trips = math.ceil(tons / 20.0)
+            return f"Поэтапная поставка: {trips} рейс(ов) × 20 т (шаланда / фура)"
+        if tons > 5:
+            return "Бортовая фура 20 т / длинномер (гидроманипулятор)"
+        if tons > 1.5:
+            return "Среднетоннажный грузовик 5 т (манипулятор)"
+        return "Малотоннажный фургон до 1.5 т / сборный груз"
+
+    ws_buy = wb["1. Снабжение (Закупки)"] if "1. Снабжение (Закупки)" in wb.sheetnames else None
+    ws_pto = wb["2. ПТО и BIM-сверка"] if "2. ПТО и BIM-сверка" in wb.sheetnames else None
+    ws_log = wb["3. Логистика и ГПР"] if "3. Логистика и ГПР" in wb.sheetnames else None
+    if not ws_buy:
+        return
+    from storage_control.services.floor_sanity_engine import evaluate_object_items
+
+    clean_items = []
+    pto_items = []
+    for r in range(2, ws_buy.max_row + 1):
+        vals = [ws_buy.cell(row=r, column=c).value for c in range(1, ws_buy.max_column + 1)]
+        joined = " ".join(str(v or "") for v in vals)
+        if "ИТОГО ПО ВЕДОМОСТИ" in joined.upper() or not any(vals):
+            continue
+        mark = str(vals[1] or "По плану РД") if len(vals) > 1 else "По плану РД"
+        grp = str(vals[2] or "") if len(vals) > 2 else ""
+        name = str(vals[3] or "").strip() if len(vals) > 3 else ""
+        unit = str(vals[4] or "шт.").strip() if len(vals) > 4 else "шт."
+        qty = _to_float(vals[5]) if len(vals) > 5 else 0.0
+        stock = _to_float(vals[6]) if len(vals) > 6 else 0.0
+        if not name:
+            continue
+        if tol_re.search(name):
+            pto_items.append((name, mark, f"{qty:g} {unit}"))
+            continue
+        if unit.upper() in ("Т", "T") and fastener_re.search(name):
+            unit = "шт."
+        clean_items.append((mark, grp, name, unit, qty, stock))
+
+    if ws_buy.max_row > 1:
+        ws_buy.delete_rows(2, ws_buy.max_row - 1)
+    totals_by_unit = {}
+    floors = 1
+    for p_name, _pm, p_val in pto_items:
+        mf = re.search(r"(\d+)\s*-?\s*ти\s*этаж", f"{p_name} {p_val}", re.I)
+        if mf:
+            floors = max(floors, int(mf.group(1)))
+    facade_item_re = re.compile(r"(анкер|ejot|дюбел|болт|гайк|саморез|шуруп|шайб|заклёп|заклеп|кронштейн|профил|утеплит|мембран|кляймер|облицов)", re.I)
+    for idx, (mark, grp, name, unit, qty, stock) in enumerate(clean_items, start=1):
+        deficit = max(0.0, round(qty - stock, 2))
+        note = "По кратности упаковки"
+        if floors > 1 and facade_item_re.search(name):
+            per_floor = round(qty / floors, 2)
+            with_reserve = round(qty * 1.08, 2)
+            note = f"1–{floors} эт.: ~{per_floor:g} {unit}/эт. · с запасом +8%: {with_reserve:g} {unit}"
+            if fastener_re.search(name) and unit in ("шт.", "шт") and qty < floors * 150:
+                note = f"ПРОВЕРИТЬ! Мало на {floors} эт. ({per_floor:g}/эт.); ориентир от {floors * 150} шт."
+                if ws_pto:
+                    pto_items.append((name, f"1–{floors} эт.", f"заявлено {qty:g} шт. (< {floors * 150} шт. на {floors} эт.)"))
+        totals_by_unit[unit] = round(totals_by_unit.get(unit, 0.0) + deficit, 2)
+        ws_buy.append([idx, mark, grp, name, unit, qty, stock, deficit, note])
+    summary = " | ".join(f"{u}: {v:g}" for u, v in totals_by_unit.items()) or "0"
+    ws_buy.append(["", "", "ИТОГО ПО ВЕДОМОСТИ", f"Чистых ТМЦ: {len(clean_items)} (по ед. изм.)", "—", summary, "", "", ""])
+
+    if ws_pto:
+        if ws_pto.max_row > 1:
+            ws_pto.delete_rows(2, ws_pto.max_row - 1)
+        for idx, (name, mark, param_val) in enumerate(pto_items, start=1):
+            ws_pto.append([
+                idx,
+                f"PTO-TOL-{idx:02d}",
+                "АР / КМ / НВФ",
+                mark,
+                "На проверку ПТО",
+                f"Контрольный параметр / допуск ({param_val}): {name}",
+                "Инженер ПТО",
+            ])
+
+    if ws_log:
+        if ws_log.max_row > 1:
+            ws_log.delete_rows(2, ws_log.max_row - 1)
+        for idx, (_mark, _grp, name, unit, qty, stock) in enumerate(clean_items, start=1):
+            deficit = max(0.0, round(qty - stock, 2))
+            norm = unit_norms.get(unit.lower(), 25.0)
+            shifts = max(1, math.ceil(deficit / norm)) if deficit > 0 else 0
+            ws_log.append([
+                idx,
+                name,
+                deficit,
+                unit,
+                _pick_transport(deficit, unit),
+                f"{shifts} см. (по 8 ч) · звено 2 чел. (норма {norm:g} {unit}/см.)",
+            ])
+
 # -*- coding: utf-8 -*-
 import io
 from decimal import Decimal
@@ -157,5 +286,6 @@ def build_staff_excel_bytes(doc=None) -> bytes:
             ws_log.cell(row=r_num, column=c).alignment = Alignment(vertical="center", wrap_text=True)
 
     buf = io.BytesIO()
+    _normalize_staff_workbook(wb)
     wb.save(buf)
     return buf.getvalue()

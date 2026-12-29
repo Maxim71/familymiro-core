@@ -49,11 +49,190 @@ def _render_turtle_types_svg(type_items: list[tuple[str, str]], scale: str) -> s
         + "</svg>"
     )
 
+
+class ActiveObjectScene:
+    def __init__(self, request):
+        from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+        q_cid = (request.GET.get("client_id") or "").strip()
+        q_txt = (request.GET.get("q") or "").strip()
+        sess = getattr(request, "session", None)
+        mgr_cid = str(sess.get("active_client_id") or "").strip() if sess else ""
+
+        self.client_id = 0
+        self.source = "Ожидание запроса клиента или выбора менеджера"
+        if q_cid.isdigit() and int(q_cid) > 0:
+            self.client_id = int(q_cid)
+            self.source = f"Запрос клиента (#{self.client_id})"
+        elif q_txt:
+            hit = PortalComposerProfile.objects.filter(customer_name__icontains=q_txt).order_by("-id").first()
+            if hit:
+                self.client_id = hit.id
+                self.source = f"Поиск клиента «{q_txt[:32]}»"
+        if not self.client_id and mgr_cid.isdigit() and int(mgr_cid) > 0:
+            self.client_id = int(mgr_cid)
+            self.source = f"Активный объект менеджера (#{self.client_id})"
+        if not self.client_id:
+            fleet_id = int(get_fleet_state().get("active_id") or 0)
+            if fleet_id > 0:
+                self.client_id = fleet_id
+                self.source = f"Открытый объект состава (#{self.client_id})"
+
+    def render_html(self) -> str:
+        from storage_control.ops_models import ObjectStageEvent
+        if self.client_id <= 0:
+            return (
+                "<div id='fm-active-scene' style='margin:12px 0;padding:14px;background:#060c1a;"
+                "border:1px dashed #334155;border-radius:12px;color:#94a3b8;font-size:13px;'>"
+                f"<b style='color:#38bdf8;'>Сцена пуста · {html.escape(self.source)}.</b> "
+                "Как только клиент пришлёт запрос или менеджер выберет объект, Ёжик соберёт его слои по закрытым этапам."
+                "</div>"
+            )
+        events = list(ObjectStageEvent.objects.filter(client_id=self.client_id).order_by("id"))
+        pills = "".join(
+            f"<div style='padding:8px 11px;border-radius:9px;background:#0f172a;border:1px solid #0f766e;"
+            f"font-size:12px;color:#e2e8f0;'><b>Слой {i}</b> · {html.escape(ev.note or ev.stage_action)}</div>"
+            for i, ev in enumerate(events, start=1)
+        ) or (
+            "<div style='padding:9px 11px;border-radius:9px;background:#0f172a;color:#94a3b8;font-size:12px;'>"
+            "Этапы ещё не закрыты — слоёв 0.</div>"
+        )
+        return (
+            "<div id='fm-active-scene' style='margin:12px 0;padding:14px;background:#060c1a;"
+            "border:1px solid #0f766e;border-radius:12px;'>"
+            f"<div style='font-size:12px;font-weight:800;color:#34d399;margin-bottom:8px;'>"
+            f"{html.escape(self.source)} · слоёв Ёжика: {len(events)}</div>"
+            f"<div style='display:grid;gap:6px;'>{pills}</div></div>"
+        )
+
 class KzhClientCabinetMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith("/manager-project/"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+                from storage_control.services.floor_sanity_engine import evaluate_object_items
+                q_cid = (request.GET.get("client_id") or "").strip()
+                m_cid = int(q_cid) if q_cid.isdigit() else int(get_fleet_state().get("active_id") or 0)
+                raw_list = []
+                if m_cid > 0:
+                    for r in PurchaseRequest.objects.filter(material_name__startswith=f"[#{m_cid} ").order_by("id")[:120]:
+                        txt = _strip_prefix(r.material_name)
+                        if not txt or txt.startswith("[+ЛОГИКА] "):
+                            continue
+                        if txt.startswith("[ЛИСТ] "):
+                            txt = txt[7:].strip()
+                        if _is_stamp_line(txt) or EXTRA_STAMP_RE.search(txt):
+                            continue
+                        ru_t, _ = _split_ru_and_cjk(txt)
+                        if ru_t:
+                            raw_list.append({"name": ru_t, "unit": r.unit or "шт.", "qty": float(r.required_qty or 0.0)})
+                ev = evaluate_object_items(raw_list)
+                units_txt = " | ".join(f"{u}: {v:g}" for u, v in ev["totals_by_unit"].items()) or "0"
+                src_txt = f"SHEET: {ev['sources']['SHEET']} · ENGINE: {ev['sources']['ENGINE']} · MISSING: {ev['sources']['MISSING']}"
+                anom_txt = f" · Флагов: {len(ev['anomalies'])}" if ev["anomalies"] else ""
+                strip = (
+                    "<div style='margin:10px 14px;padding:10px 14px;background:#0b1222;border:1px solid #0f766e;"
+                    "border-radius:10px;color:#e2e8f0;font-family:system-ui;font-size:12px;'>"
+                    f"<b style='color:#34d399;'>Аналитика движка (#{m_cid or '—'} · 1–{ev['floors']} эт.):</b> "
+                    f"Объёмы по ед. [{html.escape(units_txt)}] · Источники [{src_txt}] · "
+                    f"В ПТО: {len(ev['pto_items'])}{anom_txt}</div>"
+                ).encode("utf-8")
+                pos = resp.content.find(b"<body")
+                if pos != -1:
+                    gt = resp.content.find(b">", pos)
+                    if gt != -1:
+                        resp.content = resp.content[: gt + 1] + strip + resp.content[gt + 1 :]
+                        if "Content-Length" in resp:
+                            resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
+        if request.path.startswith("/ks2-ks3/"):
+            from storage_control.models import MaterialPriceCatalog
+            from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+
+            q_cid = (request.GET.get("client_id") or "").strip()
+            cid = int(q_cid) if q_cid.isdigit() else int(get_fleet_state().get("active_id") or 0)
+            noise_re = re.compile(
+                r"(отклонени[ея]|плоскостност|вертикальност|высота типового|"
+                r"этажного здания|min\s*[≥>=]|шаг креплени|^\d+\s*\(на)",
+                re.I,
+            )
+            cat = []
+            for c_obj in MaterialPriceCatalog.objects.all()[:200]:
+                cname = f"{getattr(c_obj, 'canonical_name', '')} {getattr(c_obj, 'keyword', '')}".strip().lower()
+                cprice = float(getattr(c_obj, "base_price", 0) or getattr(c_obj, "analog_price", 0) or 0)
+                if cname and cprice > 0:
+                    cat.append((cname, cprice))
+
+            trs = ""
+            total_sum = 0.0
+            idx_num = 0
+            if cid > 0:
+                for r in PurchaseRequest.objects.filter(material_name__startswith=f"[#{cid} ").order_by("id")[:100]:
+                    clean = _strip_prefix(r.material_name)
+                    if not clean or clean.startswith("[+ЛОГИКА] "):
+                        continue
+                    if clean.startswith("[ЛИСТ] "):
+                        clean = clean[7:].strip()
+                    if _is_stamp_line(clean) or EXTRA_STAMP_RE.search(clean) or noise_re.search(clean):
+                        continue
+                    ru_t, _ = _split_ru_and_cjk(clean)
+                    if len(ru_t) < 5:
+                        continue
+                    qty = float(r.required_qty or 0.0)
+                    unit = r.unit or "шт."
+                    low = ru_t.lower()
+                    rate = next((pr for nm, pr in cat if any(w in low for w in nm.split() if len(w) >= 4)), 0.0)
+                    row_sum = round(qty * rate, 2)
+                    total_sum += row_sum
+                    idx_num += 1
+                    trs += (
+                        f"<tr style='border-bottom:1px solid #1e293b;'>"
+                        f"<td style='padding:8px;color:#64748b;'>{idx_num}</td>"
+                        f"<td style='padding:8px;color:#e2e8f0;'>{html.escape(ru_t)}</td>"
+                        f"<td style='padding:8px;text-align:center;color:#38bdf8;'>{html.escape(unit)}</td>"
+                        f"<td style='padding:8px;text-align:right;'>{qty:g}</td>"
+                        f"<td style='padding:8px;text-align:right;'>{rate:g} &#8381;</td>"
+                        f"<td style='padding:8px;text-align:right;font-weight:700;'>{row_sum:,.2f} &#8381;</td></tr>"
+                    ).replace(",", " ")
+
+            if not trs:
+                trs = (
+                    "<tr><td colspan='6' style='padding:14px;color:#94a3b8;text-align:center;'>"
+                    "По активному объекту нет подтверждённых видов работ — старый список «Объект 24.0454» и заглушка 3200 ₽ отключены."
+                    "</td></tr>"
+                )
+            title_txt = f"АКТ ПРИЁМКИ (КС-2) · Объект #{cid}" if cid > 0 else "АКТ ПРИЁМКИ (КС-2) · Нет активного объекта"
+            res = HttpResponse(
+                "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                f"<title>{title_txt}</title></head>"
+                "<body style='margin:0;background:#050914;color:#e2e8f0;font-family:system-ui;padding:22px;'>"
+                "<div style='max-width:1060px;margin:auto;'>"
+                f"<h1 style='margin:0 0 12px;font-size:19px;'>{title_txt}</h1>"
+                "<table style='width:100%;border-collapse:collapse;font-size:13px;background:#0b1222;border:1px solid #1e293b;'>"
+                "<thead><tr style='background:#0f172a;color:#94a3b8;text-align:left;'>"
+                "<th style='padding:8px;'>№</th><th style='padding:8px;'>Вид работ / материал</th>"
+                "<th style='padding:8px;text-align:center;'>Ед.</th><th style='padding:8px;text-align:right;'>Объём</th>"
+                "<th style='padding:8px;text-align:right;'>Расценка</th><th style='padding:8px;text-align:right;'>Стоимость</th></tr></thead>"
+                f"<tbody>{trs}</tbody></table>"
+                f"<div style='margin-top:10px;text-align:right;font-size:15px;font-weight:800;color:#34d399;'>Итого: {total_sum:,.2f} &#8381;</div>"
+                "</div></body></html>".replace(",", " ")
+            )
+            res["Cache-Control"] = "no-store"
+            return res
+
+        if request.path.startswith("/wagon/2/ttn/") and request.method == "POST":
+            if not request.POST.get("csrfmiddlewaretoken") and not request.META.get("HTTP_X_CSRFTOKEN"):
+                from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+                aid = int(get_fleet_state().get("active_id") or 0)
+                return redirect(f"/wagon/2/?client_id={aid}" if aid else "/bronetrain/")
+
         if request.path.startswith("/bronetrain/"):
             resp = self.get_response(request)
             if resp.status_code == 200 and "text/html" in resp.get("Content-Type", ""):
@@ -204,34 +383,10 @@ class KzhClientCabinetMiddleware:
                 redir = handle_wagon3_delivery_post(request, w3_cid)
                 if redir is not None:
                     return redir
-            resp = self.get_response(request)
-            ctype = resp.get("Content-Type", "")
-            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
-                box = render_wagon3_delivery_box(w3_cid, get_token(request)).encode("utf-8")
-                pos = resp.content.find(b"<body")
-                if box and pos != -1:
-                    gt = resp.content.find(b">", pos)
-                    if gt != -1:
-                        resp.content = resp.content[: gt + 1] + box + resp.content[gt + 1 :]
-                        if "Content-Length" in resp:
-                            resp["Content-Length"] = str(len(resp.content))
-            return resp
-
-        if request.path == "/dashboard/":
-            from storage_control.services.fleet_standby_dispatcher import get_fleet_state
-            resp = self.get_response(request)
-            ctype = resp.get("Content-Type", "")
-            if resp.status_code != 200 or "text/html" not in ctype or getattr(resp, "streaming", False):
-                return resp
-            fleet = get_fleet_state()
-            q_cid = (request.GET.get("client_id") or "").strip()
-            d_pid = int(q_cid) if q_cid.isdigit() else int(fleet.get("active_id") or 0)
-            if d_pid > 0:
-                prof = PortalComposerProfile.objects.filter(id=d_pid).first()
-                d_title = prof.customer_name if prof else f"Объект #{d_pid}"
-                cards = []
-                qs = PurchaseRequest.objects.filter(material_name__startswith=f"[#{d_pid} ").order_by("id")[:60]
-                for r in qs:
+            box_html = render_wagon3_delivery_box(w3_cid, get_token(request))
+            own_rows = []
+            if w3_cid > 0:
+                for r in PurchaseRequest.objects.filter(material_name__startswith=f"[#{w3_cid} ").order_by("id")[:80]:
                     txt = _strip_prefix(r.material_name)
                     if not txt or txt.startswith("[+ЛОГИКА] "):
                         continue
@@ -240,35 +395,57 @@ class KzhClientCabinetMiddleware:
                     if _is_stamp_line(txt) or EXTRA_STAMP_RE.search(txt):
                         continue
                     ru_t, _ = _split_ru_and_cjk(txt)
-                    if len(ru_t) < 4:
-                        continue
-                    cards.append(
-                        "<div style='background:#0b1222;border:1px solid #0284c766;border-radius:10px;padding:10px;font-size:12px;color:#e2e8f0;'>"
-                        f"<div style='color:#38bdf8;font-weight:700;'>#{d_pid} · поз. {len(cards) + 1}</div>"
-                        f"<div style='margin-top:4px;'>{html.escape(ru_t[:95])}</div></div>"
-                    )
-                grid_html = "".join(cards) or "<div style='color:#94a3b8;font-size:13px;'>По новому объекту позиции ещё загружаются.</div>"
-                inner = (
-                    f"<div style='margin:14px 0;padding:16px;background:#060c1a;border:1px solid #1e293b;border-radius:14px;'>"
-                    f"<div style='font-size:14px;font-weight:800;color:#fbbf24;margin-bottom:10px;'>Состав объекта #{d_pid}: {html.escape(d_title)} (позиций: {len(cards)})</div>"
-                    f"<div style='display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;'>{grid_html}</div></div>"
-                )
-            else:
-                inner = (
-                    "<div style='margin:14px 0;padding:18px;background:#060c1a;border:1px solid #334155;border-radius:14px;color:#94a3b8;font-size:13px;'>"
-                    "<b style='color:#38bdf8;'>Оболочка готова · активных объектов 0.</b> Введите новый объект — внутренние карточки заполнятся автоматически.</div>"
-                )
+                    if len(ru_t) >= 4:
+                        own_rows.append((ru_t, float(r.required_qty or 0.0), r.unit or "шт."))
+            trs = "".join(
+                f"<tr style='border-bottom:1px solid #1e293b;'>"
+                f"<td style='padding:8px;color:#64748b;'>{i}</td>"
+                f"<td style='padding:8px;color:#e2e8f0;'>{html.escape(nm)}</td>"
+                f"<td style='padding:8px;text-align:right;color:#38bdf8;white-space:nowrap;'>{qty:g} {html.escape(un)}</td></tr>"
+                for i, (nm, qty, un) in enumerate(own_rows, start=1)
+            ) or (
+                "<tr><td colspan='3' style='padding:12px;color:#94a3b8;'>"
+                f"По объекту #{w3_cid} позиций пока нет — статический шаблон «Пироги стен (Типы 1-5)» отключён.</td></tr>"
+            )
+            w3_page = (
+                "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                f"<title>Вагон 3 · Объект #{w3_cid}</title></head>"
+                "<body style='margin:0;background:#050914;color:#e2e8f0;font-family:system-ui;padding:18px;'>"
+                "<div style='max-width:980px;margin:auto;'>"
+                "<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;'>"
+                f"<h1 style='margin:0;font-size:19px;'>Вагон 3 · Кабинет прораба · Объект #{w3_cid}</h1>"
+                "<a href='/bronetrain/' style='padding:7px 12px;border-radius:8px;border:1px solid #334155;color:#cbd5e1;text-decoration:none;font-size:12px;'>&larr; 9 Вагонов</a></div>"
+                f"{box_html}"
+                "<table style='width:100%;border-collapse:collapse;font-size:13px;background:#0b1222;border:1px solid #1e293b;margin-top:12px;'>"
+                "<thead><tr style='background:#0f172a;color:#94a3b8;text-align:left;'>"
+                "<th style='padding:8px;width:40px;'>№</th><th style='padding:8px;'>Позиция активного объекта</th>"
+                "<th style='padding:8px;text-align:right;'>Кол-во</th></tr></thead>"
+                f"<tbody>{trs}</tbody></table></div></body></html>"
+            )
+            r3 = HttpResponse(w3_page)
+            r3['Cache-Control'] = 'no-store'
+            return r3
+
+        if request.path in ("/dashboard/", "/site-compass/"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code != 200 or "text/html" not in ctype or getattr(resp, "streaming", False):
+                return resp
+            scene_html = ActiveObjectScene(request).render_html()
             raw_html = resp.content.decode("utf-8", errors="ignore")
-            from storage_control.models import Document
-            if d_pid == 0 or not Document.objects.exists():
-                raw_html = re.sub(r"<svg\b[\s\S]*?</svg>", "", raw_html, flags=re.I)
-                raw_html = raw_html.replace(
-                    "Ориентир объекта",
-                    "Ожидание первого файла — Черепаха нарисует схему после загрузки",
-                )
-                resp.content = raw_html.encode("utf-8")
-                if "Content-Length" in resp:
-                    resp["Content-Length"] = str(len(resp.content))
+            raw_html = re.sub(r"<canvas\b[\s\S]*?</canvas>", scene_html, raw_html, count=1, flags=re.I)
+            raw_html = re.sub(r"<canvas\b[\s\S]*?</canvas>", "", raw_html, flags=re.I)
+            if "fm-active-scene" not in raw_html:
+                raw_html = re.sub(r"<svg\b[\s\S]*?</svg>", scene_html, raw_html, count=1, flags=re.I)
+            raw_html = re.sub(r"<svg\b[\s\S]*?</svg>", "", raw_html, flags=re.I)
+            raw_html = re.sub(r"<script\b(?![^>]*src=)[^>]*>[\s\S]*?(?:Ориентир|Горизонт|Котлован|canvas)[\s\S]*?</script>", "", raw_html, flags=re.I)
+            if "fm-active-scene" not in raw_html:
+                raw_html = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + scene_html, raw_html, count=1, flags=re.I)
+            resp.content = raw_html.encode("utf-8")
+            if "Content-Length" in resp:
+                resp["Content-Length"] = str(len(resp.content))
+            resp["Cache-Control"] = "no-store"
             return resp
 
         if request.path == "/turtle-audit/":
