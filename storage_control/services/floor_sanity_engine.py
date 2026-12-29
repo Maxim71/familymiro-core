@@ -2,7 +2,7 @@ import re
 
 TOLERANCE_RE = re.compile(
     r"(отклонени[ея]|плоскостност|вертикальност|высота типового|"
-    r"этажного здания|выполнить с шагом|min\s*[≥>=])",
+    r"этажного здания|выполнить с шагом|min\s*[≥>=]|^\s*(?:монтаж:\s*)?\d+\s*\(на)",
     re.I,
 )
 FASTENER_RE = re.compile(
@@ -65,6 +65,78 @@ def diff_revision_items(prev_items: list[dict], curr_items: list[dict]) -> dict:
         if k in prev_map and abs(curr_map[k] - prev_map[k]) > 1e-6
     ]
     return {"added": added, "changed": changed, "removed": removed}
+
+def audit_norm_and_material_mismatches(eval_result: dict) -> list[dict]:
+    findings: list[dict] = []
+    buy_items = eval_result.get("buy_items") or []
+    floors = int(eval_result.get("floors") or 1)
+
+    sheet_rx = re.compile(r"(утеплит|минват|эппс|гкл|гвл|гипсокартон|мембран|пароизол|гидроизол|керамогран|плитк)", re.I)
+    concrete_rx = re.compile(r"(бетон|\bв15\b|\bв20\b|\bв25\b|\bв30\b|\bb15\b|\bb25\b|раствор\s+м\d+)", re.I)
+    paint_rx = re.compile(r"(краск|покрас|окрас|эмал|водоэмульс|лак\b)", re.I)
+    primer_rx = re.compile(r"(грунт|праймер|бетоноконтакт)", re.I)
+
+    has_paint = False
+    has_primer = False
+    has_insul = False
+    has_fastener = False
+
+    for it in buy_items:
+        nm = str(it.get("name") or "")
+        u = str(it.get("unit") or "").lower()
+        q = float(it.get("qty") or 0.0)
+        if sheet_rx.search(nm) and u in ("кг", "т"):
+            findings.append({
+                "code": "SHEET_AS_WEIGHT",
+                "severity": "warn",
+                "item": nm[:64],
+                "detail": f"Листовой/рулонный материал указан в «{u}» ({q:g}) вместо «м2» — проверьте плотность и толщину (СП 71.13330)",
+            })
+        if concrete_rx.search(nm) and u in ("шт.", "м"):
+            findings.append({
+                "code": "CONCRETE_UNIT",
+                "severity": "warn",
+                "item": nm[:64],
+                "detail": f"Бетон/раствор указан в «{u}» ({q:g}) вместо «м3» (СП 63.13330)",
+            })
+        if paint_rx.search(nm):
+            has_paint = True
+            if u in ("шт.", "м"):
+                findings.append({
+                    "code": "PAINT_UNIT",
+                    "severity": "warn",
+                    "item": nm[:64],
+                    "detail": f"ЛКМ указан в «{u}» ({q:g}) вместо «л», «кг» или площади окраски «м2»",
+                })
+        if primer_rx.search(nm):
+            has_primer = True
+        if re.search(r"(утеплит|минват)", nm, re.I):
+            has_insul = True
+        if FASTENER_RE.search(nm):
+            has_fastener = True
+
+    if has_paint and not has_primer:
+        findings.append({
+            "code": "MISSING_PRIMER_PAIR",
+            "severity": "warn",
+            "item": "SMR_AR_PAINTING",
+            "detail": "Есть окраска, но в ведомости нет грунтовки (норма ~0.12 л/м2 перед 1-м слоем, СП 71.13330)",
+        })
+    if has_insul and not has_fastener:
+        findings.append({
+            "code": "MISSING_INSUL_FASTENERS",
+            "severity": "warn",
+            "item": "SMR_AR_FACADE_INSUL",
+            "detail": f"Есть утеплитель на 1-{floors} эт., но нет тарельчатых дюбелей/анкеров (ориентир ~6 шт./м2)",
+        })
+    for pto_nm, pto_mark, pto_val in (eval_result.get("pto_items") or []):
+        findings.append({
+            "code": "TOLERANCE_IN_BOQ",
+            "severity": "info",
+            "item": str(pto_nm)[:64],
+            "detail": f"Выведено из закупки/СМР в контроль ПТО ({pto_mark}: {pto_val})",
+        })
+    return findings
 
 def evaluate_object_items(raw_items: list[dict], extra_texts=(), prev_items: list[dict] | None = None) -> dict:
     tol_texts = list(extra_texts or ())
@@ -135,7 +207,8 @@ def evaluate_object_items(raw_items: list[dict], extra_texts=(), prev_items: lis
         })
 
     delta = diff_revision_items(prev_items or [], buy_items) if prev_items is not None else {"added": [], "changed": [], "removed": []}
-    return {
+
+    out = {
         "floors": floors,
         "buy_items": buy_items,
         "pto_items": pto_items,
@@ -144,3 +217,5 @@ def evaluate_object_items(raw_items: list[dict], extra_texts=(), prev_items: lis
         "anomalies": anomalies,
         "delta": delta,
     }
+    out["mismatches"] = audit_norm_and_material_mismatches(out)
+    return out

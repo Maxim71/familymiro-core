@@ -76,11 +76,133 @@ def _build_paint_calc_and_svg(cid: int, rows: list[tuple[str, float, str]], note
     )
     return summary, svg
 
+
+def _render_pro_pto_doc(request, cid: int, passport: dict, doc_kind: str):
+    from django.http import HttpResponse
+    prof = PortalComposerProfile.objects.filter(id=cid).first()
+    raw_obj = prof.customer_name if prof else f"Объект #{cid}"
+    obj_name = re.sub(r"\s*[—-]\s*КЖ\s*\([^)]*\)", "", raw_obj).strip() or raw_obj
+    today = datetime.now().strftime("%d.%m.%Y")
+
+    rows = []
+    if cid > 0:
+        for r in PurchaseRequest.objects.filter(material_name__startswith=f"[#{cid} ").order_by("id")[:120]:
+            clean = _strip_prefix(r.material_name)
+            if not clean or clean.startswith("[+ЛОГИКА] "):
+                continue
+            if clean.startswith("[ЛИСТ] "):
+                clean = clean[7:].strip()
+            if _is_stamp_line(clean) or STAMP_NOISE_RE.search(clean):
+                continue
+            rows.append((clean, float(r.required_qty or 0.0), r.unit or "шт."))
+
+    titles = {
+        "aosr": ("АКТ ОСВИДЕТЕЛЬСТВОВАНИЯ СКРЫТЫХ РАБОТ (АОСР)", "Приказ Минстроя РФ от 16.05.2023 № 344/пр"),
+        "ojr": ("ОБЩИЙ ЖУРНАЛ РАБОТ (ОЖР · РАЗДЕЛ 3)", "Приказ Минстроя РФ от 02.12.2022 № 1026/пр"),
+        "jvk": ("ЖУРНАЛ ВХОДНОГО КОНТРОЛЯ КАЧЕСТВА (ЖВК)", "СП 48.13330.2019 · ГОСТ 24297"),
+    }
+    main_title, norm_ref = titles.get(doc_kind, titles["aosr"])
+    line = "________________________________________"
+
+    if doc_kind == "ojr":
+        head_cols = "<th>№</th><th>Дата</th><th>Наименование и место выполнения работ</th><th>Объём</th><th>Подпись / контроль</th>"
+        trs = "".join(
+            f"<tr><td class='c'>{i}</td><td class='c'>{today}</td><td>{html.escape(nm)}</td>"
+            f"<td class='r'>{qty:g} {html.escape(un)}</td><td></td></tr>"
+            for i, (nm, qty, un) in enumerate(rows, start=1)
+        )
+    elif doc_kind == "jvk":
+        head_cols = "<th>№</th><th>Дата поступления</th><th>Материал / изделие</th><th>Кол-во</th><th>Документ о качестве</th><th>Заключение</th>"
+        trs = "".join(
+            f"<tr><td class='c'>{i}</td><td class='c'>{today}</td><td>{html.escape(nm)}</td>"
+            f"<td class='r'>{qty:g} {html.escape(un)}</td><td></td><td>Допущено</td></tr>"
+            for i, (nm, qty, un) in enumerate(rows, start=1)
+        )
+    else:
+        head_cols = "<th>№</th><th>Предъявленные к освидетельствованию работы / конструкции</th><th>Ед. изм.</th><th>Объём</th><th>Соответствие РД</th>"
+        trs = "".join(
+            f"<tr><td class='c'>{i}</td><td>{html.escape(nm)}</td><td class='c'>{html.escape(un)}</td>"
+            f"<td class='r'>{qty:g}</td><td class='c'>Соответствует</td></tr>"
+            for i, (nm, qty, un) in enumerate(rows, start=1)
+        )
+
+    if not trs:
+        trs = "<tr><td colspan='6' class='c' style='padding:14px;color:#475569;'>По активному объекту пока нет принятых позиций.</td></tr>"
+
+    page = (
+        "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        f"<title>{main_title} · Объект #{cid}</title>"
+        "<style>"
+        "body{font-family:'Times New Roman',Liberation Serif,serif;background:#eef2f6;color:#0f172a;margin:0;padding:20px;font-size:13px;}"
+        ".bar{max-width:860px;margin:0 auto 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;font-family:system-ui,sans-serif;}"
+        ".bar a,.bar button{padding:7px 11px;border-radius:6px;border:1px solid #94a3b8;background:#fff;color:#0f172a;text-decoration:none;font-size:12px;font-weight:600;cursor:pointer;}"
+        ".sheet{max-width:860px;margin:0 auto;background:#fff;border:1px solid #334155;padding:28px 34px;box-sizing:border-box;}"
+        "h1{font-size:16px;text-align:center;margin:0 0 2px;}"
+        ".sub{text-align:center;font-size:11px;color:#334155;margin-bottom:14px;}"
+        ".meta div{margin:3px 0;border-bottom:1px dotted #94a3b8;padding-bottom:2px;}"
+        "table{width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;}"
+        "th,td{border:1px solid #0f172a;padding:6px 8px;vertical-align:top;}"
+        "th{background:#f1f5f9;text-align:center;}"
+        ".c{text-align:center;}.r{text-align:right;white-space:nowrap;}"
+        ".signs{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;margin-top:22px;font-size:12px;}"
+        ".sig{border-bottom:1px solid #0f172a;height:24px;margin-bottom:3px;}"
+        "@media print{body{background:#fff;padding:0;}.bar{display:none!important;}.sheet{border:none;padding:0;max-width:none;}}"
+        "</style></head><body>"
+        "<div class='bar'><div style='display:flex;gap:6px;flex-wrap:wrap;'>"
+        f"<a href='?client_id={cid}&format=aosr'>АОСР (344/пр)</a>"
+        f"<a href='?client_id={cid}&format=ojr'>ОЖР (1026/пр)</a>"
+        f"<a href='?client_id={cid}&format=jvk'>ЖВК (входной контроль)</a>"
+        f"<a href='/export/aosr/?client_id={cid}&format=individual'>Акт физлица</a></div>"
+        "<button type='button' onclick='window.print()' style='background:#0f766e;color:#fff;border-color:#0f766e;'>Печать / PDF (A4)</button></div>"
+        "<div class='sheet'>"
+        f"<h1>{main_title}</h1><div class='sub'>{norm_ref} &middot; № {cid}-01 от {today}</div>"
+        "<div class='meta'>"
+        f"<div><b>Объект:</b> {html.escape(obj_name)}</div>"
+        f"<div><b>Адрес / кадастровый №:</b> {html.escape(passport.get('address') or line)} / {html.escape(passport.get('cadastral') or '________________')}</div>"
+        f"<div><b>Шифр РД:</b> {html.escape(passport.get('doc_code') or line)}</div>"
+        f"<div><b>Заказчик:</b> {html.escape(passport.get('customer') or line)}</div>"
+        f"<div><b>Проектировщик / СРО:</b> {html.escape(passport.get('designer') or line)} / {html.escape(passport.get('sro') or '________________')}</div>"
+        "</div>"
+        f"<table><thead><tr>{head_cols}</tr></thead><tbody>{trs}</tbody></table>"
+        "<div class='signs'>"
+        "<div><b>Застройщик (техзаказчик)</b><div class='sig'></div>подпись / ФИО</div>"
+        "<div><b>Лицо, осуществляющее строительство</b><div class='sig'></div>подпись / ФИО</div>"
+        "<div><b>Строительный контроль</b><div class='sig'></div>подпись / № НРС, ФИО</div>"
+        "<div><b>Проектировщик (авторский надзор)</b><div class='sig'></div>подпись / ФИО</div>"
+        "</div></div></body></html>"
+    )
+    res = HttpResponse(page)
+    res["Cache-Control"] = "no-store"
+    return res
+
 class AosrPassportHeaderMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
+        m_marka = re.match(r"^/marka/([^/]+)/aosr/?$", request.path)
+        if m_marka:
+            from urllib.parse import unquote
+            slug_title = unquote(m_marka.group(1)).replace("-", " ").strip()
+            doc_fmt = (request.GET.get("format") or request.GET.get("doc") or "aosr").strip().lower()
+            if doc_fmt not in ("aosr", "ojr", "jvk"):
+                doc_fmt = "aosr"
+            cid_raw = (request.GET.get("client_id") or "").strip()
+            cid = int(cid_raw) if cid_raw.isdigit() else int(get_active_client()["id"] or 0)
+            resp = _render_pro_pto_doc(request, cid, extract_object_passport(cid), doc_fmt)
+            if slug_title:
+                body = resp.content.decode("utf-8", errors="ignore")
+                body = body.replace(
+                    "</h1>",
+                    f" · {html.escape(slug_title[:60])}</h1>",
+                    1,
+                )
+                resp.content = body.encode("utf-8")
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+            return resp
+
         if not request.path.startswith(AOSR_PATHS):
             return self.get_response(request)
 

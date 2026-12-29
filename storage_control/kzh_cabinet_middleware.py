@@ -109,6 +109,50 @@ class KzhClientCabinetMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == "/foreman-lab/" and not request.GET.get("wagon"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                from storage_control.services.floor_sanity_engine import FASTENER_RE, TOLERANCE_RE
+                body = resp.content.decode("utf-8", errors="ignore")
+                body = re.sub(
+                    r"<(li|div|p|tr)\b[^>]*>[^<]*(?:min\s*[≥>=]|Отклонение от |Шаг крепления|выполнить с шагом|^\s*[35]\s*\(на)[^<]*</\1>",
+                    "",
+                    body,
+                    flags=re.I | re.M,
+                )
+                body = re.sub(
+                    r"([^\n<>]*(?:анкер|EJOT|дюбел|болт|гайк)[^\n<>]*?)\s*[—-]\s*([\d\s.,]+)\s+[ТT]\b",
+                    r"\1 — \2 шт.",
+                    body,
+                    flags=re.I,
+                )
+                resp.content = body.encode("utf-8")
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
+        if request.path.startswith("/executive-summary/"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+                aid = int(get_fleet_state().get("active_id") or 0)
+                if aid == 0:
+                    body = resp.content.decode("utf-8", errors="ignore")
+                    body = re.sub(
+                        r"<tr\b[^>]*>[\s\S]*?75-24\.0454[\s\S]*?</tr>",
+                        "<tr><td colspan='5' style='padding:12px;color:#94a3b8;text-align:center;'>Активных томов объекта 0 — резервная строка 24.0454 отключена.</td></tr>",
+                        body,
+                        flags=re.I,
+                    )
+                    resp.content = body.encode("utf-8")
+                    if "Content-Length" in resp:
+                        resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
         if request.path.startswith("/manager-project/"):
             resp = self.get_response(request)
             ctype = resp.get("Content-Type", "")

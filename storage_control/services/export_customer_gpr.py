@@ -162,50 +162,126 @@ def build_customer_gpr_excel(doc_id=None, start_date: date = None) -> bytes:
                     ws.cell(row=r_num, column=col).alignment = Alignment(vertical="center", wrap_text=True)
                 cursor_date = end_dt
 
-    if buy_list:
-        by_unit: dict[str, Decimal] = {}
-        for b in buy_list:
-            u = (getattr(b, "unit", "") or "шт.").strip()
-            by_unit[u] = by_unit.get(u, Decimal("0")) + _clean_gpr_qty(b)
+    RF_FIXED_HOLIDAYS = {
+        (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8),
+        (2, 23), (3, 8), (5, 1), (5, 9), (6, 12), (11, 4),
+    }
 
-        main_unit, net_qty = max(by_unit.items(), key=lambda kv: kv[1])
-        waste_factor = Decimal("1.08")
-        gross_qty = (net_qty * waste_factor).quantize(Decimal("0.01"))
-        real_norm = min(norm_per_shift, Decimal("35"))
-        mount_shifts = max(2, int(((gross_qty / real_norm) + Decimal("0.999")).to_integral_value()))
-        is_winter = cursor_date.month in (11, 12, 1, 2, 3)
-        weather_shifts = max(1, int((Decimal(mount_shifts) * Decimal("0.20")).to_integral_value())) if is_winter else 0
+    def _is_rf_workday(dt) -> bool:
+        return dt.weekday() < 5 and (dt.month, dt.day) not in RF_FIXED_HOLIDAYS
+
+    def _add_work_days(start_dt, work_days: int):
+        from datetime import timedelta as _step_td
+        cur = start_dt
+        while not _is_rf_workday(cur):
+            cur += _step_td(days=1)
+        left = max(1, int(work_days)) - 1
+        while left > 0:
+            cur += _step_td(days=1)
+            if _is_rf_workday(cur):
+                left -= 1
+        return cur
+
+    if buy_list:
+        from datetime import timedelta as _td
+
+        from storage_control.services.floor_sanity_engine import evaluate_object_items
+        ev_gpr = evaluate_object_items([
+            {
+                "name": str(getattr(b, "material_name", "") or getattr(b, "name", "") or ""),
+                "unit": str(getattr(b, "unit", "") or "шт."),
+                "qty": float(_clean_gpr_qty(b)),
+            }
+            for b in buy_list
+        ])
+        by_unit: dict[str, list[Decimal]] = {}
+        for row_b in ev_gpr["buy_items"]:
+            u = row_b["unit"]
+            by_unit.setdefault(u, []).append(Decimal(str(row_b["qty"])))
+
+        unit_groups = []
+        for u, qtys in sorted(by_unit.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            net_u = sum(qtys, Decimal("0"))
+            gross_u = (net_u * Decimal("1.08")).quantize(Decimal("0.01"))
+            real_norm = min(norm_per_shift, Decimal("35"))
+            sh_u = max(1, int(((gross_u / real_norm) + Decimal("0.999")).to_integral_value()))
+            unit_groups.append((u, len(items), net_u, gross_u, sh_u, real_norm))
+
+        total_mount_shifts = sum(g[4] for g in unit_groups)
+        total_net = sum((g[2] for g in unit_groups), Decimal("0"))
+        primary_unit = unit_groups[0][0]
+        title_low = f"{doc.title} {default_stage_name}".lower()
+        is_apartment = any(k in title_low for k in ("квартир", "комнат", "ремонт", "санузел", "кухн", "интерьер"))
+        is_winter = (not is_apartment) and cursor_date.month in (11, 12, 1, 2, 3)
+        weather_shifts = max(1, int((Decimal(total_mount_shifts) * Decimal("0.20")).to_integral_value())) if is_winter else 0
 
         stages = [
-            ("Доставка, разгрузка и вертикальный подъём", gross_qty, main_unit, max(1, (mount_shifts + 9) // 10), "По графику поставок"),
-            ("Монтаж лесов / подмостей и подготовка зоны", net_qty, main_unit, max(2, mount_shifts // 6), "После приёмки основания"),
-            (f"{default_stage_name} (вкл. подрезку +8%, {len(buy_list)} поз.)", gross_qty, main_unit, mount_shifts, tech_link),
+            ("Входной контроль ЖВК, доставка и подъём", total_net, primary_unit, max(1, (total_mount_shifts + 9) // 10), "Сверка паспортов/УПД и разгрузка до монтажа"),
+            ("Защита пола, дверей и подъезда (стремянки/подмости)" if is_apartment else "Монтаж лесов / подмостей и ограждение зоны", total_net, primary_unit, 1 if is_apartment else max(2, total_mount_shifts // 6), "Внутренний контур квартиры" if is_apartment else "Безопасный фронт работ (СП 48.13330)"),
         ]
+        for u, cnt_u, net_u, gross_u, sh_u, r_norm in unit_groups:
+            stages.append((
+                f"{default_stage_name} — группа [{u}] ({cnt_u} поз., нетто {net_u:g} -> брутто {gross_u:g} {u})",
+                gross_u,
+                u,
+                sh_u,
+                f"Подрезка +8%; норма {r_norm:g} {u}/см.; {tech_link}",
+            ))
+        stages.append(("Технологическая пауза (сушка / набор прочности)", Decimal("1"), "сут.", 1, "Не сокращается числом людей"))
         if weather_shifts:
-            stages.append(("Зимний погодный и температурный резерв", Decimal(weather_shifts), "смен", weather_shifts, "Ветер, осадки, мороз (Москва/МО)"))
-        stages.append(("Демонтаж лесов, уборка и сдача по АОСР", net_qty, main_unit, max(1, mount_shifts // 8), "После контроля качества"))
+            stages.append(("Зимний погодный резерв (+20% смен)", Decimal(weather_shifts), "смен", weather_shifts, "Ветер/осадки/мороз (Москва/МО); ст. 112 ТК РФ"))
+        stages.append(("Уборка квартиры и сдача по Акту приёмки" if is_apartment else "Демонтаж лесов, уборка и сдача по АОСР", total_net, primary_unit, 1 if is_apartment else max(1, total_mount_shifts // 8), "После приёмки всех групп без наложений"))
 
+        planned_rows = []
         for st_title, st_qty, st_unit, st_shifts, st_note in stages:
             step_num += 1
-            end_dt = _add_work_days(cursor_date, st_shifts)
+            st_start = cursor_date
+            while not _is_rf_workday(st_start):
+                st_start += _td(days=1)
+            end_dt = _add_work_days(st_start, st_shifts)
             pred_txt = f"После этапа {step_num - 1}; {st_note}" if step_num > 1 else st_note
-            ws.append([
-                step_num,
-                disc,
-                doc.title,
-                st_title,
-                float(st_qty),
-                st_unit,
-                st_shifts,
-                cursor_date.strftime("%d.%m.%Y"),
-                end_dt.strftime("%d.%m.%Y"),
-                pred_txt,
-            ])
-            r_num = ws.max_row
-            for col in range(1, 11):
-                ws.cell(row=r_num, column=col).border = THIN_BORDER
-                ws.cell(row=r_num, column=col).alignment = Alignment(vertical="center", wrap_text=True)
-            cursor_date = end_dt
+            planned_rows.append((step_num, st_title, st_qty, st_unit, st_shifts, st_start, end_dt, pred_txt))
+            cursor_date = end_dt + _td(days=1)
+
+        if planned_rows:
+            cal_start = planned_rows[0][5]
+            cal_end = planned_rows[-1][6]
+            cal_days = []
+            d_cur = cal_start
+            while d_cur <= cal_end and len(cal_days) < 120:
+                cal_days.append(d_cur)
+                d_cur += _td(days=1)
+            hdr_row = max(1, ws.max_row)
+            for idx_d, d_val in enumerate(cal_days, start=11):
+                wk = ((d_val - cal_start).days // 7) + 1
+                tag = "ПР" if not _is_rf_workday(d_val) else d_val.strftime("%d.%m")
+                cell = ws.cell(row=hdr_row, column=idx_d, value=f"Н{wk}\n{tag}")
+                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+                from openpyxl.utils import get_column_letter
+                ws.column_dimensions[get_column_letter(idx_d)].width = 6.2
+
+            for s_num, st_title, st_qty, st_unit, st_shifts, st_start, end_dt, pred_txt in planned_rows:
+                ws.append([
+                    s_num,
+                    disc,
+                    doc.title,
+                    st_title,
+                    float(st_qty),
+                    st_unit,
+                    st_shifts,
+                    st_start.strftime("%d.%m.%Y"),
+                    end_dt.strftime("%d.%m.%Y"),
+                    pred_txt,
+                ])
+                r_num = ws.max_row
+                for col in range(1, 11):
+                    ws.cell(row=r_num, column=col).border = THIN_BORDER
+                    ws.cell(row=r_num, column=col).alignment = Alignment(vertical="center", wrap_text=True)
+                for idx_d, d_val in enumerate(cal_days, start=11):
+                    mark = "■" if (st_start <= d_val <= end_dt and _is_rf_workday(d_val)) else ("·" if not _is_rf_workday(d_val) else "")
+                    c_day = ws.cell(row=r_num, column=idx_d, value=mark)
+                    c_day.border = THIN_BORDER
+                    c_day.alignment = Alignment(horizontal="center", vertical="center")
 
     buf = io.BytesIO()
     wb.save(buf)
