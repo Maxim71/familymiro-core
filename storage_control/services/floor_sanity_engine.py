@@ -219,3 +219,59 @@ def evaluate_object_items(raw_items: list[dict], extra_texts=(), prev_items: lis
     }
     out["mismatches"] = audit_norm_and_material_mismatches(out)
     return out
+
+def install_purchase_request_guard():
+    from django.db.models.signals import pre_save
+    from storage_control.models import PurchaseRequest
+
+    if getattr(PurchaseRequest, "_fm_sanity_guard_installed", False):
+        return
+
+    floor_rx = re.compile(r"(этажного здания|высота типового этажа)", re.I)
+    tol_rx = re.compile(
+        r"(отклонение от (?:вертикальности|плоскостности)|^\s*[35]\s*\(на|"
+        r"шаг крепления|выполнить с шагом|min\s*[≥>=])",
+        re.I,
+    )
+
+    class _SkipNonBuyRow(Exception):
+        pass
+
+    def _on_pre_save(sender, instance, **kwargs):
+        nm = str(getattr(instance, "material_name", "") or "").strip()
+        if not nm:
+            return
+        cid_m = re.match(r"^\[#(\d+)\s", nm)
+        cid = int(cid_m.group(1)) if cid_m else 0
+        unit = str(getattr(instance, "unit", "") or "").strip()
+        qty = float(getattr(instance, "required_qty", 0.0) or 0.0)
+
+        if floor_rx.search(nm):
+            if cid > 0:
+                from storage_control.ops_models import ObjectStageEvent
+                ObjectStageEvent.objects.get_or_create(
+                    client_id=cid,
+                    stage_action="FLOOR_PASSPORT",
+                    defaults={"note": f"Этажность/высота (на этажи): {nm[:140]} ({qty:g} {unit})"},
+                )
+            if not getattr(instance, "pk", None):
+                instance.material_name = f"[+ЛОГИКА] [ЭТАЖ] {nm}"[:180]
+            return
+
+        if tol_rx.search(nm):
+            if cid > 0:
+                from storage_control.ops_models import ObjectStageEvent
+                ObjectStageEvent.objects.get_or_create(
+                    client_id=cid,
+                    stage_action="PTO_TOLERANCE",
+                    defaults={"note": f"Допуск ПТО: {nm[:140]} ({qty:g} {unit})"},
+                )
+            if not getattr(instance, "pk", None):
+                instance.material_name = f"[+ЛОГИКА] [ПТО] {nm}"[:180]
+            return
+
+        if unit.upper() in ("Т", "T") and FASTENER_RE.search(nm):
+            instance.unit = "шт."
+
+    pre_save.connect(_on_pre_save, sender=PurchaseRequest, weak=False)
+    PurchaseRequest._fm_sanity_guard_installed = True

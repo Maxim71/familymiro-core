@@ -182,6 +182,109 @@ class AosrPassportHeaderMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        from storage_control.services.floor_sanity_engine import install_purchase_request_guard
+        install_purchase_request_guard()
+        if request.path.startswith("/site-compass/"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                from storage_control.models import Document
+                from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+                q_cid = (request.GET.get("client_id") or "").strip()
+                cid = int(q_cid) if q_cid.isdigit() else int(get_fleet_state().get("active_id") or 0)
+                active_album = ""
+                if cid > 0:
+                    prof = PortalComposerProfile.objects.filter(id=cid).first()
+                    doc_obj = Document.objects.order_by("-id").first()
+                    if doc_obj and getattr(doc_obj, "title", ""):
+                        cnt_rows = PurchaseRequest.objects.filter(material_name__startswith=f"[#{cid} ").count()
+                        active_album = f"{doc_obj.title} ({cnt_rows})"
+                    elif prof and prof.customer_name:
+                        active_album = f"Объект #{cid}: {prof.customer_name[:64]}"
+                replacement = active_album or "Ожидание альбома активного объекта (0)"
+                html_txt = resp.content.decode("utf-8", errors="ignore")
+                html_txt = re.sub(
+                    r"75-24\.0454[^\s<]*\.pdf(?:\s*\(\d+\))?",
+                    html.escape(replacement),
+                    html_txt,
+                    flags=re.I,
+                )
+                resp.content = html_txt.encode("utf-8")
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
+        if request.path == "/static/fm_foreman_festival.js":
+            from django.http import HttpResponse
+            jf = Path("storage_control/static/fm_foreman_festival.js")
+            rj = HttpResponse(jf.read_bytes() if jf.is_file() else b"", content_type="application/javascript; charset=utf-8")
+            rj["Cache-Control"] = "no-store"
+            return rj
+
+        if request.path == "/static/fm_new_client_autofill.js":
+            from django.http import HttpResponse
+            jf = Path("storage_control/static/fm_new_client_autofill.js")
+            rj = HttpResponse(jf.read_bytes() if jf.is_file() else b"", content_type="application/javascript; charset=utf-8")
+            rj["Cache-Control"] = "no-store"
+            return rj
+
+        if request.path.startswith("/new-client/"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                tag = b"<script src='/static/fm_new_client_autofill.js?v=1'></script>"
+                if b"fm_new_client_autofill.js" not in resp.content:
+                    cb = b"</body>"
+                    resp.content = resp.content.replace(cb, tag + cb, 1) if cb in resp.content else (resp.content + tag)
+                    if "Content-Length" in resp:
+                        resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
+        if request.path == "/foreman-lab/" and not request.GET.get("wagon"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                html_txt = resp.content.decode("utf-8", errors="ignore")
+                bad_fl = re.compile(
+                    r"(min\s*[≥>=]|отклонение от|шаг крепления|выполнить с шагом|"
+                    r"высота типового|этажного здания|>\s*[35]\s*\(на)",
+                    re.I,
+                )
+                html_txt = re.sub(
+                    r"<(li|div|p|tr)\b[^>]*>(?:(?!</?\1\b)[\s\S])*?</\1>",
+                    lambda m: "" if bad_fl.search(m.group(0)) else m.group(0),
+                    html_txt,
+                    flags=re.I,
+                )
+                html_txt = re.sub(
+                    r"([^<>]*(?:анкер|EJOT)[^<>]*?[—-]\s*[\d\s.,]+)\s+[ТT]\b",
+                    r"\1 шт.",
+                    html_txt,
+                    flags=re.I,
+                )
+                html_txt = re.sub(
+                    r"([^<>]*(?:утеплит|минват)[^<>]*?плотность[^<>]*?[—-]\s*[\d\s.,]+\s*кг)",
+                    r"\1/м³ (проверить площадь м²)",
+                    html_txt,
+                    flags=re.I,
+                )
+                resp.content = html_txt.encode("utf-8")
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+                ftag = chr(60) + "script src='/static/fm_foreman_festival.js?v=1'" + chr(62) + chr(60) + "/script" + chr(62)
+                close_b = chr(60) + "/body" + chr(62)
+                if close_b in html_txt:
+                    html_txt = html_txt.replace(close_b, ftag + close_b, 1)
+                else:
+                    html_txt = html_txt + ftag
+                resp.content = html_txt.encode("utf-8")
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
         if request.path.startswith("/hub/"):
             resp = self.get_response(request)
             ctype = resp.get("Content-Type", "")
@@ -220,7 +323,7 @@ class AosrPassportHeaderMiddleware:
                     return blk
 
                 html_txt = re.sub(
-                    r"<tr\b[^>]*>[\s\S]*?</tr>",
+                    r"<(tr|li|div|p)\b[^>]*>(?:(?!</?\1\b)[\s\S])*?</\1>",
                     _clean_hub_row,
                     html_txt,
                     flags=re.I,
