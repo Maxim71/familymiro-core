@@ -1,3 +1,4 @@
+from pathlib import Path
 import html
 import re
 from datetime import datetime
@@ -170,7 +171,7 @@ def _render_pro_pto_doc(request, cid: int, passport: dict, doc_kind: str):
         "<div><b>Лицо, осуществляющее строительство</b><div class='sig'></div>подпись / ФИО</div>"
         "<div><b>Строительный контроль</b><div class='sig'></div>подпись / № НРС, ФИО</div>"
         "<div><b>Проектировщик (авторский надзор)</b><div class='sig'></div>подпись / ФИО</div>"
-        "</div></div></body></html>"
+        "</div></div><script src='/static/fm_pl_nodes.js'></script></body></html>"
     )
     res = HttpResponse(page)
     res["Cache-Control"] = "no-store"
@@ -181,6 +182,78 @@ class AosrPassportHeaderMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith("/hub/"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                from urllib.parse import quote
+                from storage_control.services.floor_sanity_engine import TOLERANCE_RE
+                html_txt = resp.content.decode("utf-8", errors="ignore")
+                bad_hub_rx = re.compile(
+                    r"(этажного здания|высота типового|отклонение от|шаг крепления|"
+                    r"выполнить с шагом|min\s*[≥>=]|>\s*[35]\s*\(на)",
+                    re.I,
+                )
+                floors_m = re.search(r"(\d+)\s*-?\s*ти\s*этаж", html_txt, re.I)
+                h_bld_m = re.search(r"этажного здания[\s\S]{0,80}?(\d+(?:[.,]\d+)?)\s*м", html_txt, re.I)
+                h_fl_m = re.search(r"высота типового этажа[\s\S]{0,80}?(\d+(?:[.,]\d+)?)\s*м", html_txt, re.I)
+                tol_count = 0
+
+                def _clean_hub_row(m):
+                    nonlocal tol_count
+                    blk = m.group(0)
+                    if TOLERANCE_RE.search(blk) or bad_hub_rx.search(blk):
+                        tol_count += 1
+                        return ""
+                    if "<a " not in blk.lower():
+                        plain = re.sub(r"<[^>]+>", " ", blk)
+                        plain = re.sub(r"\s+", " ", plain).strip()
+                        if len(plain) >= 4:
+                            is_node = bool(re.search(r"(^|\s)оц-\d+", plain, re.I))
+                            target = "/wagon/3/" if is_node else f"/partner-league/?q={quote(plain[:60])}"
+                            blk = re.sub(
+                                r"^(<(?:div|tr|li)\b[^>]*>)([\s\S]*)(</(?:div|tr|li)>)$",
+                                lambda xm: f"{xm.group(1)}<a href='{target}' style='color:inherit;text-decoration:none;display:flex;justify-content:space-between;width:100%;'>{xm.group(2)}</a>{xm.group(3)}",
+                                blk,
+                                flags=re.I,
+                            )
+                    return blk
+
+                html_txt = re.sub(
+                    r"<tr\b[^>]*>[\s\S]*?</tr>",
+                    _clean_hub_row,
+                    html_txt,
+                    flags=re.I,
+                )
+                parts = []
+                if floors_m:
+                    parts.append(f"Этажность: {floors_m.group(1)} эт.")
+                if h_bld_m:
+                    parts.append(f"Высота здания: {h_bld_m.group(1)} м")
+                if h_fl_m:
+                    parts.append(f"Типовой этаж: {h_fl_m.group(1)} м")
+                if tol_count:
+                    parts.append(f"Скрыто обрывков и допусков ПТО: {tol_count}")
+                summary_txt = " - ".join(parts) if parts else "Обрывки примечаний отфильтрованы"
+                yozhik_hub = (
+                    "<div id='fm-hub-yozhik' style='margin:10px 16px;padding:10px 14px;background:#0b1222;"
+                    "border:1px solid #0f766e;border-radius:10px;color:#e2e8f0;font-family:system-ui;font-size:12px;"
+                    "display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;'>"
+                    f"<span><b style='color:#34d399;'>Ёжик - паспорт и ясность:</b> {html.escape(summary_txt)}</span>"
+                    "<span style='display:flex;gap:8px;flex-wrap:wrap;'>"
+                    "<a href='/export/aosr/?format=ojr' style='color:#93c5fd;font-weight:700;'>Допуски в ОЖР / ПТО -></a>"
+                    "<a href='/partner-league/' style='color:#38bdf8;font-weight:700;'>Закупка ТМЦ -></a>"
+                    "<a href='/wagon/3/' style='color:#fbbf24;font-weight:700;'>Узлы прорабу -></a></span></div>"
+                )
+                mb = re.search(r"<body[^>]*>", html_txt, flags=re.I)
+                if mb and "fm-hub-yozhik" not in html_txt:
+                    html_txt = html_txt[: mb.end()] + yozhik_hub + html_txt[mb.end() :]
+                resp.content = html_txt.encode("utf-8")
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
         if request.path.startswith("/manager-project/"):
             resp = self.get_response(request)
             ctype = resp.get("Content-Type", "")
@@ -202,18 +275,16 @@ class AosrPassportHeaderMiddleware:
                         raw_list.append({"name": txt, "unit": r.unit or "шт.", "qty": float(r.required_qty or 0.0)})
                 ev = evaluate_object_items(raw_list)
                 units_txt = " | ".join(f"{u}: {v:g}" for u, v in ev["totals_by_unit"].items()) or "0"
-                src_txt = f"SHEET: {ev['sources']['SHEET']} · ENGINE: {ev['sources']['ENGINE']} · MISSING: {ev['sources']['MISSING']}"
+                src_txt = f"SHEET: {ev['sources']['SHEET']} - ENGINE: {ev['sources']['ENGINE']} - MISSING: {ev['sources']['MISSING']}"
                 bar = (
                     "<div id='fm-engine-analytics' style='margin:10px 14px;padding:10px 14px;background:#0b1222;"
                     "border:1px solid #0f766e;border-radius:10px;color:#e2e8f0;font-family:system-ui;font-size:12px;'>"
-                    f"<b style='color:#34d399;'>Аналитика движка (#{m_cid or '—'} · 1–{ev['floors']} эт.):</b> "
-                    f"[{html.escape(units_txt)}] · [{src_txt}] · ПТО: {len(ev['pto_items'])} · "
-                    f"Несоответствий норм: {len(ev.get('mismatches') or [])}</div>"
+                    f"<b style='color:#34d399;'>Аналитика движка (#{m_cid or '-'}):</b> "
+                    f"[{html.escape(units_txt)}] [{src_txt}] ПТО: {len(ev['pto_items'])}</div>"
                 ).encode("utf-8")
                 m_body = re.search(rb"<body[^>]*>", resp.content, flags=re.I)
                 if m_body:
-                    idx = m_body.end()
-                    resp.content = resp.content[:idx] + bar + resp.content[idx:]
+                    resp.content = resp.content[: m_body.end()] + bar + resp.content[m_body.end() :]
                 else:
                     resp.content = bar + resp.content
                 if "Content-Length" in resp:
@@ -221,26 +292,125 @@ class AosrPassportHeaderMiddleware:
                 resp["Cache-Control"] = "no-store"
             return resp
 
-        m_marka = re.match(r"^/marka/([^/]+)/aosr/?$", request.path)
-        if m_marka:
-            from urllib.parse import unquote
-            slug_title = unquote(m_marka.group(1)).replace("-", " ").strip()
-            doc_fmt = (request.GET.get("format") or request.GET.get("doc") or "aosr").strip().lower()
-            if doc_fmt not in ("aosr", "ojr", "jvk"):
-                doc_fmt = "aosr"
-            cid_raw = (request.GET.get("client_id") or "").strip()
-            cid = int(cid_raw) if cid_raw.isdigit() else int(get_active_client()["id"] or 0)
-            resp = _render_pro_pto_doc(request, cid, extract_object_passport(cid), doc_fmt)
-            if slug_title:
-                body = resp.content.decode("utf-8", errors="ignore")
-                body = body.replace(
-                    "</h1>",
-                    f" · {html.escape(slug_title[:60])}</h1>",
-                    1,
+        if request.path == "/static/fm_pl_nodes.js":
+            from django.http import HttpResponse
+            js_file = Path("storage_control/static/fm_pl_nodes.js")
+            body_js = js_file.read_bytes() if js_file.is_file() else b""
+            r_js = HttpResponse(body_js, content_type="application/javascript; charset=utf-8")
+            r_js["Cache-Control"] = "no-store"
+            return r_js
+
+        if request.path == "/api/partner-nodes-1c/":
+            import hashlib as _hl
+            import json as _json
+            from django.http import JsonResponse
+
+            inbox_p = Path("storage_control/data/prorab_nodes_inbox.json")
+            nodes_data = _json.loads(inbox_p.read_text(encoding="utf-8")) if inbox_p.is_file() else []
+            buy_data = []
+            for r in PurchaseRequest.objects.all().order_by("id")[:120]:
+                nm = _strip_prefix(r.material_name or "").strip()
+                if not nm or re.search(r"(^|\s)оц-\d+", nm, re.I):
+                    continue
+                h6 = _hl.sha1(nm.lower().encode("utf-8")).hexdigest()[:6].upper()
+                buy_data.append({
+                    "fm_id": f"FM-MAT-{h6}",
+                    "name": nm,
+                    "qty": float(r.required_qty or 0.0),
+                    "unit": r.unit or "шт.",
+                })
+            return JsonResponse({"ok": True, "integration": "1C / Partner Hub", "buy_items": buy_data, "prorab_nodes": nodes_data})
+
+        if request.path.startswith("/wagon/3/"):
+            import json as _json
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            inbox_p = Path("storage_control/data/prorab_nodes_inbox.json")
+            if resp.status_code == 200 and "text/html" in ctype and inbox_p.is_file():
+                nodes_list = _json.loads(inbox_p.read_text(encoding="utf-8"))
+                if nodes_list:
+                    cards = "".join(
+                        "<div style='padding:8px 10px;border-radius:8px;background:#0f172a;border:1px solid #1d4ed8;margin-top:6px;'>"
+                        f"<b style='color:#93c5fd;'>{html.escape(n['fm_id'])} · {html.escape(n['title'])} ({html.escape(n['qty'])})</b>"
+                        f"<div style='font-size:12px;color:#e2e8f0;margin-top:3px;'><b>Подготовка:</b> {html.escape(n['prep'])}</div>"
+                        f"<div style='font-size:12px;color:#6ee7b7;'><b>Решение по узлу:</b> {html.escape(n['decision'])}</div></div>"
+                        for n in nodes_list
+                    )
+                    box = (
+                        "<div style='margin:10px 16px;padding:12px;border-radius:10px;background:#060c1a;"
+                        "border:1px solid #2563eb;color:#e2e8f0;font-family:system-ui;font-size:13px;'>"
+                        f"<b>Узлы ОЦ с решением и подготовкой для прораба ({len(nodes_list)} шт.)</b>"
+                        " · <a href='/api/partner-nodes-1c/' style='color:#38bdf8;'>JSON для 1С</a>"
+                        f"{cards}</div>"
+                    ).encode("utf-8")
+                    mb = re.search(rb"<body[^>]*>", resp.content, flags=re.I)
+                    if mb:
+                        resp.content = resp.content[: mb.end()] + box + resp.content[mb.end() :]
+                        if "Content-Length" in resp:
+                            resp["Content-Length"] = str(len(resp.content))
+            return resp
+
+        if request.path.startswith("/partner-league/") and not request.GET.get("wagon"):
+            import hashlib as _hl
+            import json as _json
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                from storage_control.services.floor_sanity_engine import TOLERANCE_RE
+                html_txt = resp.content.decode("utf-8", errors="ignore")
+                bad_row_rx = re.compile(
+                    r"(этажного здания|высота типового|отклонение от|шаг крепления|"
+                    r"выполнить с шагом|min\s*[≥>=]|>\s*[35]\s*\(на)",
+                    re.I,
                 )
-                resp.content = body.encode("utf-8")
+                node_row_rx = re.compile(r"(^|[>\s])(ОЦ-\d+[^<]*)", re.I)
+                extracted_nodes = []
+
+                def _filter_row(m):
+                    tr = m.group(0)
+                    if TOLERANCE_RE.search(tr) or bad_row_rx.search(tr):
+                        return ""
+                    nm = node_row_rx.search(tr)
+                    if nm and "<td" in tr.lower():
+                        node_title = re.sub(r"\s+", " ", nm.group(2)).strip()
+                        qm = re.search(r"([\d.,]+\s*(?:шт\.?|м2|м²|м|кг|т))", tr, re.I)
+                        h6 = _hl.sha1(node_title.lower().encode("utf-8")).hexdigest()[:6].upper()
+                        extracted_nodes.append({
+                            "fm_id": f"FM-NOD-{h6}",
+                            "title": node_title,
+                            "qty": qm.group(1) if qm else "по РД",
+                            "prep": "Разметить ось примыкания, выставить подмости/леса, очистить и прогрунтовать основание, подготовить крепёж FM-FST и изоляцию FM-INS.",
+                            "decision": "Собрать узел по листу ОЦ до навески облицовки; выполнить фотофиксацию скрытых элементов и закрыть АОСР (344/пр).",
+                        })
+                        return ""
+                    return tr
+
+                html_txt = re.sub(r"<tr\b[^>]*>[\s\S]*?</tr>", _filter_row, html_txt, flags=re.I)
+                html_txt = re.sub(
+                    r"(<tr\b[^>]*>[\s\S]*?(?:анкер|EJOT)[\s\S]*?>\s*[\d\s.,]+)\s+[ТT](\s*<)",
+                    r"\1 шт.\2",
+                    html_txt,
+                    flags=re.I,
+                )
+                if extracted_nodes:
+                    inbox_p = Path("storage_control/data/prorab_nodes_inbox.json")
+                    inbox_p.parent.mkdir(parents=True, exist_ok=True)
+                    inbox_p.write_text(_json.dumps(extracted_nodes, ensure_ascii=False, indent=2), encoding="utf-8")
+
+                top_info = (
+                    "<div style='margin:8px 16px;padding:8px 12px;background:#0b1222;border:1px solid #0f766e;"
+                    "border-radius:9px;font-family:system-ui;font-size:12px;color:#e2e8f0;display:flex;gap:12px;flex-wrap:wrap;'>"
+                    f"<span>Узлы ОЦ перенесены прорабу (с подготовкой и решением): <b>{len(extracted_nodes)}</b></span>"
+                    "<a href='/wagon/3/' style='color:#60a5fa;font-weight:700;'>Открыть у прораба (Вагон 3) -></a>"
+                    "<a href='/api/partner-nodes-1c/' style='color:#34d399;font-weight:700;'>Выгрузка JSON для 1С / партнёров</a></div>"
+                )
+                mb = re.search(r"<body[^>]*>", html_txt, flags=re.I)
+                if mb:
+                    html_txt = html_txt[: mb.end()] + top_info + html_txt[mb.end() :]
+                resp.content = html_txt.encode("utf-8")
                 if "Content-Length" in resp:
                     resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
             return resp
 
         if not request.path.startswith(AOSR_PATHS):
