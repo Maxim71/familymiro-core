@@ -112,3 +112,85 @@
   document.body.appendChild(chatBtn);
   document.body.appendChild(chatBox);
 })();
+(function () {
+  if (!window.location.pathname.startsWith("/blog/")) return;
+  if (document.getElementById("fm-blog-live-search")) return;
+
+  var anchor = document.getElementById("fm-blog-carousel") || document.querySelector("main");
+  if (!anchor || !anchor.parentNode) return;
+
+  function normTokens(raw) {
+    return String(raw || "")
+      .toLowerCase()
+      .replace(/ё/g, "е")
+      .replace(/(\d)\s*[х×]\s*(\d)/g, "$1x$2")
+      .replace(/(\d),(\d)/g, "$1.$2")
+      .replace(/\b[lh]\s*=\s*/g, " ")
+      .replace(/[^a-zа-я0-9.ø-]+/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(function (t) {
+        return t && t !== "м" && t !== "шт" && t !== "кг" && t !== "т";
+      });
+  }
+
+  var box = document.createElement("div");
+  box.id = "fm-blog-live-search";
+  box.style.cssText =
+    "display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;" +
+    "border-radius:12px;background:#0b1222;border:1px solid #334155;font-family:system-ui,sans-serif;";
+
+  var inp = document.createElement("input");
+  inp.type = "search";
+  inp.placeholder = "Вставьте грязную строку из РД: 5х185 L=, SN10 750Н в бухте, Ø110...";
+  inp.style.cssText =
+    "flex:1;min-width:240px;padding:8px 10px;border-radius:8px;border:1px solid #475569;" +
+    "background:#020617;color:#f8fafc;font-size:13px;";
+
+  var stat = document.createElement("span");
+  stat.style.cssText = "font-size:12px;color:#94a3b8;white-space:nowrap;";
+
+  var clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.textContent = "Сброс";
+  clearBtn.style.cssText =
+    "padding:7px 10px;border-radius:8px;border:1px solid #334155;" +
+    "background:#0f172a;color:#cbd5e1;font-size:12px;cursor:pointer;";
+
+  var articles = Array.from(document.querySelectorAll("main article"));
+  var indexed = articles.map(function (el) {
+    var ds = (el.textContent || "") + " " +
+      (el.querySelector("[data-diameters]") ? el.querySelector("[data-diameters]").getAttribute("data-diameters") : "") + " " +
+      (el.querySelector("[data-sizes]") ? el.querySelector("[data-sizes]").getAttribute("data-sizes") : "");
+    return {
+      el: el,
+      hay: normTokens(ds).join(" ")
+    };
+  });
+
+  function applyFilter() {
+    var qTokens = normTokens(inp.value);
+    var shown = 0;
+    indexed.forEach(function (row) {
+      var ok = !qTokens.length || qTokens.every(function (tok) {
+        return row.hay.indexOf(tok) !== -1;
+      });
+      row.el.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    });
+    stat.textContent = "Найдено: " + shown + " из " + indexed.length;
+  }
+
+  inp.addEventListener("input", applyFilter);
+  clearBtn.addEventListener("click", function () {
+    inp.value = "";
+    applyFilter();
+    inp.focus();
+  });
+
+  box.appendChild(inp);
+  box.appendChild(stat);
+  box.appendChild(clearBtn);
+  anchor.parentNode.insertBefore(box, anchor.nextSibling);
+  applyFilter();
+})();

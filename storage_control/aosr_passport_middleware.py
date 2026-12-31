@@ -182,6 +182,10 @@ class AosrPassportHeaderMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == "/api/close-prorab-node/" and request.method == "POST":
+            from storage_control.services.prorab_nodes_handler import handle_close_prorab_node
+            return handle_close_prorab_node(request)
+
         if request.path == "/static/fm_blog_showcase.js":
             from django.http import HttpResponse
             jf = Path("storage_control/static/fm_blog_showcase.js")
@@ -272,6 +276,52 @@ class AosrPassportHeaderMiddleware:
                         "body_html": passport,
                     })
                     continue
+                if re.search(r"уплотнител\S*\s+кабел", raw_nm, re.I):
+                    clean_seal = re.sub(r"\s*(?:или\s+)?[/,]?\s*\bl\s*=\s*$", "", raw_nm, flags=re.I).strip()
+                    prev_parent = clean_seal
+                    tags = ["трубы-и-трассы", "эс-0-4-кв", "спецификация-рд"]
+                    for tg in tags:
+                        if tg not in all_tags:
+                            all_tags.append(tg)
+                    if active_tag and active_tag not in tags:
+                        continue
+                    posts.append({
+                        "title": f"{clean_seal} ({qty:g} {unit}) - уплотнитель перехода трубы",
+                        "parent": clean_seal,
+                        "attr": clean_seal,
+                        "val": f"{qty:g} {unit}",
+                        "body_html": (
+                            f"Отдельная позиция <b>{html.escape(clean_seal)}</b> ({qty:g} {unit}): "
+                            "до заказа проверьте фактический диаметр обеих труб (х/ц и ПНД) и число вводов, "
+                            "чтобы не смешать штучные уплотнители узла с погонажем трубы."
+                        ),
+                        "tags": tags,
+                    })
+                    continue
+
+                if re.search(r"(резервная\s+труба|труба\s+пнд|тр\.\s*пнд|труба\s+гофр|труба\s+двустен)", raw_nm, re.I):
+                    clean_pipe = re.sub(r"\s*[/,]?\s*\bl\s*=\s*$", "", raw_nm, flags=re.I).strip()
+                    prev_parent = clean_pipe
+                    tags = ["трубы-и-трассы", "эс-0-4-кв", "спецификация-рд"]
+                    for tg in tags:
+                        if tg not in all_tags:
+                            all_tags.append(tg)
+                    if active_tag and active_tag not in tags:
+                        continue
+                    posts.append({
+                        "title": f"{clean_pipe} ({qty:g} {unit}) - защитная кабельная труба",
+                        "parent": clean_pipe,
+                        "attr": clean_pipe,
+                        "val": f"{qty:g} {unit}",
+                        "body_html": (
+                            f"Закупаемая позиция <b>{html.escape(clean_pipe)}</b> длиной <b>{qty:g} {unit}</b> "
+                            "для прокладки и резервирования кабельных линий ЭС 0.4 кВ в грунте и переходах; "
+                            "хвост <code>L=</code> очищен, поиск поставщика идёт напрямую по марке и диаметру трубы."
+                        ),
+                        "tags": tags,
+                    })
+                    continue
+
                 if TOLERANCE_RE.search(raw_nm) or attr_rx.search(raw_nm):
                     low = f"{raw_nm} {prev_parent}".lower()
                     tags = ["спецификация-рд", "инженерный-разбор"]
@@ -325,7 +375,7 @@ class AosrPassportHeaderMiddleware:
                     "background:#0f766e;color:#fff;text-decoration:none;font-weight:700;'>Найти и купить -></a></div>"
                 )
                 low_p = f"{p_item['attr']} {p_item['parent']}".lower()
-                if any(k in low_p for k in ("кабел", "ввг", "пвбш", "sn", "ø", "дгу")):
+                if any(k in low_p for k in ("кабел", "ввг", "пвбш", "sn", "ø", "дгу", "труб", "пнд")):
                     svg_box = (
                         "<svg class='fm-corridor' viewBox='0 0 360 74' style='width:100%;max-width:360px;height:74px;display:block;margin:8px 0;background:#060c1a;border:1px solid #1e293b;border-radius:8px;'>"
                         "<rect x='0' y='46' width='360' height='28' fill='#1e293b'/>"
@@ -769,33 +819,8 @@ class AosrPassportHeaderMiddleware:
             return JsonResponse({"ok": True, "integration": "1C / Partner Hub", "buy_items": buy_data, "prorab_nodes": nodes_data})
 
         if request.path.startswith("/wagon/3/"):
-            import json as _json
-            resp = self.get_response(request)
-            ctype = resp.get("Content-Type", "")
-            inbox_p = Path("storage_control/data/prorab_nodes_inbox.json")
-            if resp.status_code == 200 and "text/html" in ctype and inbox_p.is_file():
-                nodes_list = _json.loads(inbox_p.read_text(encoding="utf-8"))
-                if nodes_list:
-                    cards = "".join(
-                        "<div style='padding:8px 10px;border-radius:8px;background:#0f172a;border:1px solid #1d4ed8;margin-top:6px;'>"
-                        f"<b style='color:#93c5fd;'>{html.escape(n['fm_id'])} · {html.escape(n['title'])} ({html.escape(n['qty'])})</b>"
-                        f"<div style='font-size:12px;color:#e2e8f0;margin-top:3px;'><b>Подготовка:</b> {html.escape(n['prep'])}</div>"
-                        f"<div style='font-size:12px;color:#6ee7b7;'><b>Решение по узлу:</b> {html.escape(n['decision'])}</div></div>"
-                        for n in nodes_list
-                    )
-                    box = (
-                        "<div style='margin:10px 16px;padding:12px;border-radius:10px;background:#060c1a;"
-                        "border:1px solid #2563eb;color:#e2e8f0;font-family:system-ui;font-size:13px;'>"
-                        f"<b>Узлы ОЦ с решением и подготовкой для прораба ({len(nodes_list)} шт.)</b>"
-                        " · <a href='/api/partner-nodes-1c/' style='color:#38bdf8;'>JSON для 1С</a>"
-                        f"{cards}</div>"
-                    ).encode("utf-8")
-                    mb = re.search(rb"<body[^>]*>", resp.content, flags=re.I)
-                    if mb:
-                        resp.content = resp.content[: mb.end()] + box + resp.content[mb.end() :]
-                        if "Content-Length" in resp:
-                            resp["Content-Length"] = str(len(resp.content))
-            return resp
+            from storage_control.services.prorab_nodes_handler import inject_wagon3_nodes
+            return inject_wagon3_nodes(request, self.get_response(request))
 
         if request.path.startswith("/partner-league/") and not request.GET.get("wagon"):
             import hashlib as _hl
@@ -842,7 +867,13 @@ class AosrPassportHeaderMiddleware:
                 if extracted_nodes:
                     inbox_p = Path("storage_control/data/prorab_nodes_inbox.json")
                     inbox_p.parent.mkdir(parents=True, exist_ok=True)
-                    inbox_p.write_text(_json.dumps(extracted_nodes, ensure_ascii=False, indent=2), encoding="utf-8")
+                    from storage_control.services.fleet_standby_dispatcher import get_fleet_state as _gfs
+                    _cid_k = str(int(_gfs().get("active_id") or 0))
+                    _cur_map = _json.loads(inbox_p.read_text(encoding="utf-8")) if inbox_p.is_file() else {}
+                    if not isinstance(_cur_map, dict):
+                        _cur_map = {}
+                    _cur_map[_cid_k] = extracted_nodes
+                    inbox_p.write_text(_json.dumps(_cur_map, ensure_ascii=False, indent=2), encoding="utf-8")
 
                 top_info = (
                     "<div style='margin:8px 16px;padding:8px 12px;background:#0b1222;border:1px solid #0f766e;"
@@ -851,6 +882,23 @@ class AosrPassportHeaderMiddleware:
                     "<a href='/wagon/3/' style='color:#60a5fa;font-weight:700;'>Открыть у прораба (Вагон 3) -></a>"
                     "<a href='/api/partner-nodes-1c/' style='color:#34d399;font-weight:700;'>Выгрузка JSON для 1С / партнёров</a></div>"
                 )
+                q_filter = (request.GET.get("q") or "").strip()
+                if q_filter:
+                    q_toks = [t for t in re.findall(r"[a-zа-я0-9ø]+", q_filter.lower().replace("х", "x")) if len(t) >= 3]
+                    if q_toks:
+                        def _keep_q_row(m):
+                            tr_s = m.group(0)
+                            if "<th" in tr_s.lower():
+                                return tr_s
+                            low_tr = re.sub(r"<[^>]+>", " ", tr_s).lower().replace("х", "x")
+                            return tr_s if all(tok in low_tr for tok in q_toks[:3]) else ""
+                        html_txt = re.sub(r"<tr\b[^>]*>[\s\S]*?</tr>", _keep_q_row, html_txt, flags=re.I)
+                    top_info = (
+                        "<div style='margin:8px 16px;padding:7px 12px;background:#082f49;border:1px solid #0284c7;"
+                        "border-radius:8px;font-family:system-ui;font-size:12px;color:#e2e8f0;display:flex;gap:12px;align-items:center;'>"
+                        f"<span>Фильтр по переходу из блога: <b>{html.escape(q_filter)}</b></span>"
+                        "<a href='/partner-league/' style='color:#38bdf8;font-weight:700;'>Сбросить и показать все позиции</a></div>"
+                    ) + top_info
                 mb = re.search(r"<body[^>]*>", html_txt, flags=re.I)
                 if mb:
                     html_txt = html_txt[: mb.end()] + top_info + html_txt[mb.end() :]

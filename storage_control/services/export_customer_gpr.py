@@ -78,6 +78,27 @@ def _clean_gpr_qty(item: PurchaseRequest) -> Decimal:
     return qty
 
 
+RF_FIXED_HOLIDAYS = {
+    (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8),
+    (2, 23), (3, 8), (5, 1), (5, 9), (6, 12), (11, 4),
+}
+
+def _is_rf_workday(dt) -> bool:
+    return dt.weekday() < 5 and (dt.month, dt.day) not in RF_FIXED_HOLIDAYS
+
+def _add_work_days(start_dt, work_days: int):
+    from datetime import timedelta as _step_td
+    cur = start_dt
+    while not _is_rf_workday(cur):
+        cur += _step_td(days=1)
+    left = max(1, int(work_days)) - 1
+    while left > 0:
+        cur += _step_td(days=1)
+        if _is_rf_workday(cur):
+            left -= 1
+    return cur
+
+
 def build_customer_gpr_excel(doc_id=None, start_date: date = None) -> bytes:
     """
     Контур №2: Генерирует чистый Календарный график производства работ (ГПР) для Заказчика (.xlsx)
@@ -161,26 +182,6 @@ def build_customer_gpr_excel(doc_id=None, start_date: date = None) -> bytes:
                     ws.cell(row=r_num, column=col).border = THIN_BORDER
                     ws.cell(row=r_num, column=col).alignment = Alignment(vertical="center", wrap_text=True)
                 cursor_date = end_dt
-
-    RF_FIXED_HOLIDAYS = {
-        (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8),
-        (2, 23), (3, 8), (5, 1), (5, 9), (6, 12), (11, 4),
-    }
-
-    def _is_rf_workday(dt) -> bool:
-        return dt.weekday() < 5 and (dt.month, dt.day) not in RF_FIXED_HOLIDAYS
-
-    def _add_work_days(start_dt, work_days: int):
-        from datetime import timedelta as _step_td
-        cur = start_dt
-        while not _is_rf_workday(cur):
-            cur += _step_td(days=1)
-        left = max(1, int(work_days)) - 1
-        while left > 0:
-            cur += _step_td(days=1)
-            if _is_rf_workday(cur):
-                left -= 1
-        return cur
 
     if buy_list:
         from datetime import timedelta as _td

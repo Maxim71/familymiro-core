@@ -270,6 +270,23 @@ def install_purchase_request_guard():
                 instance.material_name = f"[+ЛОГИКА] [ПТО] {nm}"[:180]
             return
 
+        zone_rx = re.compile(r"(лестничн\S*\s+клетк|^\s*лк-\d+|тип\s+траншеи.*см\.\s*лист)", re.I)
+        if zone_rx.search(nm):
+            if cid > 0:
+                from storage_control.ops_models import ObjectStageEvent
+                ObjectStageEvent.objects.get_or_create(
+                    client_id=cid,
+                    stage_action="FLOOR_PASSPORT",
+                    defaults={"note": f"Зона/ссылка на лист РД (не склад): {nm[:140]}"},
+                )
+            if not getattr(instance, "pk", None):
+                instance.material_name = f"[+ЛОГИКА] [ЗОНА] {nm}"[:180]
+            return
+
+        if re.search(r"\b(дгу|ктп)\b", nm, re.I) and qty in (200.0, 0.4, 6.0, 10.0):
+            instance.required_qty = 1.0
+            instance.unit = "шт."
+
         if unit.upper() in ("Т", "T") and FASTENER_RE.search(nm):
             instance.unit = "шт."
 

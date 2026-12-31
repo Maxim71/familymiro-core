@@ -1,3 +1,4 @@
+from storage_control.views import outbox_status_api
 from storage_control.views import b2b_orders_api, b2b_orders_csv_api
 from storage_control.views import blocked_analogs_api
 from storage_control.views import analogs_api
@@ -22,6 +23,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 
 urlpatterns = [
+    path("api/outbox-status/", outbox_status_api, name="outbox_status_api"),
     path("api/b2b-orders/<int:doc_id>/", b2b_orders_api, name="b2b_orders_api"),
     path("api/b2b-orders/<int:doc_id>/csv/", b2b_orders_csv_api, name="b2b_orders_csv_api"),
     path("api/blocked-analogs/", blocked_analogs_api, name="blocked_analogs_api"),

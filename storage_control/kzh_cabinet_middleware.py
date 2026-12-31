@@ -109,6 +109,57 @@ class KzhClientCabinetMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith("/partner-league/") and not request.GET.get("wagon"):
+            resp = self.get_response(request)
+            ctype = resp.get("Content-Type", "")
+            if resp.status_code == 200 and "text/html" in ctype and not getattr(resp, "streaming", False):
+                import json as _json
+                from storage_control.models import MaterialPriceCatalog
+                from storage_control.services.floor_sanity_engine import TOLERANCE_RE
+                body = resp.content.decode("utf-8", errors="ignore")
+                extra_noise = re.compile(r"(шаг крепления|выполнить с шагом|^\s*[35]\s*\(на)", re.I)
+                body = re.sub(
+                    r"<tr\b[^>]*>[\s\S]*?</tr>",
+                    lambda m: "" if (TOLERANCE_RE.search(m.group(0)) or extra_noise.search(m.group(0))) else m.group(0),
+                    body,
+                    flags=re.I,
+                )
+                body = re.sub(
+                    r"(<tr\b[^>]*>[\s\S]*?(?:анкер|EJOT)[\s\S]*?>\s*[\d\s.,]+)\s+[ТT](\s*<)",
+                    r"\1 шт.\2",
+                    body,
+                    flags=re.I,
+                )
+                price_map = {}
+                for cat_row in MaterialPriceCatalog.objects.all()[:300]:
+                    pr = float(getattr(cat_row, "base_price", 0) or getattr(cat_row, "analog_price", 0) or 0)
+                    if pr > 0:
+                        k_txt = f"{getattr(cat_row, 'keyword', '')} {getattr(cat_row, 'canonical_name', '')}".strip().lower()
+                        for tok in re.findall(r"[а-яa-z0-9\-]{4,}", k_txt):
+                            price_map.setdefault(tok, pr)
+                patch_js = (
+                    f"<script>window.__FM_PRICES={_json.dumps(price_map, ensure_ascii=False)};"
+                    "document.addEventListener('click',function(e){"
+                    "var btn=e.target.closest('button,a');if(!btn)return;"
+                    "if((btn.textContent||'').indexOf('Цена')===-1)return;"
+                    "var tr=btn.closest('tr');if(!tr)return;"
+                    "e.preventDefault();e.stopPropagation();"
+                    "var low=(tr.textContent||'').toLowerCase(),found=0;"
+                    "Object.keys(window.__FM_PRICES||{}).some(function(k){"
+                    "if(low.indexOf(k)!==-1){found=window.__FM_PRICES[k];return true;}return false;});"
+                    "var inp=tr.querySelector('input');"
+                    "if(inp){if(found>0){inp.value=found;}else{inp.focus();inp.select();}"
+                    "inp.dispatchEvent(new Event('input',{bubbles:true}));"
+                    "inp.dispatchEvent(new Event('change',{bubbles:true}));}"
+                    "},true);</script>"
+                )
+                body = body.replace("</body>", patch_js + "</body>", 1) if "</body>" in body else (body + patch_js)
+                resp.content = body.encode("utf-8")
+                if "Content-Length" in resp:
+                    resp["Content-Length"] = str(len(resp.content))
+                resp["Cache-Control"] = "no-store"
+            return resp
+
         if request.path.startswith("/manager-project/"):
             resp = self.get_response(request)
             ctype = resp.get("Content-Type", "")
