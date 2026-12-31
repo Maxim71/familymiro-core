@@ -36,7 +36,12 @@ def run_daily_walk():
             continue
         addon = build_pin_addon(nm, float(r.required_qty or 0.0), str(r.unit or ""))
         if addon:
-            pin_hits.append(f"{addon['domain']} -> {nm[:52]} ({addon['parsed_qty']})")
+            syn_txt = ", ".join(addon.get("synonyms") or [])
+            pin_hits.append(
+                f"[{addon.get('card_mark', 'PIN-MARK')}] {nm[:48]} ({addon['parsed_qty']})"
+                f" -> {addon.get('target_stage', addon['domain'])}"
+                + (f" | синонимы: {syn_txt}" if syn_txt else "")
+            )
         else:
             clean_buy += 1
 
