@@ -145,7 +145,7 @@ def _detect_yozhik_intent(blob: str) -> dict:
 def process_external_client_intake(
     client_name: str,
     user_note: str,
-    claimed_floor: float = 90.0,
+    claimed_floor: float = 0.0,
     claimed_walls: float = 270.0,
     height: float = 2.85,
     file_name: str = "",

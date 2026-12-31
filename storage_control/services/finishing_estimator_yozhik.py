@@ -15,7 +15,7 @@ def detect_region_code(text: str) -> str:
         return "TULA"
     return "TULA"
 
-def build_house_finishing_kp(area_m2: float = 90.0, client_name: str = "Объект", save_to_db: bool = True, region: str = "") -> dict:
+def build_house_finishing_kp(area_m2: float = 0.0, client_name: str = "Объект", save_to_db: bool = True, region: str = "") -> dict:
     reg_code = region.upper() if region.upper() in REGION_COEFFS else detect_region_code(client_name)
     reg = REGION_COEFFS[reg_code]
     k = reg["mult"]

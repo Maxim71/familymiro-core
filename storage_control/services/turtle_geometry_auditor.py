@@ -17,13 +17,7 @@ def audit_building_geometry(
     rooms: List[Dict] | None = None,
 ) -> dict:
     if not rooms:
-        rooms = [
-            {"name": "Кухня-гостиная", "length_m": 6.5, "width_m": 5.0, "height_m": ceiling_height_m, "windows": 2, "doors": 1},
-            {"name": "Спальня 1", "length_m": 4.2, "width_m": 3.6, "height_m": ceiling_height_m, "windows": 1, "doors": 1},
-            {"name": "Спальня 2", "length_m": 4.0, "width_m": 3.5, "height_m": ceiling_height_m, "windows": 1, "doors": 1},
-            {"name": "Санузел / Душ", "length_m": 2.8, "width_m": 2.2, "height_m": ceiling_height_m, "windows": 0, "doors": 1},
-            {"name": "Коридор / Прихожая", "length_m": 5.5, "width_m": 2.1, "height_m": ceiling_height_m, "windows": 0, "doors": 3},
-        ]
+        rooms = []
 
     exact_floor = 0.0
     gross_walls = 0.0

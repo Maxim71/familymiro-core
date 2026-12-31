@@ -2,7 +2,7 @@ from storage_control.models import PortalComposerProfile, KeyChangeAuditLog
 from storage_control.client_cabinet import _get_client_state, PRICE_DELTA, LABELS
 from storage_control.services.finishing_estimator_yozhik import build_house_finishing_kp
 
-def get_synced_manager_data(prof_id=None, area=90.0, walls=270.0) -> dict:
+def get_synced_manager_data(prof_id=None, area=0.0, walls=0.0) -> dict:
     profiles = list(PortalComposerProfile.objects.order_by("-id")[:10])
     prof = PortalComposerProfile.objects.filter(id=prof_id).first() if prof_id else (profiles[0] if profiles else None)
     pid = getattr(prof, "id", 1)
