@@ -287,6 +287,10 @@ def install_purchase_request_guard():
             instance.required_qty = 1.0
             instance.unit = "шт."
 
+        if re.search(r"\b\u0432\u0432\u043e\u0434\s*\d+\b", nm, re.I) and unit.lower() in ("\u043c3", "\u043c\u00b3"):
+            instance.required_qty = 1.0
+            instance.unit = "\u0448\u0442."
+
         if unit.upper() in ("Т", "T") and FASTENER_RE.search(nm):
             instance.unit = "шт."
 
