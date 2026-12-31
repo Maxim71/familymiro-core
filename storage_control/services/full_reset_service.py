@@ -26,3 +26,33 @@ def run_full_reset():
 
 def handle_full_reset_request(request):
     return JsonResponse(run_full_reset())
+
+
+def prune_old_profiles_keep_active():
+    from storage_control.models import PortalComposerProfile
+    from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+
+    active_id = int(get_fleet_state().get("active_id") or 0)
+    latest = PortalComposerProfile.objects.filter(id=active_id).first() if active_id else PortalComposerProfile.objects.order_by("-id").first()
+    if not latest:
+        return 0
+    deleted, _ = PortalComposerProfile.objects.exclude(id=latest.id).delete()
+    return deleted
+
+
+def merge_continuation_into_active(source_cid: int):
+    from storage_control.models import PurchaseRequest
+    from storage_control.ops_models import ObjectStageEvent
+    from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+
+    target_cid = int(get_fleet_state().get("active_id") or 0)
+    if not target_cid or not source_cid or source_cid == target_cid:
+        return {"ok": False, "target_cid": target_cid, "moved": 0}
+    moved = 0
+    prefix_re = re.compile(rf"^\[#{source_cid}\s+")
+    for row in PurchaseRequest.objects.filter(material_name__startswith=f"[#{source_cid} "):
+        row.material_name = prefix_re.sub(f"[#{target_cid} ", row.material_name, count=1)
+        row.save(update_fields=["material_name"])
+        moved += 1
+    ObjectStageEvent.objects.filter(client_id=source_cid).update(client_id=target_cid)
+    return {"ok": True, "target_cid": target_cid, "moved": moved}

@@ -182,6 +182,10 @@ class AosrPassportHeaderMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path.startswith("/chat-bot/") or request.path.startswith("/api/chat-bot/"):
+            from storage_control.services.pro_chat_bot import handle_chat_bot
+            return handle_chat_bot(request)
+
         if request.path == "/api/pin-addon/" and request.method == "POST":
             from storage_control.services.pin_card_addon import handle_pin_addon_post
             return handle_pin_addon_post(request)
