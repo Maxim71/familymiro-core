@@ -182,6 +182,141 @@ class AosrPassportHeaderMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == "/api/fm-license/":
+            import json as _json
+            from datetime import date as _date
+            from django.http import JsonResponse
+            lp = Path("storage_control/data/fm_license.json")
+            data = _json.loads(lp.read_text(encoding="utf-8")) if lp.is_file() else {"cube": "FM", "status": "missing"}
+            exp = str(data.get("valid_until") or "")
+            data["licensed"] = data.get("status") == "active" and (not exp or exp >= _date.today().isoformat())
+            return JsonResponse(data)
+
+        if request.path == "/api/seo-kb/":
+            from django.http import JsonResponse
+            from storage_control.services.floor_sanity_engine import TOLERANCE_RE
+
+            attr_rx = re.compile(
+                r"(^\s*[lh]\s*=\s*[\d.,]*\.?\s*$|"
+                r"^\s*[øØdD]\s*\d+[,\s]*l\s*=\s*$|"
+                r"^\s*sn\d+[,\s]*\d+\s*[нНnN]|"
+                r"\bl\s*=\s*$)",
+                re.I,
+            )
+            site_qa = []
+            blog_cases = []
+            book_entries = []
+            prev_parent = "Общие данные раздела"
+
+            for r in PurchaseRequest.objects.all().order_by("id")[:200]:
+                raw_nm = _strip_prefix(r.material_name or "").strip()
+                if not raw_nm:
+                    continue
+                qty = float(r.required_qty or 0.0)
+                unit = r.unit or "шт."
+                if TOLERANCE_RE.search(raw_nm) or attr_rx.search(raw_nm):
+                    entry = {
+                        "parent_item": prev_parent,
+                        "raw_attr": raw_nm,
+                        "value": f"{qty:g} {unit}",
+                    }
+                    book_entries.append(entry)
+                    site_qa.append({
+                        "q": f"Что означает параметр «{raw_nm}» ({qty:g} {unit}) у позиции «{prev_parent[:60]}»?",
+                        "a": f"Атрибут геометрии, жёсткости или допуска из спецификации РД ({qty:g} {unit}); не осмечивается отдельной строкой КС-2, а уточняет расчёт родительской позиции.",
+                    })
+                    if len(blog_cases) < 25:
+                        blog_cases.append({
+                            "title": f"Разбор спецификации: {raw_nm} -> {prev_parent[:48]}",
+                            "trace": entry,
+                        })
+                else:
+                    prev_parent = raw_nm
+
+            return JsonResponse({
+                "ok": True,
+                "site": site_qa[:40],
+                "blog": blog_cases,
+                "book": book_entries[:80],
+            })
+
+        if request.path.startswith("/ks2-ks3/"):
+            from django.http import HttpResponse
+            from storage_control.models import MaterialPriceCatalog
+            from storage_control.services.fleet_standby_dispatcher import get_fleet_state
+            from storage_control.services.floor_sanity_engine import TOLERANCE_RE
+
+            q_cid = (request.GET.get("client_id") or "").strip()
+            cid = int(q_cid) if q_cid.isdigit() else int(get_fleet_state().get("active_id") or 0)
+            frag_re = re.compile(
+                r"(^\s*[lh]\s*=\s*[\d.,]*\.?\s*$|"
+                r"^\s*[øØdD]\s*\d+[,\s]*l\s*=\s*$|"
+                r"^\s*sn\d+[,\s]*\d+\s*[нНnN]|"
+                r"\bl\s*=\s*$)",
+                re.I,
+            )
+            cat = []
+            for c_obj in MaterialPriceCatalog.objects.all()[:300]:
+                cname = f"{getattr(c_obj, 'canonical_name', '')} {getattr(c_obj, 'keyword', '')}".strip().lower()
+                cprice = float(getattr(c_obj, "base_price", 0) or getattr(c_obj, "analog_price", 0) or 0)
+                if cname and cprice > 0:
+                    cat.append((cname, cprice))
+
+            trs = ""
+            total_sum = 0.0
+            idx_num = 0
+            if cid > 0:
+                for r in PurchaseRequest.objects.filter(material_name__startswith=f"[#{cid} ").order_by("id")[:120]:
+                    clean = _strip_prefix(r.material_name)
+                    if not clean or clean.startswith("[+ЛОГИКА] "):
+                        continue
+                    if clean.startswith("[ЛИСТ] "):
+                        clean = clean[7:].strip()
+                    if _is_stamp_line(clean) or TOLERANCE_RE.search(clean) or frag_re.search(clean):
+                        continue
+                    qty = float(r.required_qty or 0.0)
+                    unit = r.unit or "шт."
+                    low = clean.lower()
+                    rate = next((pr for nm, pr in cat if any(w in low for w in nm.split() if len(w) >= 4)), 0.0)
+                    row_sum = round(qty * rate, 2)
+                    total_sum += row_sum
+                    idx_num += 1
+                    trs += (
+                        "<tr style='border-bottom:1px solid #1e293b;'>"
+                        f"<td style='padding:8px;color:#64748b;'>{idx_num}</td>"
+                        f"<td style='padding:8px;color:#e2e8f0;'>{html.escape(clean)}</td>"
+                        f"<td style='padding:8px;text-align:center;color:#38bdf8;'>{html.escape(unit)}</td>"
+                        f"<td style='padding:8px;text-align:right;'>{qty:g}</td>"
+                        f"<td style='padding:8px;text-align:right;'>{rate:g} &#8381;</td>"
+                        f"<td style='padding:8px;text-align:right;font-weight:700;'>{row_sum:,.2f} &#8381;</td></tr>"
+                    ).replace(",", " ")
+
+            if not trs:
+                trs = (
+                    "<tr><td colspan='6' style='padding:14px;color:#94a3b8;text-align:center;'>"
+                    "По активному объекту нет чистых позиций - заглушка 3200 &#8381; и обрывки L=/h=/SN отключены."
+                    "</td></tr>"
+                )
+            title_txt = f"КС-2 и КС-3 - Объект #{cid}" if cid > 0 else "КС-2 и КС-3 - Нет активного объекта"
+            res = HttpResponse(
+                "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                f"<title>{title_txt}</title></head>"
+                "<body style='margin:0;background:#050914;color:#e2e8f0;font-family:system-ui;padding:22px;'>"
+                "<div style='max-width:1060px;margin:auto;'>"
+                f"<h1 style='margin:0 0 12px;font-size:19px;'>{title_txt}</h1>"
+                "<table style='width:100%;border-collapse:collapse;font-size:13px;background:#0b1222;border:1px solid #1e293b;'>"
+                "<thead><tr style='background:#0f172a;color:#94a3b8;text-align:left;'>"
+                "<th style='padding:8px;'>№</th><th style='padding:8px;'>Вид работ / материал</th>"
+                "<th style='padding:8px;text-align:center;'>Ед.</th><th style='padding:8px;text-align:right;'>Объём</th>"
+                "<th style='padding:8px;text-align:right;'>Расценка</th><th style='padding:8px;text-align:right;'>Стоимость</th></tr></thead>"
+                f"<tbody>{trs}</tbody></table>"
+                f"<div style='margin-top:10px;text-align:right;font-size:15px;font-weight:800;color:#34d399;'>Итого (без НДС): {total_sum:,.2f} &#8381;</div>"
+                "</div></body></html>".replace(",", " ")
+            )
+            res["Cache-Control"] = "no-store"
+            return res
+
         from storage_control.services.floor_sanity_engine import install_purchase_request_guard
         install_purchase_request_guard()
         if request.path.startswith("/site-compass/"):

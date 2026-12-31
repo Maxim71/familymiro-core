@@ -1,0 +1,16 @@
+{
+  "cube": "FM",
+  "license_id": "FM-LIC-2026-0001",
+  "status": "active",
+  "holder": "FAMILYMIRO",
+  "valid_until": "2027-12-31",
+  "max_objects": 50,
+  "modules": [
+    "intake",
+    "partner_league",
+    "foreman_lab",
+    "gpr",
+    "pto_aosr",
+    "api_1c"
+  ]
+}
