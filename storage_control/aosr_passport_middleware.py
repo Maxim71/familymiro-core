@@ -182,6 +182,215 @@ class AosrPassportHeaderMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == "/static/fm_blog_showcase.js":
+            from django.http import HttpResponse
+            jf = Path("storage_control/static/fm_blog_showcase.js")
+            rj = HttpResponse(jf.read_bytes() if jf.is_file() else b"", content_type="application/javascript; charset=utf-8")
+            rj["Cache-Control"] = "no-store"
+            return rj
+
+        if request.path in ("/sitemap.xml", "/blog/rss.xml"):
+            from django.http import HttpResponse
+            base = request.build_absolute_uri("/").rstrip("/")
+            if request.path == "/sitemap.xml":
+                urls = [f"{base}/blog/", f"{base}/new-client/"]
+                xml = (
+                    "<?xml version='1.0' encoding='UTF-8'?>"
+                    "<urlset xmlns='http://sitemaps.org'>"
+                    + "".join(f"<url><loc>{html.escape(u)}</loc></url>" for u in urls)
+                    + "</urlset>"
+                )
+                return HttpResponse(xml, content_type="application/xml; charset=utf-8")
+            rss = (
+                "<?xml version='1.0' encoding='UTF-8'?>"
+                "<rss version='2.0'><channel>"
+                "<title>FM - Инженерные паспорта и разборы РД</title>"
+                f"<link>{html.escape(base)}/blog/</link>"
+                "<description>Кабельные паспорта, узлы и атрибуты спецификаций РД</description>"
+                f"<item><title>Лента разборов FM</title><link>{html.escape(base)}/blog/</link></item>"
+                "</channel></rss>"
+            )
+            return HttpResponse(rss, content_type="application/rss+xml; charset=utf-8")
+
+        if request.path.startswith("/blog/"):
+            import json as _json
+            from django.http import HttpResponse
+            from storage_control.services.floor_sanity_engine import TOLERANCE_RE
+
+            active_tag = (request.GET.get("tag") or "").strip().lower()
+            attr_rx = re.compile(
+                r"(^\s*[lh]\s*=\s*[\d.,]*\.?\s*$|"
+                r"^\s*[øØdD]\s*\d+[,\s]*l\s*=\s*$|"
+                r"^\s*sn\d+[,\s]*\d+\s*[нНnN]|"
+                r"\bl\s*=\s*$)",
+                re.I,
+            )
+
+            posts = []
+            all_tags = []
+            prev_parent = "Общие данные раздела"
+
+            for r in PurchaseRequest.objects.all().order_by("id")[:200]:
+                raw_nm = _strip_prefix(r.material_name or "").strip()
+                if not raw_nm:
+                    continue
+                qty = float(r.required_qty or 0.0)
+                unit = r.unit or "шт."
+                cable_rx = re.compile(r"(пвбшв|ввгнг|авбшв|аввг|ппгнг)", re.I)
+                is_cable = bool(cable_rx.search(raw_nm))
+                if is_cable:
+                    clean_cable = re.sub(r"\s*\bL\s*=\s*$", "", raw_nm, flags=re.I).strip()
+                    prev_parent = clean_cable
+                    low_c = clean_cable.lower()
+                    tags = ["силовой-кабель", "эс-0-4-кв", "инженерный-разбор"]
+                    for tg in tags:
+                        if tg not in all_tags:
+                            all_tags.append(tg)
+                    if active_tag and active_tag not in tags:
+                        continue
+                    is_armored = "пвбш" in low_c or "авбш" in low_c
+                    km = qty / 1000.0
+                    if "5x185" in low_c or "5х185" in low_c:
+                        mass_txt = f"~{km * 9.0:.1f}-{km * 11.0:.1f} т (ориентир 9-11 т/км, барабаны № 20-22, длинномер + кран)"
+                    elif "5x95" in low_c or "5х95" in low_c:
+                        mass_txt = f"~{km * 5.0:.1f}-{km * 6.2:.1f} т (ориентир 5.0-6.2 т/км, полноразмерные барабаны, манипулятор)"
+                    else:
+                        mass_txt = f"~{km * 0.22:.2f}-{km * 0.28:.2f} т (ориентир 0.22-0.28 т/км, бухты или малые барабаны)"
+                    passport = (
+                        f"<b>Конструкция и область:</b> {'5 медных жил, СПЭ-изоляция, стальная броня, шланг нг(А)-LS до 1 кВ (грунт/каналы)' if is_armored else '5 медных жил, ПВХ-изоляция нг(А)-LS без брони (лотки, трубы, внутри зданий)'}. "
+                        f"<b>Масса и доставка ({qty:g} м):</b> {mass_txt}; приёмка по паспорту завода и № барабана в ЖВК. "
+                        f"<b>Монтаж:</b> {'песчаная постель / труба Ø110 SN10, сигнальная лента, контроль радиуса изгиба и АОСР (344/пр) до засыпки' if is_armored else 'прокладка в лотках/трубах без натяжения, маркировка трассы'}. "
+                        f"<b>Муфты и зажим:</b> {'соединительные термоусаживаемые муфты СТп с заземлением брони, наконечники ТМЛ под гидроопрессовку или болтовые со срывными головками' if is_armored else 'наконечники НШВИ (для многопроволочных жил) или прямой зажим в клеммник автомата'}. "
+                        "<b>Сопротивление (ПУЭ):</b> до включения — замер изоляции мегаомметром (не ниже 0.5 МОм для линий до 1 кВ), фазировка и петля фаза-ноль с протоколом ЭТЛ."
+                    )
+                    posts.append({
+                        "title": f"{clean_cable} ({qty:g} {unit}) - инженерный паспорт кабеля",
+                        "parent": clean_cable,
+                        "attr": clean_cable,
+                        "val": f"{qty:g} {unit}",
+                        "tags": tags,
+                        "body_html": passport,
+                    })
+                    continue
+                if TOLERANCE_RE.search(raw_nm) or attr_rx.search(raw_nm):
+                    low = f"{raw_nm} {prev_parent}".lower()
+                    tags = ["спецификация-рд", "инженерный-разбор"]
+                    if "sn" in low or "ø" in low or "d" in low:
+                        tags.append("трубы-и-трассы")
+                    if "кабел" in low or "ввг" in low or "пвбш" in low or "дгу" in low:
+                        tags.append("эс-0-4-кв")
+                    if "анкер" in low or "утеплит" in low or "фасад" in low or "этаж" in low:
+                        tags.append("фасад-нвф")
+                    if TOLERANCE_RE.search(raw_nm):
+                        tags.append("допуски-пто")
+                    for tg in tags:
+                        if tg not in all_tags:
+                            all_tags.append(tg)
+                    if active_tag and active_tag not in tags:
+                        continue
+                    posts.append({
+                        "title": f"{raw_nm} ({qty:g} {unit}) -> {prev_parent[:64]}",
+                        "parent": prev_parent,
+                        "attr": raw_nm,
+                        "val": f"{qty:g} {unit}",
+                        "tags": tags,
+                    })
+                else:
+                    prev_parent = raw_nm
+
+            tag_links = "<a href='/blog/' style='padding:5px 10px;border-radius:999px;border:1px solid #334155;color:#e2e8f0;text-decoration:none;'>#все</a>"
+            for tg in all_tags:
+                mark = "background:#0f766e;border-color:#14b8a6;" if tg == active_tag else "background:#0f172a;border-color:#334155;"
+                tag_links += f"<a href='/blog/?tag={html.escape(tg)}' style='padding:5px 10px;border-radius:999px;border:1px solid;{mark}color:#e2e8f0;text-decoration:none;'>#{html.escape(tg)}</a>"
+
+            cards_html = ""
+            for p_item in posts[:40]:
+                t_badges = " ".join(
+                    f"<a href='/blog/?tag={html.escape(t)}' style='font-size:11px;color:#38bdf8;text-decoration:none;margin-right:8px;'>#{html.escape(t)}</a>"
+                    for t in p_item["tags"]
+                )
+                from urllib.parse import quote as _urlq
+                pair_txt = f"{p_item['attr']} {p_item['parent']}"
+                diameters = re.findall(r'(?:[øØdD]\s*\d+(?:[.,]\d+)?|\bM\d+(?:x\d+)?|\bМ\d+(?:х\d+)?)', pair_txt)
+                sizes = re.findall(r'\b\d+(?:[.,]\d+)?\s*(?:[xх×]\s*\d+(?:[.,]\d+)?)+\b', pair_txt)
+                d_str = ', '.join(dict.fromkeys(diameters)) or '-'
+                s_str = ', '.join(dict.fromkeys(sizes)) or '-'
+                buy_href = f"/partner-league/?q={_urlq(p_item['parent'][:64])}"
+                meta_row = (
+                    f"<div data-diameters='{html.escape(d_str)}' data-sizes='{html.escape(s_str)}' "
+                    "style='margin:8px 0;font-size:12px;color:#94a3b8;display:flex;gap:12px;flex-wrap:wrap;align-items:center;'>"
+                    f"<span><b>diameters:</b> {html.escape(d_str)}</span>"
+                    f"<span><b>sizes:</b> {html.escape(s_str)}</span>"
+                    f"<a href='{buy_href}' style='margin-left:auto;padding:5px 10px;border-radius:7px;"
+                    "background:#0f766e;color:#fff;text-decoration:none;font-weight:700;'>Найти и купить -></a></div>"
+                )
+                low_p = f"{p_item['attr']} {p_item['parent']}".lower()
+                if any(k in low_p for k in ("кабел", "ввг", "пвбш", "sn", "ø", "дгу")):
+                    svg_box = (
+                        "<svg class='fm-corridor' viewBox='0 0 360 74' style='width:100%;max-width:360px;height:74px;display:block;margin:8px 0;background:#060c1a;border:1px solid #1e293b;border-radius:8px;'>"
+                        "<rect x='0' y='46' width='360' height='28' fill='#1e293b'/>"
+                        "<line x1='16' y1='42' x2='344' y2='42' stroke='#f59e0b' stroke-width='2' stroke-dasharray='5 5'/>"
+                        "<line class='fm-flow' x1='16' y1='58' x2='344' y2='58' stroke='#38bdf8' stroke-width='2.4'/>"
+                        "<text x='16' y='20' fill='#94a3b8' font-size='11'>Коридор ЭС 0.4 кВ: грунт / лента / труба</text></svg>"
+                    )
+                else:
+                    svg_box = (
+                        "<svg class='fm-corridor' viewBox='0 0 360 74' style='width:100%;max-width:360px;height:74px;display:block;margin:8px 0;background:#060c1a;border:1px solid #1e293b;border-radius:8px;'>"
+                        "<rect x='14' y='14' width='56' height='46' fill='#334155'/>"
+                        "<rect x='74' y='14' width='84' height='46' fill='#78350f'/>"
+                        "<line class='fm-flow' x1='174' y1='62' x2='174' y2='12' stroke='#38bdf8' stroke-width='2.4'/>"
+                        "<rect x='190' y='14' width='34' height='46' fill='#0f766e'/>"
+                        "<text x='234' y='41' fill='#94a3b8' font-size='11'>НВФ / крепёж</text></svg>"
+                    )
+                body_txt = p_item.get("body_html") or (
+                    f"Параметр <b>{html.escape(p_item['attr'])}</b> со значением <b>{html.escape(p_item['val'])}</b> "
+                    f"относится к родительской позиции <b>{html.escape(p_item['parent'])}</b>: "
+                    "в КС-2 и закупке он не дублируется отдельной строкой, а сохраняет инженерную связь расчёта."
+                )
+                body_txt = p_item.get("body_html") or (
+                    f"Параметр <b>{html.escape(p_item['attr'])}</b> со значением <b>{html.escape(p_item['val'])}</b> "
+                    f"относится к родительской позиции <b>{html.escape(p_item['parent'])}</b>: "
+                    "в КС-2 и закупке он не дублируется отдельной строкой, а сохраняет инженерную связь расчёта."
+                )
+                cards_html += (
+                    "<article style='padding:16px;border-radius:12px;background:#0b1222;border:1px solid #1e293b;'>"
+                    f"<h2 style='margin:0 0 6px;font-size:16px;color:#f8fafc;'>{html.escape(p_item['title'])}</h2>"
+                    f"<p style='margin:0 0 10px;font-size:13px;color:#cbd5e1;line-height:1.55;'>{body_txt}</p>"
+                    f"{svg_box}{meta_row}<div>{t_badges}</div></article>"
+                )
+
+            if not cards_html:
+                cards_html = (
+                    "<article style='padding:18px;border-radius:12px;background:#0b1222;border:1px solid #1e293b;color:#94a3b8;'>"
+                    "Пока нет опубликованных разборов по выбранному тегу - загрузите лист РД через "
+                    "<a href='/intake/' style='color:#38bdf8;'>/intake/</a>, и атрибуты автоматически соберутся в посты."
+                    "</article>"
+                )
+
+            kw_meta = ", ".join(all_tags) or "спецификация рд, инженерный разбор, сметы, пто"
+            page = (
+                "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<style>.fm-flow{stroke-dasharray:8 6;animation:fmDash 1.8s linear infinite;}.fm-corridor:hover .fm-flow{stroke:#34d399;stroke-width:3;}@keyframes fmDash{to{stroke-dashoffset:-28;}}@media (prefers-reduced-motion:reduce){.fm-flow{animation:none!important;}}</style><title>Многое к одному - инженерный блог и SEO-разборы РД | FM</title>"
+                "<meta name='description' content='Публичный блог инженерных связей: как атрибуты, длины, жёсткость труб и допуски из РД сходятся к одной позиции.'>"
+                f"<meta name='keywords' content='{html.escape(kw_meta)}'>"
+                "</head><body style='margin:0;background:#050914;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;'>"
+                "<main style='max-width:920px;margin:0 auto;display:grid;gap:14px;'>"
+                "<header style='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;'>"
+                "<div><h1 style='margin:0;font-size:22px;color:#f8fafc;'>Многое к одному</h1>"
+                "<div style='font-size:13px;color:#94a3b8;margin-top:4px;'>Открытый блог для гостей: атрибуты и инженерные мысли с SEO-тегами</div></div>"
+                "<div style='display:flex;gap:8px;flex-wrap:wrap;'>"
+                "<a href='/new-client/' style='padding:7px 12px;border-radius:8px;background:#0f766e;color:#fff;text-decoration:none;font-size:12px;font-weight:700;'>Проверить свой лист</a>"
+                "<a href='/api/seo-kb/' style='padding:7px 12px;border-radius:8px;border:1px solid #334155;color:#cbd5e1;text-decoration:none;font-size:12px;'>JSON /api/seo-kb/</a>"
+                "</div></header>"
+                f"<nav style='display:flex;gap:8px;flex-wrap:wrap;font-size:12px;'>{tag_links}</nav>"
+                f"<section style='display:grid;gap:12px;'>{cards_html}</section>"
+                "</main></body></html>"
+            )
+            res = HttpResponse(page)
+            res["Cache-Control"] = "no-store"
+            return res
+
         if request.path == "/api/fm-license/":
             import json as _json
             from datetime import date as _date
