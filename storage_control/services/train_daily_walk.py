@@ -68,3 +68,33 @@ def run_daily_walk():
 
 if __name__ == "__main__":
     run_daily_walk()
+
+def render_train_walk_response():
+    import html
+    import io
+    from contextlib import redirect_stdout
+    from django.http import HttpResponse
+
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        run_daily_walk()
+    text = html.escape(buf.getvalue().strip())
+    page = (
+        "<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>Обход бронепоезда | FM</title></head>"
+        "<body style='margin:0;background:#050914;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px;'>"
+        "<main style='max-width:960px;margin:0 auto;display:grid;gap:12px;'>"
+        "<div style='display:flex;gap:8px;flex-wrap:wrap;align-items:center;'>"
+        "<a href='/train-walk/' style='padding:6px 12px;border-radius:8px;background:#0f766e;color:#fff;text-decoration:none;font-size:12px;font-weight:700;'>Обновить срез</a>"
+        "<a href='/manager-project/' style='padding:6px 10px;border-radius:8px;border:1px solid #334155;color:#cbd5e1;text-decoration:none;font-size:12px;'>Менеджер</a>"
+        "<a href='/wagon/2/' style='padding:6px 10px;border-radius:8px;border:1px solid #334155;color:#cbd5e1;text-decoration:none;font-size:12px;'>Вагон 2 (Склад)</a>"
+        "<a href='/wagon/3/' style='padding:6px 10px;border-radius:8px;border:1px solid #334155;color:#cbd5e1;text-decoration:none;font-size:12px;'>Вагон 3 (Прораб)</a>"
+        "<a href='/partner-league/' style='padding:6px 10px;border-radius:8px;border:1px solid #334155;color:#cbd5e1;text-decoration:none;font-size:12px;'>Вагоны 5-6 (Лига)</a>"
+        "</div>"
+        f"<pre style='margin:0;padding:16px;border-radius:12px;background:#0b1222;border:1px solid #1e293b;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55;color:#e2e8f0;'>{text}</pre>"
+        "</main></body></html>"
+    )
+    resp = HttpResponse(page)
+    resp["Cache-Control"] = "no-store"
+    return resp

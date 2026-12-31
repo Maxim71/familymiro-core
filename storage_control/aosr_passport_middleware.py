@@ -182,6 +182,14 @@ class AosrPassportHeaderMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == "/api/pin-addon/" and request.method == "POST":
+            from storage_control.services.pin_card_addon import handle_pin_addon_post
+            return handle_pin_addon_post(request)
+
+        if request.path.startswith("/train-walk/"):
+            from storage_control.services.train_daily_walk import render_train_walk_response
+            return render_train_walk_response()
+
         if request.path == "/api/close-prorab-node/" and request.method == "POST":
             from storage_control.services.prorab_nodes_handler import handle_close_prorab_node
             return handle_close_prorab_node(request)
@@ -899,6 +907,26 @@ class AosrPassportHeaderMiddleware:
                         f"<span>Фильтр по переходу из блога: <b>{html.escape(q_filter)}</b></span>"
                         "<a href='/partner-league/' style='color:#38bdf8;font-weight:700;'>Сбросить и показать все позиции</a></div>"
                     ) + top_info
+                from storage_control.services.fleet_standby_dispatcher import get_fleet_state as _pl_gfs
+                from storage_control.services.pin_card_addon import build_pin_addon, render_pin_card_html
+                _pl_cid = int(_pl_gfs().get("active_id") or 0)
+                pin_cards_html = []
+
+                def _extract_pin_row(m):
+                    tr_s = m.group(0)
+                    if "<th" in tr_s.lower():
+                        return tr_s
+                    plain_tr = re.sub(r"<[^>]+>", " ", tr_s)
+                    plain_tr = re.sub(r"\s+", " ", plain_tr).strip()
+                    addon = build_pin_addon(plain_tr)
+                    if addon:
+                        pin_cards_html.append(render_pin_card_html(addon, _pl_cid))
+                        return ""
+                    return tr_s
+
+                html_txt = re.sub(r"<tr\b[^>]*>[\s\S]*?</tr>", _extract_pin_row, html_txt, flags=re.I)
+                if pin_cards_html:
+                    top_info = top_info + "<div style='margin:8px 16px;'>" + "".join(pin_cards_html) + "</div>"
                 mb = re.search(r"<body[^>]*>", html_txt, flags=re.I)
                 if mb:
                     html_txt = html_txt[: mb.end()] + top_info + html_txt[mb.end() :]
