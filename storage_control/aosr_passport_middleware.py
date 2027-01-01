@@ -182,6 +182,46 @@ class AosrPassportHeaderMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        if request.path == "/api/construction-search/":
+            from storage_control.services.construction_search import handle_construction_search
+            return handle_construction_search(request)
+
+        if request.path == "/api/assistant-signal/":
+            from storage_control.services.assistant_signal_sync import handle_assistant_signal
+            return handle_assistant_signal(request)
+
+        if request.path.startswith("/assistant/"):
+            from storage_control.services.assistant_signal_sync import inject_assistant_signal
+            return inject_assistant_signal(request, self.get_response(request))
+
+        if request.path == "/api/supplier-outbox-sink/" and request.method == "POST":
+            from storage_control.services.manager_console_sync import handle_supplier_sink
+            return handle_supplier_sink(request)
+
+        if request.path.startswith("/manager-console/"):
+            from storage_control.services.manager_console_sync import inject_manager_console_sync
+            return inject_manager_console_sync(request, self.get_response(request))
+
+        if request.path == "/api/unified-kp.csv" or "conjuncture" in request.path.lower():
+            from storage_control.services.unified_sync_snapshot import handle_unified_kp_csv
+            return handle_unified_kp_csv(request)
+
+        if request.path == "/api/unified-sync/":
+            from storage_control.services.unified_sync_snapshot import handle_unified_sync_api
+            return handle_unified_sync_api(request)
+
+        if request.path.startswith("/market-hub/seo/"):
+            from storage_control.services.market_seo_live import render_live_market_seo
+            return render_live_market_seo(request)
+
+        if request.path == "/api/partner-teach-group/" and request.method == "POST":
+            from storage_control.services.partner_pool_router import handle_teach_group_post
+            return handle_teach_group_post(request)
+
+        if request.path == "/api/merge-continuation/" and request.method == "POST":
+            from storage_control.services.full_reset_service import handle_merge_continuation_request
+            return handle_merge_continuation_request(request)
+
         if request.path.startswith("/chat-bot/") or request.path.startswith("/api/chat-bot/"):
             from storage_control.services.pro_chat_bot import handle_chat_bot
             return handle_chat_bot(request)
@@ -785,6 +825,12 @@ class AosrPassportHeaderMiddleware:
                 ev = evaluate_object_items(raw_list)
                 units_txt = " | ".join(f"{u}: {v:g}" for u, v in ev["totals_by_unit"].items()) or "0"
                 src_txt = f"SHEET: {ev['sources']['SHEET']} - ENGINE: {ev['sources']['ENGINE']} - MISSING: {ev['sources']['MISSING']}"
+                if not raw_list:
+                    _ht = resp.content.decode("utf-8", errors="ignore")
+                    _ht = _ht.replace("Новый объект (90 м²)", "Ожидание нового объекта")
+                    _ht = _ht.replace("Тула и Тульская область (коммерч. индекс ТЕР-71)", "Регион не выбран")
+                    _ht = re.sub(r"701[\s, ]*417(?:\s|&nbsp;|\xa0)*(?:₽|&#8381;|&#x20bd;)", "0 ₽", _ht, flags=re.I)
+                    resp.content = _ht.encode("utf-8")
                 bar = (
                     "<div id='fm-engine-analytics' style='margin:10px 14px;padding:10px 14px;background:#0b1222;"
                     "border:1px solid #0f766e;border-radius:10px;color:#e2e8f0;font-family:system-ui;font-size:12px;'>"
@@ -922,7 +968,11 @@ class AosrPassportHeaderMiddleware:
                         return tr_s
                     plain_tr = re.sub(r"<[^>]+>", " ", tr_s)
                     plain_tr = re.sub(r"\s+", " ", plain_tr).strip()
-                    addon = build_pin_addon(plain_tr)
+                    src_only = re.split(r"Цена не подтверждена|Подбор аналога", plain_tr, maxsplit=1)[0].strip()
+                    qm = re.search(r"(\d+(?:[.,]\d+)?)\s*(шт\.?|м3|м³|м2|м²|м|кг|т)\b", plain_tr, re.I)
+                    q_num = float(qm.group(1).replace(",", ".")) if qm else 0.0
+                    q_unit = qm.group(2) if qm else ""
+                    addon = build_pin_addon(src_only, q_num, q_unit)
                     if addon:
                         pin_cards_html.append(render_pin_card_html(addon, _pl_cid))
                         return ""
@@ -931,6 +981,8 @@ class AosrPassportHeaderMiddleware:
                 html_txt = re.sub(r"<tr\b[^>]*>[\s\S]*?</tr>", _extract_pin_row, html_txt, flags=re.I)
                 if pin_cards_html:
                     top_info = top_info + "<div style='margin:8px 16px;'>" + "".join(pin_cards_html) + "</div>"
+                from storage_control.services.partner_pool_router import build_partner_pool_panel
+                top_info = top_info + build_partner_pool_panel(html_txt)
                 mb = re.search(r"<body[^>]*>", html_txt, flags=re.I)
                 if mb:
                     html_txt = html_txt[: mb.end()] + top_info + html_txt[mb.end() :]
